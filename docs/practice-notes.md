@@ -1,4 +1,4 @@
-# Roster: notes to go with the new site
+# Practice: notes to go with the new site
 
 These notes cover what the page now says, the questions I need you to answer, what changed from your brief and how to undo any of it, what the first version of the product should be, how to pitch it to coaches, and how the page was checked.
 
@@ -33,7 +33,7 @@ Ordered by how much the answer changes the page or the build. For each I say wha
 1. **Should version 1 read logged sessions back from Hevy?** Your brief ruled out automatic adherence tracking. The research says seeing what clients lifted is the benefit strength coaches praise most in rival tools, and Hevy's developer terms now allow showing workout data to a coach when the client agrees. I assumed yes, with no adherence score. One switch turns it off.
 2. **How much of the business are you willing to rest on Hevy's approval?** An app that Hevy has not reviewed can connect 10 Hevy accounts in total, across all coaches. The review is at Hevy's discretion, and its form asks you to confirm you are not building a competing product, while Hevy sells Hevy Coach. Do you have a contact there? I assumed you apply as early as possible and that the page must stay honest if the answer is no.
 3. **What is the price shape?** Flat £2 is among the cheapest options under 20 clients and the dearest on the market at 100. Every rival's price per client falls with size. I assumed a £100 monthly cap. The alternatives are a taper, or the first three clients free.
-4. **Will Roster ever take a percentage of payments?** Coaches reject a platform cut on top of card fees, and the closest rival on the business side advertises 0% commission. The page stays silent until you decide. If the answer is never, one switch adds the promise in three places.
+4. **Will Practice ever take a percentage of payments?** Coaches reject a platform cut on top of card fees, and the closest rival on the business side advertises 0% commission. The page stays silent until you decide. If the answer is never, one switch adds the promise in three places.
 5. **Who is the first coach?** I assumed UK, online or hybrid, strength or physique, roughly 10 to 30 clients, clients logging in more than one place, running on Sheets, a payment link and WhatsApp. If your first coaches are different, the page order should change.
 6. **Do you want to be named on the page?** "Can I trust a new tool with my business?" is one of the main objections, and a named founder who has already shipped an app answers it better than any copy. This also decides whether the page mentions Macro (see section 3).
 7. **Where should early-access answers go?** I have not put any address into the site. Give me an email address or a form endpoint and I will connect it.
@@ -41,7 +41,7 @@ Ordered by how much the answer changes the page or the build. For each I say wha
 9. **Bank transfer and cash.** Many UK coaches take bank transfer. The page now says version 1 tracks Stripe payments only, and that a client who pays another way can still be on the list. Should version 1 let a coach mark a client as paid? The form asks coaches how they are paid.
 10. **Is 30 days the right trial?** Your placeholder was 14. Four rivals give 30 days with no card, and 14 days cannot cover one training block.
 11. **Is the UK the first market?** I assumed yes: pounds and British spelling. One switch gives dollars and American spelling.
-12. **The name.** "Roster" is not a word coaches use for their client list (2 of 617 reviews, against "clients" in 496). It is fine as a name. No trademark or domain check has been done.
+12. **The name.** The product is now called "Practice" (it was "Roster" when these notes were written). No trademark or domain check has been done.
 13. **When do you expect to start building, and with whom?** The page tells coaches they will hear from you when a place opens. How long that wait is affects what you should promise on a call.
 
 ## 3. What changed from your brief, and how to undo it
@@ -58,11 +58,11 @@ Settings live at the top of `app.js` in a block called `CONFIG`. Changing one va
 | "program" | "programme" | UK first | `spelling: 'us'` |
 | Navigation: Product, Delivery, For clients, Pricing, FAQ | "What you see" added after Product | "How do I see what they did?" was the first thing both simulated coaches went looking for | Delete one link in the navigation |
 | Labels: Push, Guided setup, Share, Targets | Automatic, Guided setup, Link and PDF, Targets card | "Push" and "Share" read as jargon. Each route also states its catch | Edit four labels |
-| Calls tile: "Booked from your calendar." | "Booked straight into your calendar." | Roster adds the call to the coach's Google Calendar. It does not read the calendar, which needs far more access from Google | Edit one heading |
+| Calls tile: "Booked from your calendar." | "Booked straight into your calendar." | Practice adds the call to the coach's Google Calendar. It does not read the calendar, which needs far more access from Google | Edit one heading |
 | Macro listed among the apps | Macro hidden until you decide, so the strip shows nine apps | Listing your own app among independent ones, unlabelled, on a page that sells honesty is a risk. Saying it is yours is your call | `discloseMacro: true` shows Macro with a line saying the founder makes it |
 | Hevy: each client needs Hevy Pro and pastes a key | The client signs in with Hevy once and approves access. Free Hevy holds four routines. Hevy's review is disclosed | Hevy moved to sign-in with approval. The key route breaks its rules | None. The old wording is no longer true |
 | Strong: no way to share a routine | Guided setup page, plus the option to attach a Strong share link | Strong has share links. What they carry needs a test on a phone | None |
-| Failed payments are "chased" | Stripe retries, and Roster emails the client a link to update the card | Stripe's own emails to customers are off by default, so Roster has to send one | None |
+| Failed payments are "chased" | Stripe retries, and Practice emails the client a link to update the card | Stripe's own emails to customers are off by default, so Practice has to send one | None |
 | "Live today / On the roadmap / Not our job" | "In version 1 / Not our job / Probably not for you". The roadmap has its own section straight after | Nothing is live. Telling the all-Hevy coach to stay with Hevy Coach costs nothing and earns trust | Delete the "Probably not for you" block |
 | Four questions | Twelve | The research found fourteen objections. The page answers the ones a coach raises first | Delete any |
 | Sign-up screen with a Google button, work email and business name | "Email", then eight short questions and two optional boxes | The answers are how the page helps decide version 1. Many coaches use a personal address, so the field no longer says "work" | None |
@@ -88,8 +88,8 @@ Each of these became a commitment the moment a coach could read it. Tell me whic
 | The targets card shows grams and the nearest 5% split, and updates when targets change | Delivery, "Targets card" | Two formats on one card |
 | Clients stay signed in on their phone after the first emailed code, and the coach's business name is at the top of their page | For clients | Long sessions on the client's page, and light branding |
 | Clients agree to share check-in data when they accept the invite. A coach can export or delete a client's data at any time | FAQ | A consent step in the invite, and deletion on request |
-| Roster does not read or store WhatsApp chats. A coach with a WhatsApp Business number can keep client chats there | FAQ | Nothing to build. It must stay true |
-| "We only use your email to contact you about Roster, and you can ask us to delete it at any time." | Sign-up | No newsletters or sharing, and a way to delete on request |
+| Practice does not read or store WhatsApp chats. A coach with a WhatsApp Business number can keep client chats there | FAQ | Nothing to build. It must stay true |
+| "We only use your email to contact you about Practice, and you can ask us to delete it at any time." | Sign-up | No newsletters or sharing, and a way to delete on request |
 | "You hear from us when a place opens. Before that, only if you ask for a call." | Sign-up | No emails to the list in the meantime |
 | "App limits checked in December 2026." | Delivery | Someone re-checks Hevy, Strong and MyFitnessPal limits before each big send to coaches |
 
@@ -119,7 +119,7 @@ The "In version 1" list has fourteen lines. Before you build them, the page itse
 | Where do they track food? | Whether a targets card is enough | If MyFitnessPal leads, the percentage split matters. If "a coaching platform's app" leads, those coaches lose a food diary by moving |
 | How do your clients pay you now? | Whether billing will move | If bank transfer is common, "mark as paid" joins version 1 |
 | Which part of your week would you hand over first? | Build order | Build the top answer first |
-| Roster has no workout logger, chat or branded app of its own. Which would you miss most? | Which omission costs you most | If "seeing every logged set and rep" leads, reading sessions back is not optional. If "an app with my brand on it" leads, the client's page needs more of the coach's brand |
+| Practice has no workout logger, chat or branded app of its own. Which would you miss most? | Which omission costs you most | If "seeing every logged set and rep" leads, reading sessions back is not optional. If "an app with my brand on it" leads, the client's page needs more of the coach's brand |
 | £2 a month for each active client, never more than £100, is... | Price | If a third or more say a stretch or too much, taper the price or give the first clients free |
 | Would you go further? A 20-minute call, or paying £2 a client to use version 1 early | Demand with some commitment | The number who say yes to paying is the only figure here that predicts revenue |
 | What do you run your business on today, and what annoys you about it? | Their own words | Use their phrases in the next version of the page |
@@ -146,7 +146,7 @@ The smallest product that makes the page true for the first ten coaches:
 
 1. Coach sign-in, clients, the client list with its three saved views, a client page with a timeline and notes. The list, the client page and the review queue must work at phone width.
 2. One scheduled check-in per client with your questions and theirs, photos, one reminder, a review queue with last week beside this week.
-3. Payments on the coach's own Stripe account: monthly and four-weekly subscriptions, a one-off invoice, a failed-payment flag, and Roster's own email asking the client to update their card.
+3. Payments on the coach's own Stripe account: monthly and four-weekly subscriptions, a one-off invoice, a failed-payment flag, and Practice's own email asking the client to update their card.
 4. The client's page: an invite, a code by email, and they stay signed in.
 5. The programme grid: duplicate, copy across weeks, last block's loads beside each lift, macro targets.
 6. Delivery with a record of every send: a link that prints, a Strong setup page with room for a share link, a targets card in grams and the nearest 5% split, and Hevy within the 10-account limit.

@@ -1,13 +1,13 @@
-# Roster
+# Practice
 
-Pre-launch landing page for Roster (a working name), a planned web app for strength and physique coaches.
+Vision site for Practice, a planned web app for coaches and personal trainers who run their own business. It shows where the product is heading; the product screens on it are mock-ups.
 
 Plain HTML, CSS and JavaScript with no build step. To view it locally:
 
 ```bash
-python3 -m http.server 8765
+python3 -m http.server 8000
 ```
 
-Then open http://localhost:8765.
+Then open http://localhost:8000.
 
-Settings (price, cap, trial, spelling, where sign-ups go) are in the `CONFIG` block at the top of `app.js`. Notes on the decisions, the MVP and the pitch are in `docs/roster-notes.md`.
+Settings (price, monthly cap, trial length, where sign-ups go, Macro's icon) are in the `CONFIG` block at the top of `app.js`. App icons are in `icons/`, taken from each app's App Store listing. Older notes on decisions and the MVP are in `docs/practice-notes.md`.

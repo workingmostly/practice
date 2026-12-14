@@ -1,13 +1,13 @@
 "use client"
 
-import { Suspense, use } from "react"
+import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NAV_GROUPS, type NavItem } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
 import { cn } from "@/lib/utils"
-import { sidebarFade, useSidebar } from "./sidebar-frame"
+import { SIDEBAR_MOTION, sidebarFade, useSidebar } from "./sidebar-frame"
 
 type Props = { meta: Promise<NavMeta>; onNavigate?: () => void; forceExpanded?: boolean }
 
@@ -35,12 +35,24 @@ function NavList({ meta, onNavigate, forceExpanded = false, pathname }: Props & 
     <nav aria-label="Main" className="flex flex-col gap-5">
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>
-          {/* Same height in both states, so nothing below shifts: the heading fades into a short rule. */}
+          {/* Same height in both states, so nothing below shifts. The heading and a short rule crossfade
+              in one movement, on the same timing and easing as the sidebar's width, so they move with it. */}
           <div className="relative mb-1 h-5" aria-hidden={collapsed}>
-            <p className={cn("absolute inset-y-0 left-[11px] flex items-center text-xs font-medium whitespace-nowrap text-muted-foreground", sidebarFade(collapsed))}>
+            <p
+              className={cn(
+                "absolute inset-y-0 left-[11px] flex items-center text-xs font-medium whitespace-nowrap text-muted-foreground",
+                sidebarFade(collapsed),
+              )}
+            >
               {group.label}
             </p>
-            <span className={cn("absolute top-1/2 left-[11px] h-px w-[18px] bg-sidebar-border transition-opacity", collapsed ? "opacity-100 delay-100 duration-150" : "opacity-0 duration-100")} />
+            <span
+              className={cn(
+                "absolute top-1/2 left-[11px] h-px w-[18px] origin-left bg-sidebar-border transition-[opacity,scale]",
+                SIDEBAR_MOTION,
+                collapsed ? "scale-x-100 opacity-100" : "scale-x-50 opacity-0",
+              )}
+            />
           </div>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {group.items.map((item) => (
@@ -57,6 +69,7 @@ function NavRow({
   item, active, meta, collapsed, onNavigate, accent = false,
 }: { item: NavItem; active: boolean; meta: Promise<NavMeta>; collapsed: boolean; onNavigate?: () => void; accent?: boolean }) {
   const Icon = item.icon
+  const [tip, setTip] = useState(false)
   const link = (
     <Link
       href={item.href}
@@ -82,14 +95,12 @@ function NavRow({
   )
   return (
     <li>
-      {collapsed ? (
-        <Tooltip>
-          <TooltipTrigger asChild>{link}</TooltipTrigger>
-          <TooltipContent side="right">{item.label}</TooltipContent>
-        </Tooltip>
-      ) : (
-        link
-      )}
+      {/* Always wrapped, and only allowed to open when collapsed: swapping the wrapper in and out
+          would rebuild the link, and a rebuilt link can't fade its label. */}
+      <Tooltip open={collapsed && tip} onOpenChange={setTip}>
+        <TooltipTrigger asChild>{link}</TooltipTrigger>
+        <TooltipContent side="right">{item.label}</TooltipContent>
+      </Tooltip>
     </li>
   )
 }

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "New nutrition plan" }
 export default function Page() {
   return (
     <>
-      <PageHeader title="New nutrition plan" />
+      <PageHeader crumbs={[{ label: "Programs", href: "/programs" }, { label: "Nutrition plans", href: "/programs/nutrition" }]} title="New plan" />
       <PageBody className="max-w-2xl">
         <PlanForm action={createPlan} submitLabel="Create plan" />
       </PageBody>

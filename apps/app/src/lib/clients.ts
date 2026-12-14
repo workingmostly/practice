@@ -39,7 +39,9 @@ export const TRAINING_APPS = [
 
 export const NUTRITION_APPS = [
   { value: "myfitnesspal", label: "MyFitnessPal", icon: "/icons/myfitnesspal.png" },
+  // "macro" is MacroFactor: kept as it was so existing clients don't change. Macro (usemacro.app) is "usemacro".
   { value: "macro", label: "MacroFactor", icon: "/icons/macrofactor.png" },
+  { value: "usemacro", label: "Macro", icon: "/icons/usemacro.png" },
   { value: "cronometer", label: "Cronometer", icon: "/icons/cronometer.png" },
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },

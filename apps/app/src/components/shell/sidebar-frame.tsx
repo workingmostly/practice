@@ -8,11 +8,18 @@ const SidebarContext = createContext({ collapsed: false })
 export const useSidebar = () => use(SidebarContext)
 
 /**
- * Text in the sidebar fades rather than disappearing, so nothing reflows while the width animates.
- * It fades out at once when collapsing, and back in only once there's room again when expanding.
+ * One timing for everything that moves when the sidebar opens or closes: a quick start and a soft
+ * settle, so it feels snappy without snapping. The width, every label and the section rules all use it,
+ * so they move as one piece.
+ */
+export const SIDEBAR_MOTION = "duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+
+/**
+ * Text in the sidebar fades in step with the width rather than disappearing, so nothing reflows:
+ * collapsing, it fades as the edge clips it; expanding, it's revealed as the edge opens.
  */
 export const sidebarFade = (collapsed: boolean) =>
-  cn("transition-opacity", collapsed ? "opacity-0 duration-100" : "opacity-100 delay-150 duration-150")
+  cn("transition-opacity", SIDEBAR_MOTION, collapsed && "opacity-0")
 
 const KEY = "practice:sidebar-collapsed"
 const EVENT = "practice:sidebar"
@@ -41,7 +48,8 @@ export function SidebarFrame({ menu, search, nav, bottom }: { menu: React.ReactN
       <aside
         data-collapsed={collapsed}
         className={cn(
-          "hidden shrink-0 flex-col gap-4 overflow-hidden px-3 pt-3 pb-3 transition-[width] duration-200 ease-out md:flex",
+          "hidden shrink-0 flex-col gap-4 overflow-hidden px-3 pt-3 pb-3 transition-[width] md:flex",
+          SIDEBAR_MOTION,
           collapsed ? "w-[64px]" : "w-[260px]",
         )}
       >

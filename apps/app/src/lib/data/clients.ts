@@ -88,10 +88,10 @@ export async function listAssignables() {
 export async function getClientDetail(id: string) {
   const { supabase, wsId, workspace } = await getScope()
   const now = new Date()
-  const { data: client } = await supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle()
-  if (!client) return null
-
-  const [programs, nutrition, checkIns, invoices, events, shares, assignables] = await Promise.all([
+  // One round trip for everything: the client lookup runs alongside the rest rather than before it.
+  // The other queries are still limited to this workspace by Row Level Security.
+  const [{ data: client }, programs, nutrition, checkIns, invoices, events, shares, assignables] = await Promise.all([
+    supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, split, weeks)")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
     supabase.from("client_nutrition").select("id, starts_on, ends_on, is_current, nutrition_plans(id, name, calories, protein_g, carbs_g, fat_g, link_url)")
@@ -106,6 +106,7 @@ export async function getClientDetail(id: string) {
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
     listAssignables(),
   ])
+  if (!client) return null
 
   return {
     client,

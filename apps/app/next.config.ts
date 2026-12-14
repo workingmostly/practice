@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   transpilePackages: ["@practice/brand"],
   experimental: {
+    // Keep pages you've just seen for 30 seconds, so going back to one (Clients after a client's
+    // page, say) shows it at once. Any change saved in the app clears this, so nothing goes stale.
+    staleTimes: { dynamic: 30 },
     // Coach profiles are served at ourpractice.co/<handle> through a rewrite on the website,
     // so their enquiry form posts from that origin.
     serverActions: { allowedOrigins: ["ourpractice.co", "www.ourpractice.co"], bodySizeLimit: "3mb" },

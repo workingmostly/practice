@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { Plus, Users } from "lucide-react"
 import { AddClient } from "@/components/clients/add-client"
-import { ClientPanel } from "@/components/clients/client-panel"
+import { ClientPanel, OpeningPanel } from "@/components/clients/client-panel"
 import { ClientsTable } from "@/components/clients/clients-table"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
@@ -23,11 +23,14 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
           </Suspense>
         }
       />
-      <Suspense fallback={<ListSkeleton />}>
-        <ClientsList />
-      </Suspense>
+      {/* The profile panel sits inside the page content, over the table. The opening panel shows the
+          clicked client straight away, from the row, until their full profile arrives. */}
+      <OpeningPanel />
       <Suspense fallback={null}>
         <Panel searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={<ListSkeleton />}>
+        <ClientsList />
       </Suspense>
     </>
   )

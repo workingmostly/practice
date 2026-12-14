@@ -2,35 +2,30 @@
 
 import { Search } from "lucide-react"
 import { Kbd } from "@/components/ui/kbd"
+import { cn } from "@/lib/utils"
 import { usePalette } from "./palette-context"
-import { useSidebar } from "./sidebar-frame"
+import { sidebarFade, useSidebar } from "./sidebar-frame"
 
 export function SearchButton() {
   const { setOpen } = usePalette()
   const { collapsed } = useSidebar()
-  if (collapsed) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Search"
-        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
-      >
-        <Search className="size-4" />
-      </button>
-    )
-  }
+  // One field in both states: the icon is pinned where the nav icons sit, and the field narrows
+  // with the sidebar into a square, so search stays in the collapsed rail.
   return (
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="flex h-9 w-full items-center gap-2 rounded-lg border border-sidebar-border bg-background px-2.5 text-sm text-muted-foreground shadow-[0_1px_2px_rgba(17,17,17,.04)] transition-colors hover:border-ring/60"
+      aria-label="Search"
+      title={collapsed ? "Search (⌘K)" : undefined}
+      className="flex h-9 w-full min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-sidebar-border bg-background pr-2.5 pl-[10px] text-sm whitespace-nowrap text-muted-foreground shadow-[0_1px_2px_rgba(17,17,17,.04)] transition-colors hover:border-ring/60 hover:text-foreground"
     >
-      <Search className="size-4" />
-      <span className="flex-1 text-left">Search</span>
-      <span className="flex gap-0.5">
-        <Kbd>⌘</Kbd>
-        <Kbd>K</Kbd>
+      <Search className="size-[18px] shrink-0" />
+      <span className={cn("flex min-w-0 flex-1 items-center gap-2", sidebarFade(collapsed))}>
+        <span className="flex-1 text-left">Search</span>
+        <span className="flex gap-0.5">
+          <Kbd>⌘</Kbd>
+          <Kbd>K</Kbd>
+        </span>
       </span>
     </button>
   )

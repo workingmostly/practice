@@ -1,0 +1,17 @@
+import type { Metadata } from "next"
+import { PageBody, PageHeader } from "@/components/page-header"
+import { PlanForm } from "@/components/programs/plan-form"
+import { createPlan } from "../../actions"
+
+export const metadata: Metadata = { title: "New nutrition plan" }
+
+export default function Page() {
+  return (
+    <>
+      <PageHeader title="New nutrition plan" />
+      <PageBody className="max-w-2xl">
+        <PlanForm action={createPlan} submitLabel="Create plan" />
+      </PageBody>
+    </>
+  )
+}

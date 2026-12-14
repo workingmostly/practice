@@ -2,5 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "apps/site"
+  "outputDirectory": "apps/site",
+  "rewrites": [
+    {
+      "source": "/_next/:path*",
+      "destination": "https://app.ourpractice.co/_next/:path*"
+    },
+    {
+      "source": "/:handle([a-z0-9][a-z0-9-]{1,38}[a-z0-9])",
+      "destination": "https://app.ourpractice.co/p/:handle"
+    }
+  ]
 }

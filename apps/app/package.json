@@ -10,7 +10,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "db:types": "node scripts/gen-db-types.ts"
+    "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/types.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",

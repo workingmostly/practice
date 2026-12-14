@@ -30,10 +30,21 @@ export function MobileTopBar({ menu }: { menu: React.ReactNode }) {
 }
 
 export function MobileTabBar({ meta }: { meta: Promise<NavMeta> }) {
-  const pathname = usePathname()
+  return (
+    <Suspense fallback={<TabBar meta={meta} pathname="" />}>
+      <LiveTabBar meta={meta} />
+    </Suspense>
+  )
+}
+
+function LiveTabBar({ meta }: { meta: Promise<NavMeta> }) {
+  return <TabBar meta={meta} pathname={usePathname()} />
+}
+
+function TabBar({ meta, pathname }: { meta: Promise<NavMeta>; pathname: string }) {
   const [more, setMore] = useState(false)
   const tabs = ALL_NAV.filter((i) => MOBILE_TABS.includes(i.key))
-  const inMore = !tabs.some((t) => pathname.startsWith(t.href))
+  const inMore = Boolean(pathname) && !tabs.some((t) => pathname.startsWith(t.href))
 
   return (
     <>
@@ -42,7 +53,7 @@ export function MobileTabBar({ meta }: { meta: Promise<NavMeta> }) {
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {tabs.map((t) => {
-          const active = pathname.startsWith(t.href)
+          const active = Boolean(pathname) && pathname.startsWith(t.href)
           const Icon = t.icon
           return (
             <Link

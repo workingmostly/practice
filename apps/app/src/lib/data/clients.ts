@@ -1,0 +1,125 @@
+import "server-only"
+import { getScope } from "@/lib/dal"
+import { formatWhen } from "@/lib/format"
+import type { Tables } from "@/lib/supabase/types"
+
+export type ClientRow = {
+  id: string
+  name: string
+  avatarUrl: string | null
+  email: string | null
+  status: string
+  goals: string[]
+  trainingApp: string | null
+  nutritionApp: string | null
+  preferredContact: string | null
+  contactHandle: string | null
+  phone: string | null
+  program: { id: string; name: string; split: string } | null
+  nutrition: { id: string; name: string; calories: number | null; protein: number | null } | null
+  nextSession: { at: string; label: string } | null
+  createdAt: string
+}
+
+type Joined = Tables<"clients"> & {
+  client_programs: { is_current: boolean; programs: Pick<Tables<"programs">, "id" | "name" | "split"> | null }[]
+  client_nutrition: { is_current: boolean; nutrition_plans: Pick<Tables<"nutrition_plans">, "id" | "name" | "calories" | "protein_g"> | null }[]
+}
+
+/** Every client in the workspace, with their current program, nutrition and next session. */
+export async function listClients(): Promise<ClientRow[]> {
+  const { supabase, wsId, workspace } = await getScope()
+  const now = new Date()
+  const [{ data: clients }, { data: events }] = await Promise.all([
+    supabase
+      .from("clients")
+      .select("*, client_programs(is_current, programs(id, name, split)), client_nutrition(is_current, nutrition_plans(id, name, calories, protein_g))")
+      .eq("workspace_id", wsId)
+      .order("name"),
+    supabase
+      .from("events")
+      .select("client_id, starts_at")
+      .eq("workspace_id", wsId)
+      .not("client_id", "is", null)
+      .neq("status", "cancelled")
+      .gte("starts_at", now.toISOString())
+      .order("starts_at")
+      .limit(1000),
+  ])
+
+  const next = new Map<string, string>()
+  for (const e of events ?? []) if (e.client_id && !next.has(e.client_id)) next.set(e.client_id, e.starts_at)
+
+  return ((clients ?? []) as unknown as Joined[]).map((c) => {
+    const program = c.client_programs.find((p) => p.is_current)?.programs ?? null
+    const plan = c.client_nutrition.find((n) => n.is_current)?.nutrition_plans ?? null
+    const at = next.get(c.id)
+    return {
+      id: c.id,
+      name: c.name,
+      avatarUrl: c.avatar_url,
+      email: c.email,
+      status: c.status,
+      goals: c.goals,
+      trainingApp: c.training_app,
+      nutritionApp: c.nutrition_app,
+      preferredContact: c.preferred_contact,
+      contactHandle: c.contact_handle,
+      phone: c.phone,
+      program: program ? { id: program.id, name: program.name, split: program.split } : null,
+      nutrition: plan ? { id: plan.id, name: plan.name, calories: plan.calories, protein: plan.protein_g } : null,
+      nextSession: at ? { at, label: formatWhen(at, workspace.timezone, now) } : null,
+      createdAt: c.created_at,
+    }
+  })
+}
+
+/** Programs and nutrition plans to pick from when assigning. */
+export async function listAssignables() {
+  const { supabase, wsId } = await getScope()
+  const [{ data: programs }, { data: plans }] = await Promise.all([
+    supabase.from("programs").select("id, name").eq("workspace_id", wsId).is("archived_at", null).order("name"),
+    supabase.from("nutrition_plans").select("id, name").eq("workspace_id", wsId).is("archived_at", null).order("name"),
+  ])
+  return { programs: programs ?? [], plans: plans ?? [] }
+}
+
+/** Everything the profile panel shows for one client. */
+export async function getClientDetail(id: string) {
+  const { supabase, wsId, workspace } = await getScope()
+  const now = new Date()
+  const { data: client } = await supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle()
+  if (!client) return null
+
+  const [programs, nutrition, checkIns, invoices, events, shares, assignables] = await Promise.all([
+    supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, split, weeks)")
+      .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
+    supabase.from("client_nutrition").select("id, starts_on, ends_on, is_current, nutrition_plans(id, name, calories, protein_g, carbs_g, fat_g, link_url)")
+      .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
+    supabase.from("check_ins").select("id, scheduled_at, status, notes, transcript_source")
+      .eq("client_id", id).order("scheduled_at", { ascending: false, nullsFirst: false }).limit(20),
+    supabase.from("invoices").select("id, description, amount_pence, currency, status, url, created_at, paid_at")
+      .eq("client_id", id).order("created_at", { ascending: false }).limit(20),
+    supabase.from("events").select("id, title, kind, starts_at, meet_url, location")
+      .eq("client_id", id).neq("status", "cancelled").gte("starts_at", now.toISOString()).order("starts_at").limit(5),
+    supabase.from("content_shares").select("shared_at, content_items(id, title, url, provider)")
+      .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
+    listAssignables(),
+  ])
+
+  return {
+    client,
+    timezone: workspace.timezone,
+    currency: workspace.currency,
+    programHistory: programs.data ?? [],
+    nutritionHistory: nutrition.data ?? [],
+    checkIns: checkIns.data ?? [],
+    invoices: invoices.data ?? [],
+    events: (events.data ?? []).map((e) => ({ ...e, when: formatWhen(e.starts_at, workspace.timezone, now) })),
+    shares: shares.data ?? [],
+    allPrograms: assignables.programs,
+    allPlans: assignables.plans,
+  }
+}
+
+export type ClientDetail = NonNullable<Awaited<ReturnType<typeof getClientDetail>>>

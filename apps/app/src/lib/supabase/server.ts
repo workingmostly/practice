@@ -2,11 +2,15 @@ import "server-only"
 import { createServerClient } from "@supabase/ssr"
 import { createClient as createAdmin } from "@supabase/supabase-js"
 import { cookies } from "next/headers"
+import { connection } from "next/server"
 import type { Database } from "./types"
 import { env } from "@/lib/env"
 
 /** Supabase as the signed-in user. Row Level Security applies. Call inside a Suspense boundary. */
 export async function createClient() {
+  // Wait for a real request first. With partial prefetching, cookies() alone doesn't mark the
+  // code after it as request-time, and Supabase reads the clock (Date.now) to check the session.
+  await connection()
   const cookieStore = await cookies()
   return createServerClient<Database>(env.supabaseUrl, env.supabaseKey, {
     cookies: {

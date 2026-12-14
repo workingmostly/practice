@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Practice: the home of your coaching business</title>
-<meta name="description" content="Practice is the home of your coaching business. Manage your clients, billing, check-ins and training programs, and meet your clients in the apps they already use.">
+<meta name="description" content="Practice is the modern way to run your coaching business: clients, check-ins, training programs and billing in one place, while your clients keep the apps they already use.">
 <meta name="theme-color" content="#F4F2EE">
 <!-- Keeps search engines away until the site goes public. Remove this line then. -->
 <meta name="robots" content="noindex">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Practice">
 <meta property="og:title" content="Practice: the home of your coaching business">
-<meta property="og:description" content="Manage your clients, billing, check-ins and training programs, and meet your clients in the apps they already use.">
+<meta property="og:description" content="The modern way to run your coaching business: clients, check-ins, training programs and billing in one place.">
 <!-- Chat apps need the full web address of this image. Set it once the site has a domain. -->
 <meta property="og:image" content="og.png">
 <meta property="og:image:width" content="1200">
@@ -38,16 +38,21 @@
     <symbol id="i-card" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="3.5" width="12" height="9" rx="1.8"/><path d="M2 6.8h12M4.5 10h2"/></symbol>
     <symbol id="i-cal" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="3" width="12" height="11" rx="1.8"/><path d="M2 6.5h12M5.5 1.8v2.4M10.5 1.8v2.4"/></symbol>
     <symbol id="i-user" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 14c.7-2.8 2.9-4.3 5.2-4.3s4.5 1.5 5.2 4.3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"/></symbol>
     <symbol id="i-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="10" cy="4.5" r="1.4" fill="#fff"/><circle cx="5.5" cy="8" r="1.4" fill="#fff"/><circle cx="9" cy="11.5" r="1.4" fill="#fff"/></symbol>
     <symbol id="i-filter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 4h11M4.5 8h7M6.5 12h3"/></symbol>
     <symbol id="i-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 6.5 3 3 3-3"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 4 4 4-4 4"/></symbol>
     <symbol id="i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></symbol>
     <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-6.5"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="m8 2 1.3 3.7L13 7l-3.7 1.3L8 12l-1.3-3.7L3 7l3.7-1.3z"/></symbol>
     <symbol id="i-pin" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 14s-4.5-4-4.5-7.5a4.5 4.5 0 0 1 9 0C12.5 10 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.6"/></symbol>
     <symbol id="i-send" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></symbol>
+    <!-- monochrome contact glyphs for the app UI -->
+    <symbol id="i-wa" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 2a6 6 0 0 0-5.2 9l-.8 3 3.1-.8A6 6 0 1 0 8 2z"/><path fill="currentColor" stroke="none" d="M6.1 5c.2 0 .3 0 .4.3l.5 1.1c0 .2 0 .3-.1.4l-.4.5c.4.8 1 1.4 1.9 1.9l.5-.5c.1-.1.3-.2.4-.1l1.1.5c.2.1.3.3.2.5-.2.8-.8 1.2-1.5 1.1-2-.3-3.7-2-4-4-.1-.7.4-1.4 1-1.7z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.8" y="4" width="8.7" height="8" rx="2"/><path d="m10.5 7.2 3.7-2.2v6l-3.7-2.2"/></symbol>
   </defs>
 </svg>
 
@@ -58,7 +63,6 @@
     <a class="brand" href="#top" aria-label="Practice, back to top"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg>Practice</a>
     <nav class="nav__links" aria-label="Sections">
       <a href="#why">Product</a>
-      <a href="#integrations">Integrations</a>
       <a href="#pricing">Pricing</a>
       <a href="#ai">AI</a>
     </nav>
@@ -72,11 +76,18 @@
 <main id="main">
 
 <!-- ============ Hero ============ -->
-<section class="hero" id="top" aria-labelledby="hero-h">
+<section class="hero" id="top" data-nav="paper" aria-labelledby="hero-h">
   <div class="frame hero__copy">
-    <a class="announce" href="#ai"><span class="announce__tag">New</span>Use Practice from Claude and ChatGPT<svg width="14" height="14" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    <h1 id="hero-h">The home of your<br>coaching business.</h1>
-    <p class="lead">Manage your clients, billing, check-ins, training programs, and connect with your clients in the places they are.</p>
+    <a class="announce" href="#ai">
+      <span class="announce__glow" aria-hidden="true"><span data-glow></span></span>
+      <span class="announce__in">
+        <span class="announce__logos" aria-hidden="true"><img src="icons/claude.png" alt=""><img src="icons/chatgpt.png" alt=""></span>
+        <span class="announce__text">Manage <span class="announce__opt">your </span>clients from Claude and ChatGPT</span>
+        <svg class="announce__arrow" width="12" height="12" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </span>
+    </a>
+    <h1 id="hero-h">The home of your<br> coaching business.</h1>
+    <p class="lead">The modern way to run your coaching business. Your clients, check-ins, programs and billing, together in one place, so you can get back to coaching.</p>
     <div class="ctas">
       <a class="btn btn--line" href="#why">See how it works</a>
       <a class="btn" href="#start">Start for free</a>
@@ -84,7 +95,7 @@
   </div>
 
   <div class="frame hero__stage">
-    <figure class="win" aria-label="The Practice app, showing a coach's client list">
+    <figure class="win" aria-label="Practice on a desktop: the client list, with one client open">
       <div class="win__bar" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="win__body">
         <aside class="side" aria-hidden="true">
@@ -112,91 +123,130 @@
           </div>
           <div class="main__bar" aria-hidden="true">
             <span class="tabs"><span class="is-on">All clients <b>12</b></span><span>Check-in due <b>3</b></span><span>Billing <b>1</b></span></span>
-            <span class="tools"><span><svg width="13" height="13"><use href="#i-sliders"/></svg>View settings</span><span><svg width="13" height="13"><use href="#i-filter"/></svg>Filter</span></span>
+            <span class="tools"><span><svg width="13" height="13"><use href="#i-sliders"/></svg>View</span><span><svg width="13" height="13"><use href="#i-filter"/></svg>Filter</span></span>
           </div>
 
           <div class="table" role="table" aria-label="Clients">
             <div class="tr th" role="row">
               <span role="columnheader">Client</span>
               <span role="columnheader">Program</span>
-              <span role="columnheader">Trains in</span>
-              <span role="columnheader">Next check-in</span>
+              <span role="columnheader">Training</span>
+              <span role="columnheader">Nutrition</span>
+              <span role="columnheader">Check-in</span>
               <span role="columnheader">Billing</span>
-              <span role="columnheader">Contact</span>
+              <span role="columnheader"><span class="sr">Contact</span></span>
             </div>
-            <div class="tr" role="row">
+            <div class="tr" role="row" tabindex="0" data-client="0">
               <span role="cell" class="who"><i class="av" style="--av:#F6D7C8">SM</i>Sam Moore</span>
-              <span role="cell" class="soft">Strength block 2 · Wk 3</span>
+              <span role="cell" class="prog">Strength block 2</span>
               <span role="cell" class="app"><img src="icons/hevy.png" alt="">Hevy</span>
-              <span role="cell"><span class="tag tag--amber">Today</span></span>
-              <span role="cell"><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><img src="icons/whatsapp.png" alt="WhatsApp"><img src="icons/googlemeet.png" alt="Google Meet"></span>
-            </div>
-            <div class="tr" role="row">
-              <span role="cell" class="who"><i class="av" style="--av:#CFE0F7">PS</i>Priya Shah</span>
-              <span role="cell" class="soft">Marathon build · Wk 6</span>
-              <span role="cell" class="app"><img src="icons/runna.png" alt="">Runna</span>
-              <span role="cell">Mon 14 Dec</span>
-              <span role="cell"><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><img src="icons/whatsapp.png" alt="WhatsApp"><img src="icons/googlemeet.png" alt="Google Meet"></span>
-            </div>
-            <div class="tr" role="row">
-              <span role="cell" class="who"><i class="av" style="--av:#D5EBDD">JL</i>Jordan Lee</span>
-              <span role="cell" class="soft">Hypertrophy · Wk 2</span>
-              <span role="cell" class="app"><img src="icons/strong.png" alt="">Strong</span>
-              <span role="cell">Tue 15 Dec</span>
-              <span role="cell"><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><img src="icons/whatsapp.png" alt="WhatsApp"><img src="icons/googlemeet.png" alt="Google Meet"></span>
-            </div>
-            <div class="tr" role="row">
-              <span role="cell" class="who"><i class="av" style="--av:#E3DAF5">EB</i>Ella Brooks</span>
-              <span role="cell" class="soft">Powerlifting prep</span>
-              <span role="cell" class="app"><img src="icons/hevy.png" alt="">Hevy</span>
-              <span role="cell"><span class="tag tag--amber">Today</span></span>
-              <span role="cell"><span class="tag tag--red">Card retrying</span></span>
-              <span role="cell" class="contact"><img src="icons/whatsapp.png" alt="WhatsApp"><img src="icons/googlemeet.png" alt="Google Meet"></span>
-            </div>
-            <div class="tr" role="row">
-              <span role="cell" class="who"><i class="av" style="--av:#F2E6BE">TW</i>Tom Walsh</span>
-              <span role="cell" class="soft">Fat loss · Wk 9</span>
               <span role="cell" class="app"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal</span>
-              <span role="cell">Thu 17 Dec</span>
-              <span role="cell"><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><img src="icons/whatsapp.png" alt="WhatsApp"><img src="icons/googlemeet.png" alt="Google Meet"></span>
+              <span role="cell" data-chk><span class="tag tag--amber">Today</span></span>
+              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
+              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
             </div>
-            <div class="tr" role="row">
+            <div class="tr" role="row" tabindex="0" data-client="1">
+              <span role="cell" class="who"><i class="av" style="--av:#CFE0F7">PS</i>Priya Shah</span>
+              <span role="cell" class="prog">Half marathon</span>
+              <span role="cell" class="app"><img src="icons/runna.png" alt="">Runna</span>
+              <span role="cell" class="app"><span class="ph" data-app="macro">M</span>Macro</span>
+              <span role="cell" data-chk>Tue 15 Dec</span>
+              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
+              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+            </div>
+            <div class="tr" role="row" tabindex="0" data-client="2">
+              <span role="cell" class="who"><i class="av" style="--av:#D5EBDD">JL</i>Jordan Lee</span>
+              <span role="cell" class="prog">Hypertrophy</span>
+              <span role="cell" class="app"><img src="icons/strong.png" alt="">Strong</span>
+              <span role="cell" class="app"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal</span>
+              <span role="cell" data-chk>Wed 16 Dec</span>
+              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
+              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+            </div>
+            <div class="tr" role="row" tabindex="0" data-client="3">
+              <span role="cell" class="who"><i class="av" style="--av:#E3DAF5">EB</i>Ella Brooks</span>
+              <span role="cell" class="prog">Comp prep</span>
+              <span role="cell" class="app"><img src="icons/hevy.png" alt="">Hevy</span>
+              <span role="cell" class="app"><span class="ph" data-app="macro">M</span>Macro</span>
+              <span role="cell" data-chk><span class="tag tag--amber">Today</span></span>
+              <span role="cell" data-bill-cell><span class="tag tag--red">Retrying</span></span>
+              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+            </div>
+            <div class="tr" role="row" tabindex="0" data-client="4">
+              <span role="cell" class="who"><i class="av" style="--av:#F2E6BE">TW</i>Tom Walsh</span>
+              <span role="cell" class="prog">Fat loss</span>
+              <span role="cell" class="app"><img src="icons/strong.png" alt="">Strong</span>
+              <span role="cell" class="app"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal</span>
+              <span role="cell" data-chk>Fri 18 Dec</span>
+              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
+              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+            </div>
+            <div class="tr" role="row" tabindex="0" data-client="5">
               <span role="cell" class="who"><i class="av" style="--av:#D9E4EA">MP</i>Maya Patel</span>
-              <span role="cell" class="soft">Return to running</span>
+              <span role="cell" class="prog">Base building</span>
               <span role="cell" class="app"><img src="icons/garmin.png" alt="">Garmin</span>
-              <span role="cell">Fri 18 Dec</span>
-              <span role="cell"><span class="tag tag--blue">New</span></span>
-              <span role="cell" class="contact"><img src="icons/whatsapp.png" alt="WhatsApp"><img src="icons/googlemeet.png" alt="Google Meet"></span>
+              <span role="cell" class="none">None</span>
+              <span role="cell" data-chk>Mon 21 Dec</span>
+              <span role="cell" data-bill-cell><span class="tag tag--blue">New</span></span>
+              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
             </div>
           </div>
         </div>
       </div>
-    </figure>
 
-    <aside class="sheet" aria-label="Sam Moore's program, synced to Hevy">
-      <div class="sheet__head">
-        <span class="sheet__kicker"><svg width="13" height="13" aria-hidden="true"><use href="#i-dumbbell"/></svg>Program</span>
-        <b>Strength block 2 · Week 3</b>
-        <span class="sheet__sync"><img src="icons/hevy.png" alt="">Synced to Sam’s Hevy<span class="ok"><svg width="10" height="10" aria-hidden="true"><use href="#i-check"/></svg></span></span>
+      <!-- client drawer: filled in by app.js -->
+      <aside class="drawer" data-drawer aria-label="Client details" aria-hidden="true">
+        <div class="drawer__head">
+          <i class="av drawer__av" data-d-av></i>
+          <span><b data-d-name></b><small data-d-meta></small></span>
+          <button type="button" class="drawer__x" data-d-close aria-label="Close" tabindex="-1"><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="drawer__tabs" role="tablist">
+          <button type="button" role="tab" data-tab="overview" aria-selected="true" tabindex="-1">Overview</button>
+          <button type="button" role="tab" data-tab="program" aria-selected="false" tabindex="-1">Program</button>
+          <button type="button" role="tab" data-tab="checkins" aria-selected="false" tabindex="-1">Check-ins</button>
+          <button type="button" role="tab" data-tab="billing" aria-selected="false" tabindex="-1">Billing</button>
+        </div>
+
+        <div class="pane" data-pane="overview">
+          <div class="drawer__sec">
+            <div class="drawer__row"><p class="drawer__label">This week</p><small data-d-done></small></div>
+            <ol class="week" data-d-week></ol>
+            <p class="week__next" data-d-next></p>
+          </div>
+          <div class="drawer__sec">
+            <div class="stats" data-d-stats></div>
+          </div>
+          <div class="drawer__sec">
+            <div class="drawer__row"><p class="drawer__label" data-d-trend-label></p><small data-d-trend-delta></small></div>
+            <svg class="spark" viewBox="0 0 260 56" preserveAspectRatio="none" aria-hidden="true"><path class="spark__area" data-d-area/><path class="spark__line" data-d-line/></svg>
+          </div>
+        </div>
+
+        <div class="pane" data-pane="program" hidden>
+          <div class="drawer__sec">
+            <div class="drawer__row"><b data-p-block></b><span class="sync" data-p-sync></span></div>
+            <div class="days" data-p-days></div>
+          </div>
+          <ul class="lifts" data-p-list></ul>
+        </div>
+
+        <div class="pane" data-pane="checkins" hidden><ul class="plain" data-c-list></ul></div>
+        <div class="pane" data-pane="billing" hidden><ul class="plain" data-b-list></ul></div>
+      </aside>
+
+      <div class="toast" data-toast aria-hidden="true"><span class="toast__icon" data-toast-icon></span><span><b data-toast-title></b><small data-toast-sub></small></span></div>
+
+      <div class="cursor" data-cursor aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path d="M2.5 1.8 15 8.4l-5.6 1.3L6.7 15z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span>Jess</span>
       </div>
-      <div class="sheet__days" aria-hidden="true"><span class="is-on">Mon</span><span>Wed</span><span>Fri</span></div>
-      <ul class="lifts">
-        <li><span>Back squat</span><span>4 × 5</span><span>100 kg</span></li>
-        <li><span>Bench press</span><span>4 × 6</span><span>72.5 kg</span></li>
-        <li><span>Romanian deadlift</span><span>3 × 8</span><span>90 kg</span></li>
-        <li><span>Chin-ups</span><span>3 × 8</span><span>BW</span></li>
-      </ul>
-      <div class="sheet__foot"><img src="icons/notion.png" alt="">Nutrition guide <span>· Notion</span></div>
-    </aside>
+    </figure>
   </div>
 </section>
 
 <!-- ============ Testimonials ============ -->
-<section class="quotes" aria-label="What coaches say">
+<section class="quotes" data-nav="paper" aria-label="What coaches say">
   <div class="frame quotes__frame">
     <div class="marquee" tabindex="0">
       <ul class="marquee__track">
@@ -213,242 +263,347 @@
   </div>
 </section>
 
-<!-- ============ Why Practice ============ -->
-<section class="why" id="why" aria-labelledby="why-h">
+<!-- ============ Why Practice: scroll-driven tour ============ -->
+<section class="why" id="why" data-nav="paper" aria-labelledby="why-h">
   <div class="frame sec-head">
     <p class="kicker">Why Practice?</p>
-    <h2 id="why-h">Less admin. <span>More time for the coaching you love.</span></h2>
+    <h2 id="why-h">Less admin. More coaching.</h2>
+    <p class="lead">Practice looks after the business side of coaching, so your time goes on your clients.</p>
   </div>
-
-  <!-- 1 -->
-  <article class="frame row">
-    <div class="row__text">
-      <span class="num">01</span>
-      <h3>Forget all the boring stuff. <span>Practice takes care of the annoying parts of running your own coaching business, so you can focus on what you love: coaching people.</span></h3>
-      <ul class="bullets"><li>Billing</li><li>Scheduling</li><li>Planning</li><li>Programming</li><li>Check-ins</li></ul>
-    </div>
-    <div class="row__art dots" aria-hidden="true">
-      <div class="card week">
-        <div class="card__head"><b>This week</b><span class="tag tag--green"><svg width="10" height="10"><use href="#i-check"/></svg>Sorted</span></div>
-        <ul>
-          <li><svg width="15" height="15"><use href="#i-card"/></svg><span>Billing</span><small>12 of 12 paid</small><span class="bar"><i style="width:100%"></i></span></li>
-          <li><svg width="15" height="15"><use href="#i-cal"/></svg><span>Scheduling</span><small>6 calls booked</small><span class="bar"><i style="width:100%"></i></span></li>
-          <li><svg width="15" height="15"><use href="#i-dumbbell"/></svg><span>Programming</span><small>12 programs sent</small><span class="bar"><i style="width:100%"></i></span></li>
-          <li><svg width="15" height="15"><use href="#i-check-sq"/></svg><span>Check-ins</span><small>9 of 12 reviewed</small><span class="bar"><i style="width:75%"></i></span></li>
-        </ul>
+  <div class="frame tour">
+    <aside class="tour__nav">
+      <div class="tour__sticky">
+        <ol class="tour__list" aria-label="Why Practice">
+          <li><a href="#why-1" aria-current="location">Forget the boring stuff</a></li>
+          <li><a href="#why-2">Freedom for your clients</a></li>
+          <li><a href="#why-3">Keep your tools</a></li>
+          <li><a href="#why-4">Your coaching profile</a></li>
+          <li><a href="#why-5">Fair pricing</a></li>
+        </ol>
       </div>
-      <div class="toast"><img src="icons/stripe.png" alt="">£150 from Priya Shah <span>· just now</span></div>
-    </div>
-  </article>
-
-  <!-- 2 -->
-  <article class="frame row">
-    <div class="row__text">
-      <span class="num">02</span>
-      <h3>Give your clients freedom to work how they want. <span>Practice meets your clients wherever they choose to work.</span></h3>
-      <dl class="pairs">
-        <div><dt>Weightlifting</dt><dd><img src="icons/strong.png" alt="">Strong <img src="icons/hevy.png" alt="">Hevy</dd></div>
-        <div><dt>Cardio</dt><dd><img src="icons/garmin.png" alt="">Garmin <img src="icons/runna.png" alt="">Runna</dd></div>
-        <div><dt>Nutrition</dt><dd><img src="icons/myfitnesspal.png" alt="">MyFitnessPal <span class="ph" data-app="macro">M</span>Macro</dd></div>
-      </dl>
-    </div>
-    <div class="row__art dots" aria-hidden="true">
-      <div class="flow">
-        <svg class="flow__lines" viewBox="0 0 100 300" preserveAspectRatio="none"><path d="M0 50 C 60 50, 40 150, 100 150 M0 150 L100 150 M0 250 C 60 250, 40 150, 100 150"/></svg>
-        <div class="flow__col">
-          <div class="node"><img src="icons/hevy.png" alt=""><span><b>Hevy</b><small>Workout logged</small></span></div>
-          <div class="node"><img src="icons/runna.png" alt=""><span><b>Runna</b><small>10 km easy run</small></span></div>
-          <div class="node"><img src="icons/myfitnesspal.png" alt=""><span><b>MyFitnessPal</b><small>Macros on target</small></span></div>
+    </aside>
+    <div class="tour__main">
+      <article class="chap" id="why-1" data-i="0">
+        <div class="chap__text"><h3>Forget all the boring stuff</h3><p>Practice makes it easier to forget about the annoying parts of running your own coaching business and focus on what you love: coaching people. Billing, scheduling, planning, programming and check-ins. Sorted.</p></div>
+        <div class="chap__art dots">
+          <div class="card feed" aria-label="Activity feed of tasks Practice handled this week">
+            <div class="card__head"><b>Done for you</b><span class="feed__count"><b data-feed-count>41</b> tasks this week</span></div>
+            <ul class="feed__list" data-feed>
+              <li><img src="icons/stripe.png" alt=""><span><b>Priya Shah paid £150</b><small>Monthly coaching · Stripe</small></span><span class="tag tag--green">Paid</span></li>
+              <li><img src="icons/calendly.png" alt=""><span><b>Call booked with Tom</b><small>Thu 17 Dec, 5:00pm · Calendly</small></span><span class="tag tag--blue">Booked</span></li>
+              <li><span class="feed__logo"><svg width="14" height="11"><use href="#logo"/></svg></span><span><b>Week 4 sent to 12 clients</b><small>Programs · Hevy and Strong</small></span><span class="tag">Sent</span></li>
+              <li><span class="feed__av av" style="--av:#F6D7C8">SM</span><span><b>Sam sent his check-in</b><small>Weight, photos and notes</small></span><span class="tag tag--amber">New</span></li>
+            </ul>
+          </div>
         </div>
-        <div class="node node--hub">
-          <span class="node__tag">Client record</span>
-          <span class="hub-who"><i class="av" style="--av:#CFE0F7">PS</i><b>Priya Shah</b></span>
-          <ul class="timeline">
-            <li><i></i>Squat day done</li>
-            <li><i></i>Ran 10.2 km</li>
-            <li><i></i>Hit protein goal</li>
-          </ul>
+        <div class="chap__subs">
+            <div class="sub"><b>Billing that chases itself</b><p>Invoices go out on time and failed cards are retried automatically, so you never have to send an awkward reminder.</p><div class="sub__chip"><span class="tag tag--red">Retrying</span><svg width="14" height="14" aria-hidden="true"><use href="#i-arrow"/></svg><span class="tag tag--green">Paid</span></div></div>
+            <div class="sub"><b>Check-ins on autopilot</b><p>Weekly check-in forms go out on the day you choose and land back with you, ready to read.</p><div class="sub__chip"><span class="sub__pill"><svg width="13" height="13" aria-hidden="true"><use href="#i-check-sq"/></svg>12 of 14 in this week</span></div></div>
         </div>
-      </div>
-    </div>
-  </article>
+      </article>
 
-  <!-- 3 -->
-  <article class="frame row" id="integrations">
-    <div class="row__text">
-      <span class="num">03</span>
-      <h3>There’s no need to change how you already work. <span>Practice works with the tools you already use.</span></h3>
-      <p class="qa">Use Calendly for scheduling? <b>No problem.</b><br>Notion for sharing plans? <b>Great.</b><br>Google Meet for check-ins? <b>Perfect.</b></p>
-    </div>
-    <div class="row__art dots" aria-hidden="true">
-      <div class="apps">
-        <div class="appcard"><img src="icons/calendly.png" alt=""><b>Calendly</b><small>Scheduling</small><span class="toggle is-on"></span></div>
-        <div class="appcard"><img src="icons/notion.png" alt=""><b>Notion</b><small>Plans and guides</small><span class="toggle is-on"></span></div>
-        <div class="appcard"><img src="icons/googlemeet.png" alt=""><b>Google Meet</b><small>Check-in calls</small><span class="toggle is-on"></span></div>
-        <div class="appcard"><img src="icons/stripe.png" alt=""><b>Stripe</b><small>Payments</small><span class="toggle is-on"></span></div>
-        <div class="appcard"><img src="icons/whatsapp.png" alt=""><b>WhatsApp</b><small>Messages</small><span class="toggle is-on"></span></div>
-        <div class="appcard"><img src="icons/googlecalendar.png" alt=""><b>Google Calendar</b><small>Your diary</small><span class="toggle"></span></div>
-      </div>
-    </div>
-  </article>
-
-  <!-- 4 -->
-  <article class="frame row">
-    <div class="row__text">
-      <span class="num">04</span>
-      <h3>Present your business the way it deserves. <span>A beautiful profile that tells people who you are, how to find you and how to book with you. No website to keep up, no Linktree.</span></h3>
-    </div>
-    <div class="row__art dots" aria-hidden="true">
-      <div class="profile">
-        <div class="profile__url"><svg width="13" height="10"><use href="#logo"/></svg>practice.coach/jess</div>
-        <div class="profile__cover"></div>
-        <div class="profile__body">
-          <i class="av av--lg" style="--av:#F6D7C8">JC</i>
-          <b class="profile__name">Jess Carter</b>
-          <span class="profile__meta"><svg width="12" height="12"><use href="#i-pin"/></svg>Strength &amp; physique coach · Manchester</span>
-          <div class="profile__tags"><span>Online</span><span>In person</span><span>Women’s strength</span></div>
-          <ul class="profile__offers">
-            <li><span><b>Online coaching</b><small>Program, check-ins, chat</small></span><b>£150/mo</b></li>
-            <li><span><b>1:1 session</b><small>60 min, in person</small></span><b>£45</b></li>
-          </ul>
-          <span class="profile__cta">Book a free intro call</span>
+      <article class="chap" id="why-2" data-i="1">
+        <div class="chap__text"><h3>Give your clients freedom to work how they want</h3><p>Meet your clients wherever they choose to work. For weightlifting, maybe that’s Strong or Hevy. For cardio, Garmin or Runna. For nutrition, MyFitnessPal or Macro. It all comes back to one client record.</p></div>
+        <div class="chap__art dots">
+          <div class="flow">
+            <div class="flow__col">
+              <div class="node"><img src="icons/hevy.png" alt=""><span><b>Hevy</b><small>Workout logged</small></span></div>
+              <div class="node"><img src="icons/runna.png" alt=""><span><b>Runna</b><small>10 km easy run</small></span></div>
+              <div class="node"><img src="icons/myfitnesspal.png" alt=""><span><b>MyFitnessPal</b><small>Macros on target</small></span></div>
+            </div>
+            <svg class="flow__lines" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 C 60 50, 40 150, 100 150 M0 150 L100 150 M0 250 C 60 250, 40 150, 100 150"/></svg>
+            <div class="node node--hub">
+              <span class="node__tag">Client record</span>
+              <span class="hub-who"><i class="av" style="--av:#CFE0F7">PS</i><b>Priya Shah</b></span>
+              <ul class="timeline">
+                <li><i></i>Squat day done</li>
+                <li><i></i>Ran 10.2 km</li>
+                <li><i></i>Hit protein goal</li>
+              </ul>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-  </article>
-
-  <!-- 5 -->
-  <article class="frame row">
-    <div class="row__text">
-      <span class="num">05</span>
-      <h3>Fair pricing, regardless of how many clients you have. <span>Everyone deserves tools that let them do business at a fair price. So you simply pay for what you use, and can price Practice in every time you take on someone new.</span></h3>
-    </div>
-    <div class="row__art dots" aria-hidden="true">
-      <div class="card invoice">
-        <div class="card__head"><b>Your plan</b><small>December</small></div>
-        <div class="invoice__line"><span>Active clients</span><b>15</b></div>
-        <div class="invoice__line"><span>Per client</span><b data-price>£2</b></div>
-        <div class="invoice__line invoice__total"><span>This month</span><b data-cost="15">£30</b></div>
-        <div class="invoice__chart">
-          <span style="--h:30%"><small>Jul</small></span><span style="--h:40%"><small>Aug</small></span><span style="--h:40%"><small>Sep</small></span><span style="--h:55%"><small>Oct</small></span><span style="--h:65%"><small>Nov</small></span><span class="is-now" style="--h:75%"><small>Dec</small></span>
+        <div class="chap__subs">
+            <div class="sub"><b>Training apps</b><p>Strong, Hevy, Runna, Garmin and Strava. Whatever your client already logs in.</p><div class="sub__icons"><img src="icons/hevy.png" alt=""><img src="icons/strong.png" alt=""><img src="icons/runna.png" alt=""><img src="icons/garmin.png" alt=""><img src="icons/strava.png" alt=""></div></div>
+            <div class="sub"><b>Nutrition apps</b><p>MyFitnessPal and Macro, so food logs sit next to training without another app.</p><div class="sub__icons"><img src="icons/myfitnesspal.png" alt=""><span class="ph" data-app="macro">M</span></div></div>
         </div>
-      </div>
+      </article>
+
+      <article class="chap" id="why-3" data-i="2">
+        <div class="chap__text"><h3>There’s no need to change how you already work</h3><p>Practice works with the tools you already use. Use Calendly for scheduling? No problem. Notion for sharing plans? Great. Google Meet for check-ins? Perfect.</p></div>
+        <div class="chap__art dots">
+          <div class="apps">
+            <div class="appcard"><img src="icons/calendly.png" alt=""><b>Calendly</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Calendly"></button></div>
+            <div class="appcard"><img src="icons/notion.png" alt=""><b>Notion</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Notion"></button></div>
+            <div class="appcard"><img src="icons/googlemeet.png" alt=""><b>Google Meet</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Google Meet"></button></div>
+            <div class="appcard"><img src="icons/stripe.png" alt=""><b>Stripe</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Stripe"></button></div>
+            <div class="appcard"><img src="icons/whatsapp.png" alt=""><b>WhatsApp</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="WhatsApp"></button></div>
+            <div class="appcard is-off"><img src="icons/googlecalendar.png" alt=""><b>Google Calendar</b><small data-state>Not connected</small><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Google Calendar"></button></div>
+          </div>
+        </div>
+        <div class="chap__subs">
+            <div class="sub"><b>Calls and scheduling</b><p>Bookings from Calendly and check-in calls on Google Meet or Zoom show up on the client’s record.</p><div class="sub__icons"><img src="icons/calendly.png" alt=""><img src="icons/googlemeet.png" alt=""><img src="icons/zoom.png" alt=""><img src="icons/googlecalendar.png" alt=""></div></div>
+            <div class="sub"><b>Plans, payments and chat</b><p>Share plans from Notion, take payments with Stripe and keep chatting on WhatsApp.</p><div class="sub__icons"><img src="icons/notion.png" alt=""><img src="icons/stripe.png" alt=""><img src="icons/whatsapp.png" alt=""></div></div>
+        </div>
+      </article>
+
+      <article class="chap" id="why-4" data-i="3">
+        <div class="chap__text"><h3>Present your business the way it deserves</h3><p>A beautiful profile that tells people who you are, how to find you and how to book with you. No website to keep up, and no Linktree.</p></div>
+        <div class="chap__art dots">
+          <div class="profile">
+            <div class="profile__url"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>practice.coach/jess</div>
+            <div class="profile__cover"></div>
+            <div class="profile__body">
+              <i class="av av--lg" style="--av:#F6D7C8">JC</i>
+              <b class="profile__name">Jess Carter</b>
+              <span class="profile__meta"><svg width="12" height="12" aria-hidden="true"><use href="#i-pin"/></svg>Strength &amp; physique coach · Manchester</span>
+              <div class="profile__tags"><span>Online</span><span>In person</span><span>Women’s strength</span></div>
+              <ul class="profile__offers">
+                <li><span><b>Online coaching</b><small>Program, check-ins, chat</small></span><b>£150/mo</b></li>
+                <li><span><b>1:1 session</b><small>60 min, in person</small></span><b>£45</b></li>
+              </ul>
+              <button type="button" class="profile__cta" data-book>Book a free intro call</button>
+              <div class="slots" data-slots hidden>
+                <p>Pick a time</p>
+                <div><button type="button">Tue 10:00</button><button type="button">Wed 18:30</button><button type="button">Thu 07:00</button></div>
+              </div>
+              <p class="booked" data-booked hidden><svg width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg><span></span></p>
+            </div>
+          </div>
+        </div>
+        <div class="chap__subs">
+            <div class="sub"><b>Bookings built in</b><p>New clients can book an intro call straight from your profile, at times that suit you.</p><div class="sub__chip"><span class="sub__pill"><svg width="13" height="13" aria-hidden="true"><use href="#i-cal"/></svg>Intro call · Tue 10:00</span></div></div>
+            <div class="sub"><b>One link for everything</b><p>Put it in your Instagram bio and you’re done.</p><div class="sub__chip"><span class="sub__pill"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>practice.coach/jess</span></div></div>
+        </div>
+      </article>
+
+      <article class="chap" id="why-5" data-i="4">
+        <div class="chap__text"><h3>Fair pricing, however many clients you have</h3><p>Your first two clients are free. After that, you pay for each client you’re actively coaching, so you can price Practice in every time you take on someone new. Pause a client and you stop paying for them.</p></div>
+        <div class="chap__art dots">
+          <div class="card bill">
+            <div class="card__head"><b>Your bill this month</b><small>Tap a client to pause</small></div>
+            <ul class="bill__list" data-bill>
+              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#F6D7C8">SM</i><span>Sam Moore</span><span class="tag tag--green">Active</span></button></li>
+              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#CFE0F7">PS</i><span>Priya Shah</span><span class="tag tag--green">Active</span></button></li>
+              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#D5EBDD">JL</i><span>Jordan Lee</span><span class="tag tag--green">Active</span></button></li>
+              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#E3DAF5">EB</i><span>Ella Brooks</span><span class="tag tag--green">Active</span></button></li>
+              <li><button type="button" aria-pressed="false"><i class="av" style="--av:#F2E6BE">TW</i><span>Tom Walsh</span><span class="tag">Paused</span></button></li>
+            </ul>
+            <div class="bill__sum">
+              <div><span>Active clients</span><b data-bill-active>4</b></div>
+              <div><span>First 2 clients</span><b>Free</b></div>
+              <div><span>Then per client</span><b data-price>£2</b></div>
+              <div class="bill__total"><span>This month</span><b data-bill-total>£4</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="chap__subs">
+            <div class="sub"><b>Your first two clients are free</b><p>Start coaching on Practice without paying anything at all.</p><div class="sub__chip"><span class="sub__big">£0</span><span class="sub__muted">for up to 2 clients</span></div></div>
+            <div class="sub"><b>Then £2 per client</b><p>Only for clients you’re actively coaching. Pause someone and you stop paying for them.</p><div class="sub__chip"><span class="sub__big" data-price>£2</span><span class="sub__muted">per client, per month</span></div></div>
+        </div>
+      </article>
     </div>
-  </article>
+  </div>
 </section>
 
 <!-- ============ Pricing ============ -->
-<section class="pricing" id="pricing" aria-labelledby="pricing-h">
+<section class="pricing" id="pricing" data-nav="paper" aria-labelledby="pricing-h">
   <div class="frame sec-head">
     <p class="kicker">Pricing</p>
-    <h2 id="pricing-h">One simple price. <span>Pay for the clients you coach, nothing else.</span></h2>
+    <h2 id="pricing-h">Start free. Pay as you grow.</h2>
+    <p class="lead">Your first two clients are free. After that it’s one simple price for each client you coach.</p>
   </div>
-  <div class="frame price-grid">
-    <div class="price-cell">
-      <p class="price__big"><b data-price>£2</b><span>per client<br>per month</span></p>
+  <div class="frame plans">
+    <div class="plan">
+      <p class="plan__name">Free</p>
+      <p class="plan__price"><b>£0</b><span>a month</span></p>
+      <p class="plan__desc">Everything you need to start coaching online.</p>
       <ul class="ticks">
-        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span>Only for clients you’re actively coaching</span></li>
-        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span>Never more than <span data-cap>£100</span> a month</span></li>
-        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span><span data-trial>30</span> days free, no card needed</span></li>
-        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg><span>Every feature, every integration</span></li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Up to <span data-free>2</span> clients</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Programs, check-ins and billing</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Every integration</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Your coaching profile</li>
       </ul>
+      <a class="btn btn--line" href="#start">Start for free</a>
+    </div>
+    <div class="plan plan--main">
+      <p class="plan__name">Pay as you grow</p>
+      <p class="plan__price"><b data-price>£2</b><span>per client<br>a month</span></p>
+      <p class="plan__desc">For each client after your first two. Only for clients you’re actively coaching.</p>
+      <ul class="ticks">
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Everything in Free</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>As many clients as you coach</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Pause a client, stop paying for them</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>One bill, every month</li>
+      </ul>
+      <div class="est">
+        <div class="est__row"><label for="clients-range">If you coach</label><span><output id="clients-out" for="clients-range">12</output> clients</span></div>
+        <input id="clients-range" class="est__range" type="range" min="1" max="30" value="12">
+        <div class="est__row est__res"><span id="calc-breakdown">2 free, then 10 × £2</span><span><b id="calc-cost">£20</b> a month</span></div>
+      </div>
       <a class="btn" href="#start">Start for free</a>
     </div>
-    <div class="price-cell calc">
-      <label for="clients-range">How many clients do you coach?</label>
-      <div class="calc__count"><output id="clients-out" for="clients-range">15</output> clients</div>
-      <input id="clients-range" type="range" min="1" max="80" value="15">
-      <div class="calc__scale" aria-hidden="true"><span>1</span><span>80</span></div>
-      <div class="calc__result"><span>You’d pay</span><b id="calc-cost">£30</b><span>a month</span></div>
+  </div>
+
+  <div class="frame plans__foot">
+    <p>Coaching more than <span data-contact-at>20</span> clients? <button type="button" class="link" data-chat>Get in touch</button> and we’ll work out a better rate.</p>
+  </div>
+</section>
+
+<!-- ============ AI ============ -->
+<section class="ai" id="ai" data-nav="dark" aria-labelledby="ai-h">
+  <div class="frame ai__frame">
+    <div class="ai__head">
+      <p class="ai__kicker"><svg width="14" height="14" aria-hidden="true"><use href="#i-sparkle"/></svg>Practice MCP</p>
+      <h2 id="ai-h">Let AI work for you</h2>
+      <p class="lead">We’ve made an MCP connector, so the AI assistants you use every day can work with your Practice account. Ask about your clients in plain English and get the busywork done.</p>
+      <div class="ai__apps"><span><img src="icons/claude.png" alt="">Claude</span><span><img src="icons/chatgpt.png" alt="">ChatGPT</span></div>
+    </div>
+
+    <div class="ai__demo">
+      <div class="prompts" role="tablist" aria-label="Example questions">
+        <button type="button" role="tab" aria-selected="true" data-thread="0">Who hasn’t checked in this week?</button>
+        <button type="button" role="tab" aria-selected="false" data-thread="1">How much have I billed this month?</button>
+        <button type="button" role="tab" aria-selected="false" data-thread="2">Draft Sam’s next block</button>
+      </div>
+
+      <div class="chat-wrap">
+        <div class="chat">
+          <div class="chat__head" aria-hidden="true"><img src="icons/claude.png" alt="">Claude<span class="chat__conn"><svg width="13" height="10"><use href="#logo"/></svg>Practice connected</span></div>
+
+          <div class="chat__thread" data-thread-body="0" role="tabpanel">
+            <div class="msg msg--me">Who hasn’t checked in this week?</div>
+            <div class="msg msg--ai">
+              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · list_check_ins</span>
+              <p>Three clients haven’t checked in yet:</p>
+              <ul class="chat__list">
+                <li><i class="av" style="--av:#D5EBDD">JL</i>Jordan Lee <small>8 days ago</small></li>
+                <li><i class="av" style="--av:#E3DAF5">EB</i>Ella Brooks <small>7 days ago</small></li>
+                <li><i class="av" style="--av:#F2E6BE">TW</i>Tom Walsh <small>7 days ago</small></li>
+              </ul>
+              <p>Want me to draft a nudge for each?</p>
+            </div>
+          </div>
+
+          <div class="chat__thread" data-thread-body="1" role="tabpanel" hidden>
+            <div class="msg msg--me">How much have I billed this month?</div>
+            <div class="msg msg--ai">
+              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · billing_summary</span>
+              <p>You’ve collected <b>£1,840</b> from 12 clients so far in December.</p>
+              <ul class="chat__list">
+                <li>Paid <small>11 clients · £1,720</small></li>
+                <li>Retrying <small>Ella Brooks · £120</small></li>
+                <li>Next payout <small>Fri 18 Dec</small></li>
+              </ul>
+              <p>Ella’s card is being retried automatically. Want me to draft her a reminder?</p>
+            </div>
+          </div>
+
+          <div class="chat__thread" data-thread-body="2" role="tabpanel" hidden>
+            <div class="msg msg--me">Draft Sam’s next block</div>
+            <div class="msg msg--ai">
+              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · get_program</span>
+              <p>Here’s a draft of Block 3, building on Sam’s last four weeks in Hevy:</p>
+              <ul class="chat__list">
+                <li>Back squat <small>4 × 4 · 105 kg</small></li>
+                <li>Bench press <small>4 × 5 · 75 kg</small></li>
+                <li>Romanian deadlift <small>3 × 6 · 95 kg</small></li>
+              </ul>
+              <p>I’ve saved it as a draft in Practice for you to review before it goes to Sam.</p>
+            </div>
+          </div>
+
+          <div class="chat__input" aria-hidden="true">Reply to Claude…<span><svg width="14" height="14"><use href="#i-send"/></svg></span></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ============ Get started ============ -->
-<section class="start" id="start" aria-labelledby="start-h">
+<!-- ============ Get started + switch ============ -->
+<section class="start" id="start" data-nav="paper" aria-labelledby="start-h">
   <div class="frame start__grid">
-    <div class="start__copy">
-      <h2 id="start-h">Get started. <span>Try Practice free for <span data-trial>30</span> days. No card needed.</span></h2>
+    <div class="start__cell">
+      <p class="start__kicker">Get started</p>
+      <h2 id="start-h">Start coaching on Practice today</h2>
+      <p class="start__p">Free for your first two clients. No card needed.</p>
       <form class="signup" novalidate>
         <label class="sr" for="email">Your email</label>
         <input id="email" name="email" type="email" autocomplete="email" placeholder="Your email" required>
         <button class="btn btn--light" type="submit">Start for free</button>
       </form>
       <p class="signup__msg" role="status" aria-live="polite"></p>
-    </div>
-    <div class="start__art" aria-hidden="true">
-      <div class="iconwall">
-        <img src="icons/hevy.png" alt=""><img src="icons/strong.png" alt=""><img src="icons/garmin.png" alt=""><img src="icons/runna.png" alt="">
-        <img src="icons/myfitnesspal.png" alt=""><span class="iconwall__logo"><svg width="36" height="28"><use href="#logo"/></svg></span><img src="icons/notion.png" alt="">
-        <img src="icons/calendly.png" alt=""><img src="icons/googlemeet.png" alt=""><img src="icons/whatsapp.png" alt=""><img src="icons/stripe.png" alt="">
+      <div class="works" aria-label="Works with Hevy, Strong, Garmin, Runna, MyFitnessPal, Notion and Google Meet">
+        <span>Works with</span>
+        <span class="works__icons" aria-hidden="true"><img src="icons/hevy.png" alt=""><img src="icons/strong.png" alt=""><img src="icons/garmin.png" alt=""><img src="icons/runna.png" alt=""><img src="icons/myfitnesspal.png" alt=""><img src="icons/notion.png" alt=""><img src="icons/googlemeet.png" alt=""></span>
       </div>
     </div>
-  </div>
 
-  <div class="frame row switch-row">
-    <div class="row__text">
-      <h3>Or switch in a few clicks. <span>Coming from another coaching app? Bring your clients and programs with you.</span></h3>
+    <div class="start__cell start__cell--switch">
+      <p class="start__kicker">Already coaching somewhere else?</p>
+      <h3>Or switch in a few clicks</h3>
+      <p class="start__p">Bring your clients and programs with you from another coaching app.</p>
+      <div class="migrate" aria-label="Importing clients from TrueCoach, Everfit or My PT Hub into Practice">
+        <div class="migrate__from">
+          <span><img src="icons/truecoach.png" alt="">TrueCoach</span>
+          <span><img src="icons/everfit.png" alt="">Everfit</span>
+          <span><img src="icons/mypthub.png" alt="">My PT Hub</span>
+        </div>
+        <svg class="migrate__lines" width="96" height="150" viewBox="0 0 96 150" aria-hidden="true">
+          <path d="M0 19 H38 Q48 19 48 29 V75"/>
+          <path d="M0 131 H38 Q48 131 48 121 V75"/>
+          <path d="M0 75 H48"/>
+          <path class="migrate__trunk" d="M48 75 H96"/>
+          <circle class="migrate__join" cx="48" cy="75" r="3"/>
+        </svg>
+        <div class="migrate__to">
+          <span class="migrate__logo"><svg width="24" height="18" aria-hidden="true"><use href="#logo"/></svg></span>
+          <b data-import-title>Importing…</b>
+          <small data-import-count>0 of 12 clients</small>
+          <span class="migrate__bar"><i data-import-bar></i></span>
+        </div>
+      </div>
       <ol class="steps">
         <li><b>1</b>Choose the app you’re coming from</li>
         <li><b>2</b>Pick the clients to bring over</li>
         <li><b>3</b>Carry on coaching</li>
       </ol>
     </div>
-    <div class="row__art dots">
-      <div class="migrate" aria-label="Import from TrueCoach, Everfit or My PT Hub into Practice">
-        <div class="migrate__from">
-          <span><img src="icons/truecoach.png" alt="">TrueCoach</span>
-          <span><img src="icons/everfit.png" alt="">Everfit</span>
-          <span><img src="icons/mypthub.png" alt="">My PT Hub</span>
-        </div>
-        <span class="migrate__arrow" aria-hidden="true"><svg width="16" height="16"><use href="#i-arrow"/></svg></span>
-        <div class="migrate__to"><span class="migrate__logo"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg></span><b>Import complete</b><small>12 clients · 9 programs</small></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ AI ============ -->
-<section class="ai" id="ai" aria-labelledby="ai-h">
-  <div class="frame row row--ai">
-    <div class="row__text">
-      <p class="kicker"><svg width="14" height="14" aria-hidden="true"><use href="#i-sparkle"/></svg>Practice MCP</p>
-      <h2 id="ai-h">Let AI work for you. <span>Our MCP connector lets the AI assistants you use every day work with your Practice account. Ask about your clients in plain English and get the busywork done.</span></h2>
-      <div class="ai__apps"><span><img src="icons/claude.png" alt="">Claude</span><span><img src="icons/chatgpt.png" alt="">ChatGPT</span></div>
-    </div>
-    <div class="row__art dots">
-      <div class="chat" aria-label="Example conversation with an AI assistant connected to Practice">
-        <div class="chat__head" aria-hidden="true"><img src="icons/claude.png" alt="">Claude<span class="chat__conn"><svg width="13" height="10"><use href="#logo"/></svg>Practice connected</span></div>
-        <div class="msg msg--me">Who hasn’t checked in this week?</div>
-        <div class="msg msg--ai">
-          <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · list_check_ins</span>
-          <p>Three clients haven’t checked in yet:</p>
-          <ul class="chat__list">
-            <li><i class="av" style="--av:#D5EBDD">JL</i>Jordan Lee <small>8 days ago</small></li>
-            <li><i class="av" style="--av:#E3DAF5">EB</i>Ella Brooks <small>7 days ago</small></li>
-            <li><i class="av" style="--av:#F2E6BE">TW</i>Tom Walsh <small>7 days ago</small></li>
-          </ul>
-          <p>Want me to draft a nudge for each?</p>
-        </div>
-        <div class="chat__input" aria-hidden="true">Reply to Claude…<span><svg width="14" height="14"><use href="#i-send"/></svg></span></div>
-      </div>
-    </div>
   </div>
 </section>
 
 </main>
 
-<footer class="foot">
-  <div class="frame foot__in">
-    <a class="brand" href="#top"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg>Practice</a>
-    <nav class="foot__links" aria-label="Footer">
-      <a href="#why">Product</a><a href="#integrations">Integrations</a><a href="#pricing">Pricing</a><a href="#ai">AI</a><a href="#start">Sign in</a>
+<footer class="foot" data-nav="paper">
+  <div class="frame foot__top">
+    <div class="foot__brand">
+      <a class="brand" href="index.html#top"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg>Practice</a>
+      <p>The home of your coaching business.</p>
+      <!-- Social accounts: set each href once the accounts exist. -->
+      <ul class="socials" aria-label="Practice on social media">
+        <li><a href="#" aria-label="Instagram"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="12" height="12" rx="3.5"/><circle cx="8" cy="8" r="2.8"/><circle cx="11.6" cy="4.4" r=".5" fill="currentColor"/></svg></a></li>
+        <li><a href="#" aria-label="TikTok"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2v8.2a2.6 2.6 0 1 1-2.6-2.6M9.5 2c.3 1.8 1.5 3 3.3 3.2"/></svg></a></li>
+        <li><a href="#" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.5" y="3.5" width="13" height="9" rx="3"/><path d="m6.8 6.2 3 1.8-3 1.8z" fill="currentColor"/></svg></a></li>
+        <li><a href="#" aria-label="LinkedIn"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="2" width="12" height="12" rx="2.5"/><path d="M5.3 7v4M5.3 4.9v.1M8 11V7m0 1.8c0-1 .8-1.8 1.8-1.8s1.7.8 1.7 1.8V11"/></svg></a></li>
+        <li><a href="#" aria-label="X"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 3l10 10M13 3 3 13"/></svg></a></li>
+      </ul>
+    </div>
+    <!-- Pages that don't exist yet link to "#". Point them at real pages as they're built. -->
+    <nav class="foot__cols" aria-label="Footer">
+      <div><p>Product</p><ul><li><a href="index.html#why">Features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="index.html#ai">Practice MCP</a></li><li><a href="#">Client app</a></li><li><a href="#">Integrations</a></li><li><a href="#">Changelog</a></li></ul></div>
+      <div><p>Coaches</p><ul><li><a href="#">Online coaches</a></li><li><a href="#">Personal trainers</a></li><li><a href="#">Gyms and studios</a></li><li><a href="#">Switch from TrueCoach</a></li><li><a href="#">Switch from Everfit</a></li></ul></div>
+      <div><p>Support</p><ul><li><a href="#">Help centre</a></li><li><button type="button" class="link" data-chat>Chat with us</button></li><li><a href="#">Guides</a></li><li><a href="#">System status</a></li></ul></div>
+      <div><p>Company</p><ul><li><a href="#">About</a></li><li><a href="#">Careers</a></li><li><a href="#">Contact</a></li><li><a href="#">Press</a></li></ul></div>
+      <div><p>Legal</p><ul><li><a href="terms.html">Terms of service</a></li><li><a href="privacy.html">Privacy policy</a></li><li><a href="cookies.html">Cookie policy</a></li><li><a href="dpa.html">Data processing</a></li></ul></div>
     </nav>
   </div>
   <div class="frame foot__legal">
-    <p>© 2026 Practice. Hevy, Strong, MyFitnessPal, Garmin, Runna, Calendly, Notion, Google Meet, Google Calendar, Stripe, WhatsApp, TrueCoach, Everfit, My PT Hub, Claude and ChatGPT are trademarks of their owners. Practice is independent and not affiliated with or endorsed by them.</p>
+    <p>© 2026 Practice. All rights reserved.</p>
+    <p class="foot__made"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="cookies.html">Cookies</a></p>
   </div>
 </footer>
+
+<!-- Support chat: the Intercom messenger loads from app.js once CONFIG.intercomAppId is set. -->
 
 <script src="app.js"></script>
 </body>

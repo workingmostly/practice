@@ -10,4 +10,4 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
-Settings (price, monthly cap, trial length, where sign-ups go, Macro's icon) are in the `CONFIG` block at the top of `app.js`. App icons are in `icons/`, taken from each app's App Store listing. Older notes on decisions and the MVP are in `docs/practice-notes.md`.
+Settings (price per client, how many clients are free, the "get in touch" threshold, where sign-ups go, Macro's icon) are in the `CONFIG` block at the top of `app.js`. App icons are in `icons/`, taken from each app's App Store listing. Older notes on decisions and the MVP are in `docs/practice-notes.md`.

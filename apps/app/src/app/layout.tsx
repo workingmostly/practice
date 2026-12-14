@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
+import { Analytics } from "@vercel/analytics/next"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -30,6 +31,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
           <Toaster position="bottom-right" />
         </ThemeProvider>
+        {/* Vercel Web Analytics: page views only, no cookies. */}
+        <Analytics />
       </body>
     </html>
   )

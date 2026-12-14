@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@practice/brand/tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-brand: var(--brand);
+  --color-success: var(--success);
+  --color-subtle: var(--subtle);
+  --color-hairline: var(--hairline);
+  --shadow-pane: var(--pane-shadow);
+  --shadow-card: var(--card-shadow);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* shadcn roles mapped onto the Practice palette (packages/brand/tokens.css) */
+  --background: var(--brand-pane);
+  --foreground: var(--brand-text);
+  --card: var(--brand-pane);
+  --card-foreground: var(--brand-text);
+  --popover: var(--brand-pane);
+  --popover-foreground: var(--brand-text);
+  --primary: var(--brand-ink);
+  --primary-foreground: var(--brand-paper);
+  --secondary: var(--brand-soft);
+  --secondary-foreground: var(--brand-ink);
+  --muted: #F7F6F3;
+  --muted-foreground: var(--brand-grey);
+  --accent: var(--brand-soft);
+  --accent-foreground: var(--brand-ink);
+  --destructive: var(--brand-red);
+  --border: var(--brand-line);
+  --input: var(--brand-line);
+  --ring: #B4AFA7;
+  --chart-1: var(--brand-ink);
+  --chart-2: var(--brand-accent);
+  --chart-3: var(--brand-green);
+  --chart-4: #9A958E;
+  --chart-5: #CBB59A;
+  --radius: 0.625rem;
+
+  /* the app frame: sidebar on paper, content on a raised pane */
+  --sidebar: var(--brand-paper);
+  --sidebar-foreground: var(--brand-text);
+  --sidebar-primary: var(--brand-ink);
+  --sidebar-primary-foreground: var(--brand-paper);
+  --sidebar-accent: #EAE7E1;
+  --sidebar-accent-foreground: var(--brand-ink);
+  --sidebar-border: var(--brand-line);
+  --sidebar-ring: #B4AFA7;
+  --pane-shadow: var(--brand-pane-shadow);
+  --card-shadow: var(--brand-card-shadow);
+  --brand: var(--brand-accent);
+  --success: var(--brand-green);
+  --subtle: var(--brand-grey-2);
+  --hairline: var(--brand-line-2);
+}
+
+.dark {
+  --background: #1A1918;
+  --foreground: #ECE9E3;
+  --card: #1F1E1C;
+  --card-foreground: #ECE9E3;
+  --popover: #232220;
+  --popover-foreground: #ECE9E3;
+  --primary: #F4F2EE;
+  --primary-foreground: #111111;
+  --secondary: #2A2826;
+  --secondary-foreground: #F4F2EE;
+  --muted: #232220;
+  --muted-foreground: #A39E97;
+  --accent: #2A2826;
+  --accent-foreground: #F4F2EE;
+  --destructive: #E0664F;
+  --border: #33312E;
+  --input: #3A3835;
+  --ring: #6F6B65;
+  --sidebar: #121110;
+  --sidebar-foreground: #E2DED7;
+  --sidebar-primary: #F4F2EE;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #23211F;
+  --sidebar-accent-foreground: #F4F2EE;
+  --sidebar-border: #2A2826;
+  --sidebar-ring: #6F6B65;
+  --pane-shadow: 0 0 0 1px rgba(255, 255, 255, .05);
+  --card-shadow: 0 0 0 1px rgba(255, 255, 255, .06);
+  --subtle: #7A756E;
+  --hairline: #2A2826;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-sidebar text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  html {
+    @apply font-sans;
+  }
+}

@@ -1,0 +1,95 @@
+"use client"
+
+import { useEffect, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus } from "lucide-react"
+import {
+  CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut,
+} from "@/components/ui/command"
+import { ALL_NAV } from "@/lib/nav"
+import { searchWorkspace, type SearchResult } from "./actions"
+import { usePalette } from "./palette-context"
+
+const KIND = {
+  client: { icon: User, href: (id: string) => `/clients?client=${id}` },
+  program: { icon: Dumbbell, href: (id: string) => `/programs/${id}` },
+  nutrition: { icon: Salad, href: (id: string) => `/programs/nutrition/${id}` },
+  content: { icon: FileText, href: () => `/content` },
+} as const
+
+const ACTIONS = [
+  { label: "Add client", icon: UserPlus, href: "/clients?new=1", shortcut: "C" },
+  { label: "New program", icon: Plus, href: "/programs/new" },
+  { label: "Create payment link", icon: Link2, href: "/billing?new=1" },
+  { label: "Add content", icon: FileText, href: "/content?new=1" },
+]
+
+export function CommandPalette() {
+  const { open, setOpen } = usePalette()
+  const router = useRouter()
+  const [query, setQuery] = useState("")
+  const [found, setFound] = useState<{ query: string; results: SearchResult[] }>({ query: "", results: [] })
+  const results = query.trim().length >= 2 && found.query === query ? found.results : []
+  const [pending, startTransition] = useTransition()
+
+  useEffect(() => {
+    if (query.trim().length < 2) return
+    const t = setTimeout(
+      () => startTransition(async () => setFound({ query, results: await searchWorkspace(query) })),
+      160,
+    )
+    return () => clearTimeout(t)
+  }, [query])
+
+  const onOpenChange = (next: boolean) => {
+    if (!next) setQuery("")
+    setOpen(next)
+  }
+
+  const go = (href: string) => {
+    onOpenChange(false)
+    router.push(href)
+  }
+
+  return (
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search Practice" description="Find clients, programs and pages, or run an action.">
+      <CommandInput placeholder="Search clients, programs, pages…" value={query} onValueChange={setQuery} />
+      <CommandList>
+        <CommandEmpty>{pending ? <Loader2 className="mx-auto size-4 animate-spin" /> : "Nothing found."}</CommandEmpty>
+        {results.length ? (
+          <CommandGroup heading="Results">
+            {results.map((r) => {
+              const k = KIND[r.kind as keyof typeof KIND] ?? KIND.content
+              const Icon = k.icon
+              return (
+                <CommandItem key={`${r.kind}-${r.id}`} value={`${r.kind} ${r.title} ${r.id}`} onSelect={() => go(k.href(r.id))}>
+                  <Icon />
+                  <span className="truncate">{r.title}</span>
+                  {r.subtitle ? <span className="ml-auto truncate text-xs text-muted-foreground">{r.subtitle}</span> : null}
+                </CommandItem>
+              )
+            })}
+          </CommandGroup>
+        ) : null}
+        <CommandGroup heading="Actions">
+          {ACTIONS.map((a) => (
+            <CommandItem key={a.label} value={`action ${a.label}`} onSelect={() => go(a.href)}>
+              <a.icon />
+              {a.label}
+              {a.shortcut ? <CommandShortcut>{a.shortcut}</CommandShortcut> : null}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandSeparator />
+        <CommandGroup heading="Go to">
+          {[...ALL_NAV, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
+            <CommandItem key={n.key} value={`page ${n.label}`} onSelect={() => go(n.href)}>
+              <n.icon />
+              {n.label}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </CommandDialog>
+  )
+}

@@ -1,0 +1,13 @@
+import { Suspense } from "react"
+import type { Metadata } from "next"
+import { SignInForm } from "@/components/auth/sign-in-form"
+
+export const metadata: Metadata = { title: "Create your account" }
+
+export default function SignupPage() {
+  return (
+    <Suspense>
+      <SignInForm mode="signup" />
+    </Suspense>
+  )
+}

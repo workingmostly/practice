@@ -1,0 +1,16 @@
+{
+  "name": "practice",
+  "private": true,
+  "workspaces": [
+    "apps/app",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @practice/app",
+    "build": "npm run build -w @practice/app",
+    "lint": "npm run lint -w @practice/app",
+    "typecheck": "npm run typecheck -w @practice/app",
+    "test": "npm run test -w @practice/app",
+    "site": "python3 -m http.server 8000 --directory apps/site"
+  }
+}

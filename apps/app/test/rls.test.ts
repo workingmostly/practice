@@ -1,0 +1,154 @@
+import { beforeAll, describe, expect, it } from "vitest"
+import { asUser, createTestDb, createUser, type TestDb } from "./db"
+
+const JESS = "11111111-1111-4111-8111-111111111111"
+const MARK = "22222222-2222-4222-8222-222222222222"
+
+let db: TestDb
+let jessWs: string
+let markWs: string
+
+beforeAll(async () => {
+  db = await createTestDb()
+  await createUser(db, JESS, "Jess Carter")
+  await createUser(db, MARK, "Mark Lee")
+  jessWs = await asUser(db, JESS, async () =>
+    (await db.query<{ id: string }>(`select public.create_workspace('Jess Carter Coaching', 'jess') as id`)).rows[0].id,
+  )
+  markWs = await asUser(db, MARK, async () =>
+    (await db.query<{ id: string }>(`select public.create_workspace('Mark Lee PT', 'mark-lee') as id`)).rows[0].id,
+  )
+  await asUser(db, JESS, () =>
+    db.query(`insert into public.clients (workspace_id, name, email) values ($1, 'Sam Moore', 'sam@example.com')`, [jessWs]),
+  )
+})
+
+describe("migrations", () => {
+  it("create a profile for each new user", async () => {
+    const { rows } = await db.query<{ full_name: string }>(`select full_name from public.profiles where id = $1`, [JESS])
+    expect(rows[0].full_name).toBe("Jess Carter")
+  })
+
+  it("make the creator the owner and give them an intake form", async () => {
+    const { rows } = await db.query(`select role from public.workspace_members where workspace_id = $1`, [jessWs])
+    expect(rows).toEqual([{ role: "owner" }])
+    const forms = await db.query(`select 1 from public.intake_forms where workspace_id = $1`, [jessWs])
+    expect(forms.rows).toHaveLength(1)
+  })
+
+  it("reject a taken or badly formed handle", async () => {
+    await expect(
+      asUser(db, MARK, () => db.query(`select public.create_workspace('Copy', 'JESS')`)),
+    ).rejects.toThrow()
+    await expect(
+      asUser(db, MARK, () => db.query(`select public.create_workspace('Bad', 'no spaces')`)),
+    ).rejects.toThrow()
+  })
+})
+
+describe("row level security", () => {
+  it("lets a coach see their own clients", async () => {
+    const { rows } = await asUser(db, JESS, () => db.query(`select name from public.clients`))
+    expect(rows).toEqual([{ name: "Sam Moore" }])
+  })
+
+  it("hides one coach's clients from another", async () => {
+    const { rows } = await asUser(db, MARK, () => db.query(`select name from public.clients`))
+    expect(rows).toEqual([])
+  })
+
+  it("stops a coach writing into another coach's workspace", async () => {
+    await expect(
+      asUser(db, MARK, () =>
+        db.query(`insert into public.clients (workspace_id, name) values ($1, 'Intruder')`, [jessWs]),
+      ),
+    ).rejects.toThrow(/row-level security/)
+  })
+
+  it("hides other workspaces entirely", async () => {
+    const { rows } = await asUser(db, MARK, () => db.query<{ id: string }>(`select id from public.workspaces`))
+    expect(rows.map((r) => r.id)).toEqual([markWs])
+  })
+
+  it("applies to every workspace table", async () => {
+    const tables = [
+      "programs", "nutrition_plans", "events", "check_ins", "content_items",
+      "intake_forms", "inbox_items", "tasks", "services", "invoices", "integrations", "stripe_accounts",
+    ]
+    for (const t of tables) {
+      const { rows } = await asUser(db, MARK, () =>
+        db.query(`select count(*)::int as n from public.${t} where workspace_id = $1`, [jessWs]),
+      )
+      expect(rows, t).toEqual([{ n: 0 }])
+    }
+  })
+
+  it("gives signed-out visitors nothing", async () => {
+    const { rows } = await asUser(db, null, () => db.query(`select * from public.clients`))
+    expect(rows).toEqual([])
+  })
+})
+
+describe("function permissions", () => {
+  it("keeps onboarding helpers away from signed-out visitors", async () => {
+    for (const sql of [
+      `select public.create_workspace('Spam', 'spam-co')`,
+      `select public.handle_available('jess')`,
+      `select public.handle_new_user()`,
+    ]) {
+      await expect(asUser(db, null, () => db.query(sql))).rejects.toThrow(/permission denied/)
+    }
+  })
+
+  it("lets a coach remove members only from their own workspace", async () => {
+    const { affectedRows } = await asUser(db, MARK, () =>
+      db.query(`delete from public.workspace_members where workspace_id = $1`, [jessWs]),
+    )
+    expect(affectedRows ?? 0).toBe(0)
+  })
+})
+
+describe("public profile and intake form", () => {
+  it("shows nothing until the profile is published", async () => {
+    const { rows } = await asUser(db, null, () =>
+      db.query<{ p: unknown }>(`select public.get_public_profile('jess') as p`),
+    )
+    expect(rows[0].p).toBeNull()
+  })
+
+  it("accepts an enquiry once published, and it lands in the coach's inbox", async () => {
+    await asUser(db, JESS, () =>
+      db.query(`update public.workspaces set profile_published = true, headline = 'Strength coach' where id = $1`, [jessWs]),
+    )
+    const profile = await asUser(db, null, () =>
+      db.query<{ p: { name: string; form: { fields: unknown[] } } }>(`select public.get_public_profile('JESS') as p`),
+    )
+    expect(profile.rows[0].p.name).toBe("Jess Carter Coaching")
+    expect(profile.rows[0].p.form.fields.length).toBeGreaterThan(0)
+
+    const ok = await asUser(db, null, () =>
+      db.query<{ ok: boolean }>(`select public.submit_intake('jess', $1) as ok`, [
+        JSON.stringify({ name: "Priya Shah", email: "priya@example.com", goal: "Run a half marathon" }),
+      ]),
+    )
+    expect(ok.rows[0].ok).toBe(true)
+
+    const inbox = await asUser(db, JESS, () => db.query(`select from_name, kind, source from public.inbox_items`))
+    expect(inbox.rows).toEqual([{ from_name: "Priya Shah", kind: "enquiry", source: "practice_form" }])
+    const markSees = await asUser(db, MARK, () => db.query(`select 1 from public.inbox_items`))
+    expect(markSees.rows).toEqual([])
+  })
+})
+
+describe("search", () => {
+  it("finds a coach's own clients only", async () => {
+    const jess = await asUser(db, JESS, () =>
+      db.query<{ title: string }>(`select title from public.search_workspace($1, 'sam')`, [jessWs]),
+    )
+    expect(jess.rows.map((r) => r.title)).toEqual(["Sam Moore"])
+    const mark = await asUser(db, MARK, () =>
+      db.query(`select title from public.search_workspace($1, 'sam')`, [jessWs]),
+    )
+    expect(mark.rows).toEqual([])
+  })
+})

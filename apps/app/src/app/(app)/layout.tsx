@@ -1,0 +1,57 @@
+import { Suspense } from "react"
+import { getNavMeta } from "@/lib/nav-meta"
+import { CommandPalette } from "@/components/shell/command-palette"
+import { HelpLink } from "@/components/shell/help-link"
+import { MobileTabBar, MobileTopBar } from "@/components/shell/mobile-nav"
+import { NavLinks } from "@/components/shell/nav-links"
+import { PaletteProvider } from "@/components/shell/palette-context"
+import { SearchButton } from "@/components/shell/search-button"
+import { SidebarFrame } from "@/components/shell/sidebar-frame"
+import { WorkspaceMenuServer, WorkspaceMenuSkeleton } from "@/components/shell/workspace-menu-server"
+
+/**
+ * The app frame: the sidebar sits on the paper background and each page lives in a
+ * white pane laid over it. Only the business name and the sidebar counts wait on the
+ * session; the frame itself renders straight away.
+ */
+export default function AppLayout({ children }: LayoutProps<"/">) {
+  const meta = getNavMeta()
+
+  return (
+    <PaletteProvider>
+      <div className="flex h-dvh overflow-hidden bg-sidebar">
+        <SidebarFrame
+          top={
+            <>
+              <Suspense fallback={<WorkspaceMenuSkeleton />}>
+                <WorkspaceMenuServer />
+              </Suspense>
+              <SearchButton />
+            </>
+          }
+          nav={<NavLinks meta={meta} />}
+          bottom={<HelpLink />}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">
+          <MobileTopBar
+            menu={
+              <Suspense fallback={<WorkspaceMenuSkeleton />}>
+                <WorkspaceMenuServer />
+              </Suspense>
+            }
+          />
+          <main
+            id="main"
+            className="relative min-h-0 flex-1 overflow-y-auto bg-background pb-[calc(64px+env(safe-area-inset-bottom))] md:rounded-[14px] md:pb-0 md:shadow-pane"
+          >
+            {children}
+          </main>
+        </div>
+
+        <MobileTabBar meta={meta} />
+        <CommandPalette />
+      </div>
+    </PaletteProvider>
+  )
+}

@@ -724,6 +724,11 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .legal__doc section { padding-top: 32px; scroll-margin-top: calc(var(--nav-h) + 16px); }
 .legal__doc h2 { font-size: 21px; letter-spacing: -.02em; }
 .legal__todo { color: var(--grey-2); margin-top: 8px; font-style: italic; }
+.legal__doc section p, .legal__doc > p:not(.legal__meta) { margin-top: 10px; color: var(--body); line-height: 1.65; }
+.legal__doc section ul { margin-top: 10px; padding-left: 20px; list-style: disc; display: grid; gap: 6px; color: var(--body); line-height: 1.6; }
+.legal__doc section a { color: var(--ink); text-underline-offset: 3px; }
+.legal__doc strong { color: var(--ink); font-weight: 600; }
+.legal__fill { background: #FFF3DF; color: #A35A00; padding: 0 4px; border-radius: 4px; }
 .legal-page .foot__legal { border-top: 1px solid var(--line); }
 @media (max-width: 800px) {
   .legal { grid-template-columns: 1fr; }

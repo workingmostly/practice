@@ -1,14 +1,13 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Archive, CalendarPlus, ExternalLink, Loader2, MoreHorizontal, Trash2, Video } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { Archive, CalendarPlus, ExternalLink, Loader2, MoreHorizontal, Maximize2, Trash2, Video, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { NativeSelect } from "@/components/ui/native-select"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { assignNutrition, assignProgram, deleteClient, saveNotes, setStatus, updateClient } from "@/app/(app)/clients/actions"
@@ -16,85 +15,256 @@ import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
 import { CONTACT_METHODS, NUTRITION_APPS, SPLITS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
 import type { ClientDetail } from "@/lib/data/clients"
+import { cn } from "@/lib/utils"
 import { formatDay, formatMoney } from "@/lib/format"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
+import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
+import { Skeleton } from "@/components/ui/skeleton"
+
+const PANEL_CLASS =
+  "fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background outline-none md:absolute md:inset-auto md:top-0 md:right-0 md:h-[calc(100dvh-1rem)] md:w-2/3 md:max-w-4xl md:border-l md:border-hairline md:shadow-[-16px_0_40px_-24px_rgba(17,17,17,.18)]"
+const PANEL_IN = "animate-in duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] slide-in-from-right-8 fade-in-0"
+
+/** The URL without the open client, for closing the panel. */
+function closedHref() {
+  const p = new URLSearchParams(window.location.search)
+  p.delete("client")
+  p.delete("tab")
+  return p.size ? `${window.location.pathname}?${p}` : window.location.pathname
+}
+
+/**
+ * The panel over the clients table. A zero-height anchor stuck to the top of the page pane keeps it in
+ * view while the table scrolls; it covers the right of the pane, title row included, with no backdrop
+ * or blur. On phones it fills the screen.
+ */
+function PanelFrame({ label, animate, panelRef, children }: { label: string; animate: boolean; panelRef?: React.Ref<HTMLElement>; children: React.ReactNode }) {
+  return (
+    <div className="md:sticky md:top-0 md:z-30 md:h-0">
+      <aside ref={panelRef} tabIndex={-1} aria-label={label} data-client-panel className={cn(PANEL_CLASS, animate && PANEL_IN)}>
+        {children}
+      </aside>
+    </div>
+  )
+}
 
 export function ClientPanel({ detail }: { detail: ClientDetail }) {
   const router = useRouter()
-  const pathname = usePathname()
-  const params = useSearchParams()
   const { client } = detail
+  const { opening } = usePanelState()
+  // If the click already showed this client's placeholder, swap in place rather than sliding in again.
+  const [animate] = useState(() => getPanelState().opening?.id !== client.id)
+  // Closing hides the panel at once; the URL catches up after.
+  const [closed, setClosed] = useState(false)
 
   const close = () => {
-    const p = new URLSearchParams(params)
-    p.delete("client")
-    p.delete("tab")
-    router.push(p.size ? `${pathname}?${p}` : pathname, { scroll: false })
+    setClosed(true)
+    setShown(null)
+    setOpening(null)
+    router.push(closedHref(), { scroll: false })
   }
-  const tab = params.get("tab") ?? "overview"
+  const tab = useSearchParams().get("tab")
+  const fullPage = `/clients/${client.id}${tab ? `?tab=${tab}` : ""}`
+
+  // A click on their row after closing reopens it.
+  if (closed && opening?.id === client.id) setClosed(false)
+  // This client's full panel is on screen, so their placeholder (if any) can go.
+  useEffect(() => {
+    if (opening?.id === client.id) setOpening(null)
+  }, [opening, client.id])
+  useEffect(() => {
+    if (closed) return
+    setShown(client.id)
+    return () => { if (getPanelState().shown === client.id) setShown(null) }
+  }, [closed, client.id])
+
+  // Not a modal: the page behind stays usable. Escape closes it, and focus moves into it on open.
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (closed) return
+    panel.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("[role=dialog], [role=menu], [role=listbox]")) close()
+    }
+    // Clicking off the panel closes it, except on things that do their own thing: another client's row
+    // (switches to them), links (they navigate), and menus, dropdowns or dialogs opened from the panel.
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as Element | null
+      if (!t?.isConnected) return
+      if (t.closest("[data-client-panel], [data-client-open], a[href], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper], [data-slot$=overlay], [data-sonner-toaster]")) return
+      close()
+    }
+    window.addEventListener("keydown", onKey)
+    document.addEventListener("click", onClick)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      document.removeEventListener("click", onClick)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closed])
+
+  if (closed) return null
+  return (
+    <PanelFrame label={client.name} animate={animate} panelRef={panel}>
+      <ClientProfile
+        detail={detail}
+        onDeleted={close}
+        corner={
+          <>
+            <Button variant="ghost" size="icon-sm" asChild>
+              <Link href={fullPage} aria-label="Open full page" title="Open full page"><Maximize2 /></Link>
+            </Button>
+            <Button variant="ghost" size="icon-sm" onClick={close} aria-label="Close" title="Close">
+              <X />
+            </Button>
+          </>
+        }
+      />
+    </PanelFrame>
+  )
+}
+
+/**
+ * The panel as it looks the moment a row is clicked: the client's name, photo, status and goals from
+ * the row, with the rest loading. Replaced by the full panel when the server's reply arrives.
+ */
+export function OpeningPanel() {
+  const router = useRouter()
+  const { opening, shown } = usePanelState()
+  const show = opening && opening.id !== shown ? opening : null
+
+  useEffect(() => {
+    if (!show) return
+    const cancel = () => {
+      setOpening(null)
+      if (!getPanelState().shown) router.push(closedHref(), { scroll: false })
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") cancel() }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [show, router])
+
+  if (!show) return null
+  // Switching from one open client to another swaps in place; opening from nothing slides in.
+  const c = show
+  return (
+    <PanelFrame label={c.name} animate={!shown}>
+      <div className="relative border-b border-hairline px-5 pt-5 pb-4 sm:px-7">
+        <div className="absolute top-3 right-3 flex gap-0.5">
+          <Button variant="ghost" size="icon-sm" disabled aria-label="Open full page"><Maximize2 /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Close" title="Close" onClick={() => { setOpening(null); if (!getPanelState().shown) router.push(closedHref(), { scroll: false }) }}>
+            <X />
+          </Button>
+        </div>
+        <div className="flex items-start gap-3 pr-20">
+          <ClientAvatar name={c.name} src={c.avatarUrl} className="size-12 text-sm" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-lg font-semibold">{c.name}</h2>
+              <StatusPill status={c.status} />
+            </div>
+            <p className="truncate text-sm text-muted-foreground">{c.goals.join(", ") || "No goals yet"}</p>
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2">
+          <Skeleton className="h-8 w-36 rounded-lg" />
+          <Skeleton className="h-8 w-28 rounded-lg" />
+          <Skeleton className="h-8 w-32 rounded-lg" />
+        </div>
+      </div>
+      <div className="flex h-11 items-center gap-5 border-b border-hairline px-5 sm:px-7">
+        {["Overview", "Program", "Nutrition", "Check-ins", "Billing", "Notes"].map((t, i) => (
+          <span key={t} className={cn("text-sm", i === 0 ? "font-medium text-foreground" : "text-muted-foreground")}>{t}</span>
+        ))}
+      </div>
+      <div className="grid gap-4 px-5 py-5 sm:px-7">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
+        </div>
+        <Skeleton className="h-24 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
+      </div>
+    </PanelFrame>
+  )
+}
+
+/**
+ * A client's profile: who they are, quick actions, and tabs for their program, nutrition, check-ins,
+ * billing and notes. Shown in the panel over the clients table, and on its own page at /clients/[id].
+ */
+export function ClientProfile({
+  detail, corner, onDeleted, page = false,
+}: { detail: ClientDetail; corner?: React.ReactNode; onDeleted?: () => void; page?: boolean }) {
+  const router = useRouter()
+  const params = useSearchParams()
+  const { client } = detail
+  // The tab is kept here and written to the address bar directly: the profile already has every tab's
+  // data, so switching needs nothing from the server.
+  const [tab, setTabState] = useState(() => params.get("tab") ?? "overview")
   const setTab = (t: string) => {
-    const p = new URLSearchParams(params)
+    setTabState(t)
+    const p = new URLSearchParams(window.location.search)
     p.set("tab", t)
-    router.replace(`${pathname}?${p}`, { scroll: false })
+    window.history.replaceState(null, "", `${window.location.pathname}?${p}`)
   }
   const contact = contactHref(client.preferred_contact, client.contact_handle, client.email, client.phone)
+  const pad = page ? "px-4 sm:px-6" : "px-5 sm:px-7"
 
   return (
-    <Sheet open onOpenChange={(o) => !o && close()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 sm:max-w-none md:w-2/3 lg:max-w-4xl">
-        <SheetHeader className="border-b border-hairline px-5 pt-5 pb-4 sm:px-7">
-          <div className="flex items-start gap-3 pr-8">
-            <ClientAvatar name={client.name} src={client.avatar_url} className="size-12 text-sm" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <SheetTitle className="truncate text-lg">{client.name}</SheetTitle>
-                <StatusPill status={client.status} />
-              </div>
-              <SheetDescription className="truncate">{client.goals.join(", ") || "No goals yet"}</SheetDescription>
+    <>
+      <div className={cn("relative border-b border-hairline pt-5 pb-4", pad)}>
+        {corner ? <div className="absolute top-3 right-3 flex gap-0.5">{corner}</div> : null}
+        <div className={cn("flex items-start gap-3", corner && "pr-20")}>
+          <ClientAvatar name={client.name} src={client.avatar_url} className="size-12 text-sm" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <h2 className="truncate text-lg font-semibold">{client.name}</h2>
+              <StatusPill status={client.status} />
             </div>
+            <p className="truncate text-sm text-muted-foreground">{client.goals.join(", ") || "No goals yet"}</p>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {contact ? (
-              <Button size="sm" variant="outline" asChild>
-                <a href={contact} target={contact.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
-                  <ContactIcon method={client.preferred_contact ?? (client.email ? "email" : "phone")} />
-                  Message on {labelOf(CONTACT_METHODS, client.preferred_contact) ?? (client.email ? "email" : "phone")}
-                </a>
-              </Button>
-            ) : null}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {contact ? (
             <Button size="sm" variant="outline" asChild>
-              <Link href={`/calendar?new=1&client=${client.id}`}><CalendarPlus /> Book session</Link>
+              <a href={contact} target={contact.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
+                <ContactIcon method={client.preferred_contact ?? (client.email ? "email" : "phone")} />
+                Message on {labelOf(CONTACT_METHODS, client.preferred_contact) ?? (client.email ? "email" : "phone")}
+              </a>
             </Button>
-            <Button size="sm" variant="outline" asChild>
-              <Link href={`/billing?new=1&client=${client.id}`}>Request payment</Link>
-            </Button>
-            <ClientMenu id={client.id} status={client.status} onDeleted={close} />
-          </div>
-        </SheetHeader>
+          ) : null}
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/calendar?new=1&client=${client.id}`}><CalendarPlus /> Book session</Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/billing?new=1&client=${client.id}`}>Request payment</Link>
+          </Button>
+          <ClientMenu id={client.id} status={client.status} onDeleted={onDeleted ?? (() => router.push("/clients"))} />
+        </div>
+      </div>
 
-        <Tabs value={tab} onValueChange={setTab} className="gap-0">
-          <div className="overflow-x-auto border-b border-hairline px-5 sm:px-7">
-            <TabsList variant="line" className="h-11">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="program">Program</TabsTrigger>
-              <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
-              <TabsTrigger value="check-ins">Check-ins</TabsTrigger>
-              <TabsTrigger value="billing">Billing</TabsTrigger>
-              <TabsTrigger value="notes">Notes</TabsTrigger>
-            </TabsList>
-          </div>
-          <div className="px-5 py-5 sm:px-7">
-            <TabsContent value="overview"><Overview detail={detail} /></TabsContent>
-            <TabsContent value="program"><ProgramTab detail={detail} /></TabsContent>
-            <TabsContent value="nutrition"><NutritionTab detail={detail} /></TabsContent>
-            <TabsContent value="check-ins"><CheckInsTab detail={detail} /></TabsContent>
-            <TabsContent value="billing"><BillingTab detail={detail} /></TabsContent>
-            <TabsContent value="notes"><NotesTab id={client.id} notes={client.notes ?? ""} /></TabsContent>
-          </div>
-        </Tabs>
-      </SheetContent>
-    </Sheet>
+      <Tabs value={tab} onValueChange={setTab} className="gap-0">
+        <div className={cn("overflow-x-auto border-b border-hairline", pad)}>
+          <TabsList variant="line" className="h-11">
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="program">Program</TabsTrigger>
+            <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
+            <TabsTrigger value="check-ins">Check-ins</TabsTrigger>
+            <TabsTrigger value="billing">Billing</TabsTrigger>
+            <TabsTrigger value="notes">Notes</TabsTrigger>
+          </TabsList>
+        </div>
+        <div className={cn("py-5", pad, page && "max-w-4xl")}>
+          <TabsContent value="overview"><Overview detail={detail} /></TabsContent>
+          <TabsContent value="program"><ProgramTab detail={detail} /></TabsContent>
+          <TabsContent value="nutrition"><NutritionTab detail={detail} /></TabsContent>
+          <TabsContent value="check-ins"><CheckInsTab detail={detail} /></TabsContent>
+          <TabsContent value="billing"><BillingTab detail={detail} /></TabsContent>
+          <TabsContent value="notes"><NotesTab id={client.id} notes={client.notes ?? ""} /></TabsContent>
+        </div>
+      </Tabs>
+    </>
   )
 }
 

@@ -13,6 +13,7 @@ import { NUTRITION_APPS, SPLITS, TRAINING_APPS, appOf, contactHref, labelOf } fr
 import type { ClientRow } from "@/lib/data/clients"
 import { cn } from "@/lib/utils"
 import { AppIcon, ClientAvatar } from "./client-avatar"
+import { getPanelState, setOpening } from "./panel-opening"
 
 type Sort = "name" | "next" | "recent"
 
@@ -41,6 +42,8 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
   }, [rows, q, status, app, sort])
 
   const open = (id: string) => {
+    const r = rows.find((x) => x.id === id)
+    if (r && getPanelState().shown !== id) setOpening({ id, name: r.name, avatarUrl: r.avatarUrl, status: r.status, goals: r.goals })
     const next = new URLSearchParams(params)
     next.set("client", id)
     router.push(`${pathname}?${next}`, { scroll: false })
@@ -90,7 +93,7 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <tr key={r.id} onClick={() => open(r.id)} className="cursor-pointer border-b border-hairline transition-colors hover:bg-muted/50">
+                  <tr key={r.id} data-client-open onClick={() => open(r.id)} className="cursor-pointer border-b border-hairline transition-colors hover:bg-muted/50">
                     <td className="py-2.5 pr-3 pl-6">
                       <div className="flex items-center gap-2.5">
                         <ClientAvatar name={r.name} src={r.avatarUrl} />
@@ -127,7 +130,7 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
           <ul className="grid gap-2 px-4 pb-4 md:hidden">
             {shown.map((r) => (
               <li key={r.id}>
-                <button onClick={() => open(r.id)} className="flex w-full items-start gap-3 rounded-xl border border-hairline p-3 text-left">
+                <button data-client-open onClick={() => open(r.id)} className="flex w-full items-start gap-3 rounded-xl border border-hairline p-3 text-left">
                   <ClientAvatar name={r.name} src={r.avatarUrl} className="size-10" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">

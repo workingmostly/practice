@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "New program" }
 export default function Page() {
   return (
     <>
-      <PageHeader title="New program" />
+      <PageHeader crumbs={[{ label: "Programs", href: "/programs" }]} title="New program" />
       <PageBody className="max-w-xl">
         <Suspense fallback={<Skeleton className="h-80 rounded-xl" />}>
           <Form />

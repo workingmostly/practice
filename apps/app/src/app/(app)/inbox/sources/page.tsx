@@ -1,7 +1,6 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronLeft } from "lucide-react"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -12,9 +11,9 @@ export const metadata: Metadata = { title: "Inbox sources" }
 export default function Page() {
   return (
     <>
-      <PageHeader title={<Link href="/inbox" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><ChevronLeft className="size-4" /> Inbox</Link>} />
+      <PageHeader crumbs={[{ label: "Inbox", href: "/inbox" }]} title="Sources" />
       <PageBody className="max-w-2xl">
-        <h1 className="text-lg font-semibold">Where your Inbox collects from</h1>
+        <h2 className="text-lg font-semibold">Where your Inbox collects from</h2>
         <p className="mt-1 text-sm text-muted-foreground">Each source is off until you turn it on.</p>
         <Suspense fallback={<Skeleton className="mt-6 h-72 rounded-xl" />}>
           <Sources />

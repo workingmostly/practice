@@ -571,3 +571,13 @@
     });
   }
 })();
+
+/* Local feedback toolbar (Agentation). Loads only when the site is opened on this
+   machine; dev/ is git-ignored, so it is never part of the live site. */
+(function () {
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+  var s = document.createElement('script');
+  s.src = 'dev/agentation.js';
+  s.defer = true;
+  document.body.appendChild(s);
+})();

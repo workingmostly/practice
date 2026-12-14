@@ -21,14 +21,12 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
     <PaletteProvider>
       <div className="flex h-dvh overflow-hidden bg-sidebar">
         <SidebarFrame
-          top={
-            <>
-              <Suspense fallback={<WorkspaceMenuSkeleton />}>
-                <WorkspaceMenuServer />
-              </Suspense>
-              <SearchButton />
-            </>
+          menu={
+            <Suspense fallback={<WorkspaceMenuSkeleton />}>
+              <WorkspaceMenuServer />
+            </Suspense>
           }
+          search={<SearchButton />}
           nav={<NavLinks meta={meta} />}
           bottom={<HelpLink />}
         />

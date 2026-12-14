@@ -164,3 +164,57 @@ describe("search", () => {
     expect(mark.rows).toEqual([])
   })
 })
+
+describe("programs", () => {
+  const days = JSON.stringify([
+    { name: "Upper", exercises: [{ name: "Bench press", sets: "4", reps: "6-8", load: "RPE 8" }, { name: "" }] },
+    { name: "", exercises: [{ name: "Squat", sets: "5", reps: "5" }] },
+  ])
+
+  it("save days and exercises in one go, and duplicate them", async () => {
+    const programId = await asUser(db, JESS, async () =>
+      (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name) values ($1, 'Strength') returning id`, [jessWs])).rows[0].id,
+    )
+    await asUser(db, JESS, () => db.query(`select public.save_program_days($1, $2::jsonb)`, [programId, days]))
+    await asUser(db, JESS, () => db.query(`select public.save_program_days($1, $2::jsonb)`, [programId, days]))
+    const { rows } = await asUser(db, JESS, () =>
+      db.query<{ day: string; ex: string; sets: number | null }>(
+        `select d.name as day, e.name as ex, e.sets from public.program_days d
+           join public.program_exercises e on e.day_id = d.id
+          where d.program_id = $1 order by d.position, e.position`, [programId]),
+    )
+    expect(rows).toEqual([
+      { day: "Upper", ex: "Bench press", sets: 4 },
+      { day: "Day 2", ex: "Squat", sets: 5 },
+    ])
+
+    const copy = await asUser(db, JESS, async () =>
+      (await db.query<{ id: string }>(`select public.duplicate_program($1, 'Strength 2') as id`, [programId])).rows[0].id,
+    )
+    const copied = await asUser(db, JESS, () =>
+      db.query(`select 1 from public.program_exercises e join public.program_days d on d.id = e.day_id where d.program_id = $1`, [copy]),
+    )
+    expect(copied.rows).toHaveLength(2)
+
+    await expect(asUser(db, MARK, () => db.query(`select public.save_program_days($1, '[]'::jsonb)`, [programId]))).rejects.toThrow()
+    await expect(asUser(db, MARK, () => db.query(`select public.duplicate_program($1, 'Stolen')`, [programId]))).rejects.toThrow()
+  })
+})
+
+describe("client goals", () => {
+  it("are stored as a list and found by search", async () => {
+    await asUser(db, JESS, () =>
+      db.query(`update public.clients set goals = array['Build muscle', 'Run a half marathon'] where name = 'Sam Moore'`),
+    )
+    const { rows } = await asUser(db, JESS, () =>
+      db.query<{ title: string; subtitle: string }>(`select title, subtitle from public.search_workspace($1, 'marathon')`, [jessWs]),
+    )
+    expect(rows).toEqual([{ title: "Sam Moore", subtitle: "Build muscle, Run a half marathon" }])
+  })
+
+  it("reject an empty entry in the list", async () => {
+    await expect(
+      asUser(db, JESS, () => db.query(`update public.clients set goals = array[null::text] where name = 'Sam Moore'`)),
+    ).rejects.toThrow()
+  })
+})

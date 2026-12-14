@@ -1,17 +1,69 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { Users } from "lucide-react"
+import { Plus, Users } from "lucide-react"
+import { AddClient } from "@/components/clients/add-client"
+import { ClientPanel } from "@/components/clients/client-panel"
+import { ClientsTable } from "@/components/clients/clients-table"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getClientDetail, listAssignables, listClients } from "@/lib/data/clients"
 
 export const metadata: Metadata = { title: "Clients" }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/clients">) {
   return (
     <>
-      <PageHeader title="Clients" />
-      <EmptyState icon={Users} title="Coming together">
-        This section is being built.
-      </EmptyState>
+      <PageHeader
+        title="Clients"
+        actions={
+          <Suspense fallback={<Button size="sm" disabled><Plus /> Add client</Button>}>
+            <AddClientButton />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<ListSkeleton />}>
+        <ClientsList />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Panel searchParams={searchParams} />
+      </Suspense>
     </>
+  )
+}
+
+async function AddClientButton() {
+  const { programs, plans } = await listAssignables()
+  return <AddClient programs={programs} plans={plans} />
+}
+
+async function ClientsList() {
+  const rows = await listClients()
+  if (!rows.length) {
+    return (
+      <EmptyState icon={Users} title="Add your first client">
+        Add clients one at a time, or import a CSV exported from a spreadsheet or your old coaching app.
+        Each client gets a profile with their program, nutrition, check-ins and payments.
+      </EmptyState>
+    )
+  }
+  return <ClientsTable rows={rows} />
+}
+
+async function Panel({ searchParams }: { searchParams: PageProps<"/clients">["searchParams"] }) {
+  const id = (await searchParams).client
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id)) return null
+  const detail = await getClientDetail(id)
+  if (!detail) return null
+  return <ClientPanel key={id} detail={detail} />
+}
+
+function ListSkeleton() {
+  return (
+    <div className="grid gap-2 px-4 py-4 sm:px-6">
+      <Skeleton className="mb-2 h-9 w-72" />
+      {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}
+    </div>
   )
 }

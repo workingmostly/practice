@@ -37,3 +37,48 @@ export function tint(seed: string) {
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return TINTS[h % TINTS.length]
 }
+
+/** The calendar date (year, month 1-12, day, weekday 0=Sun) of an instant in a timezone. */
+export function zonedParts(at: Date, timeZone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", weekday: "short" })
+      .formatToParts(at)
+      .map((p) => [p.type, p.value]),
+  )
+  return {
+    year: Number(parts.year),
+    month: Number(parts.month),
+    day: Number(parts.day),
+    hour: Number(parts.hour),
+    minute: Number(parts.minute),
+    second: Number(parts.second),
+    weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday),
+  }
+}
+
+/** The instant that local midnight starts on a date in a timezone. Days and months may overflow (day 0, month 13). */
+export function zonedMidnight(year: number, month: number, day: number, timeZone: string) {
+  const guess = new Date(Date.UTC(year, month - 1, day))
+  const p = zonedParts(guess, timeZone)
+  const offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - guess.getTime()
+  const first = new Date(guess.getTime() - offset)
+  // Check again across a daylight-saving change.
+  const q = zonedParts(first, timeZone)
+  const offset2 = Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute, q.second) - first.getTime()
+  return offset2 === offset ? first : new Date(guess.getTime() - offset2)
+}
+
+/** Start of today, this week (Monday) and this month, in a timezone. */
+export function periodStarts(now: Date, timeZone: string) {
+  const p = zonedParts(now, timeZone)
+  const mondayOffset = (p.weekday + 6) % 7
+  return {
+    today: zonedMidnight(p.year, p.month, p.day, timeZone),
+    tomorrow: zonedMidnight(p.year, p.month, p.day + 1, timeZone),
+    week: zonedMidnight(p.year, p.month, p.day - mondayOffset, timeZone),
+    nextWeek: zonedMidnight(p.year, p.month, p.day - mondayOffset + 7, timeZone),
+    month: zonedMidnight(p.year, p.month, 1, timeZone),
+    nextMonth: zonedMidnight(p.year, p.month + 1, 1, timeZone),
+    hour: p.hour,
+  }
+}

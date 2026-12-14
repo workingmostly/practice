@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus } from "lucide-react"
+import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus } from "lucide-react"
 import {
-  CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut,
+  Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from "@/components/ui/command"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { ALL_NAV } from "@/lib/nav"
 import { searchWorkspace, type SearchResult } from "./actions"
 import { usePalette } from "./palette-context"
@@ -53,43 +54,65 @@ export function CommandPalette() {
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title="Search Practice" description="Find clients, programs and pages, or run an action.">
-      <CommandInput placeholder="Search clients, programs, pages…" value={query} onValueChange={setQuery} />
-      <CommandList>
-        <CommandEmpty>{pending ? <Loader2 className="mx-auto size-4 animate-spin" /> : "Nothing found."}</CommandEmpty>
-        {results.length ? (
-          <CommandGroup heading="Results">
-            {results.map((r) => {
-              const k = KIND[r.kind as keyof typeof KIND] ?? KIND.content
-              const Icon = k.icon
-              return (
-                <CommandItem key={`${r.kind}-${r.id}`} value={`${r.kind} ${r.title} ${r.id}`} onSelect={() => go(k.href(r.id))}>
-                  <Icon />
-                  <span className="truncate">{r.title}</span>
-                  {r.subtitle ? <span className="ml-auto truncate text-xs text-muted-foreground">{r.subtitle}</span> : null}
-                </CommandItem>
-              )
-            })}
+      <Command>
+        <CommandInput placeholder="Search clients, programs, pages…" value={query} onValueChange={setQuery} />
+        <CommandList>
+          <CommandEmpty>{pending ? <Loader2 className="mx-auto size-4 animate-spin" /> : "Nothing found."}</CommandEmpty>
+          {results.length ? (
+            <CommandGroup heading="Results">
+              {results.map((r) => {
+                const k = KIND[r.kind as keyof typeof KIND] ?? KIND.content
+                const Icon = k.icon
+                return (
+                  <CommandItem key={`${r.kind}-${r.id}`} value={`${r.kind} ${r.title} ${r.id}`} onSelect={() => go(k.href(r.id))}>
+                    <Icon />
+                    <span className="truncate">{r.title}</span>
+                    <Trailing>{r.subtitle ? <span className="truncate text-xs text-muted-foreground">{r.subtitle}</span> : null}</Trailing>
+                  </CommandItem>
+                )
+              })}
+            </CommandGroup>
+          ) : null}
+          <CommandGroup heading="Actions">
+            {ACTIONS.map((a) => (
+              <CommandItem key={a.label} value={`action ${a.label}`} onSelect={() => go(a.href)}>
+                <a.icon />
+                {a.label}
+                <Trailing>{a.shortcut ? <Kbd className="group-data-selected/command-item:hidden">{a.shortcut}</Kbd> : null}</Trailing>
+              </CommandItem>
+            ))}
           </CommandGroup>
-        ) : null}
-        <CommandGroup heading="Actions">
-          {ACTIONS.map((a) => (
-            <CommandItem key={a.label} value={`action ${a.label}`} onSelect={() => go(a.href)}>
-              <a.icon />
-              {a.label}
-              {a.shortcut ? <CommandShortcut>{a.shortcut}</CommandShortcut> : null}
-            </CommandItem>
-          ))}
-        </CommandGroup>
-        <CommandSeparator />
-        <CommandGroup heading="Go to">
-          {[...ALL_NAV, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
-            <CommandItem key={n.key} value={`page ${n.label}`} onSelect={() => go(n.href)}>
-              <n.icon />
-              {n.label}
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      </CommandList>
+          <CommandSeparator />
+          <CommandGroup heading="Go to">
+            {[...ALL_NAV, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
+              <CommandItem key={n.key} value={`page ${n.label}`} onSelect={() => go(n.href)}>
+                <n.icon />
+                {n.label}
+                <Trailing />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+        {/* How to drive it from the keyboard. */}
+        <div className="flex items-center gap-4 border-t border-hairline px-3 py-2 text-xs text-muted-foreground" aria-hidden>
+          <span className="flex items-center gap-1.5">
+            <KbdGroup><Kbd><ArrowUp /></Kbd><Kbd><ArrowDown /></Kbd></KbdGroup> to move
+          </span>
+          <span className="flex items-center gap-1.5"><Kbd><CornerDownLeft /></Kbd> to open</span>
+          <span className="ml-auto flex items-center gap-1.5"><Kbd>esc</Kbd> to close</span>
+        </div>
+      </Command>
     </CommandDialog>
+  )
+}
+
+/** The end of a row: whatever it shows normally, plus an Enter key on the highlighted row. */
+function Trailing({ children }: { children?: React.ReactNode }) {
+  return (
+    // Marked as a shortcut so the row's built-in (unused) checkmark gives up the right edge.
+    <span data-slot="command-shortcut" className="ml-auto flex min-w-0 items-center gap-2 pl-2">
+      {children}
+      <Kbd className="hidden bg-background shadow-[0_0_0_1px_var(--border)] group-data-selected/command-item:inline-flex" aria-hidden><CornerDownLeft /></Kbd>
+    </span>
   )
 }

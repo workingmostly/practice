@@ -1,0 +1,274 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import type { CalEvent, CalView } from "@/lib/data/calendar"
+import { formatTime, zonedParts } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { EventDialog, type EventDraft } from "./event-dialog"
+
+const HOURS_FROM = 6
+const HOURS_TO = 22
+const HOUR_PX = 48
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+export function addDays(date: string, n: number) {
+  const [y, m, d] = date.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
+function addMonths(date: string, n: number) {
+  const [y, m] = date.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 10)
+}
+function mondayOf(date: string) {
+  const [y, m, d] = date.split("-").map(Number)
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
+  return addDays(date, -((wd + 6) % 7))
+}
+function label(date: string, opts: Intl.DateTimeFormatOptions) {
+  return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))
+}
+
+const KIND_STYLE: Record<string, string> = {
+  session: "bg-[#E6EEF9] text-[#1F3A5F] border-[#C9D8EE]",
+  check_in: "bg-[#E8F3EC] text-[#1E4D33] border-[#C8E2D2]",
+  other: "bg-muted text-foreground border-hairline",
+}
+
+export function CalendarView({
+  view, date, today, timezone, events, clients, googleConnected,
+}: {
+  view: CalView
+  date: string
+  today: string
+  timezone: string
+  events: CalEvent[]
+  clients: { id: string; name: string }[]
+  googleConnected: boolean
+}) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const [draft, setDraft] = useState<EventDraft | null>(() => {
+    if (params.get("new") !== "1") return null
+    return { date: today, start: "09:00", kind: (params.get("kind") as EventDraft["kind"]) ?? "session", clientId: params.get("client") }
+  })
+
+  const go = (next: { view?: CalView; date?: string }) => {
+    const p = new URLSearchParams()
+    p.set("view", next.view ?? view)
+    p.set("date", next.date ?? date)
+    router.push(`${pathname}?${p}`, { scroll: false })
+  }
+  const step = (dir: 1 | -1) => go({ date: view === "month" ? addMonths(date, dir) : addDays(date, dir * (view === "week" ? 7 : 1)) })
+
+  // Each event's local day and minutes, in the coach's timezone.
+  const placed = useMemo(() => events.map((e) => {
+    const s = zonedParts(new Date(e.startsAt), timezone)
+    const en = zonedParts(new Date(e.endsAt), timezone)
+    const day = `${s.year}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`
+    const endDay = `${en.year}-${String(en.month).padStart(2, "0")}-${String(en.day).padStart(2, "0")}`
+    const startMin = s.hour * 60 + s.minute
+    const endMin = endDay === day ? en.hour * 60 + en.minute : 24 * 60
+    return { e, day, startMin, endMin, time: formatTime(e.startsAt, timezone) }
+  }), [events, timezone])
+  const byDay = useMemo(() => {
+    const m = new Map<string, typeof placed>()
+    for (const p of placed) m.set(p.day, [...(m.get(p.day) ?? []), p])
+    return m
+  }, [placed])
+
+  const title = view === "month"
+    ? label(date, { month: "long", year: "numeric" })
+    : view === "week"
+      ? `${label(mondayOf(date), { day: "numeric", month: "short" })} – ${label(addDays(mondayOf(date), 6), { day: "numeric", month: "short", year: "numeric" })}`
+      : label(date, { weekday: "long", day: "numeric", month: "long" })
+
+  const openEvent = (e: CalEvent) => {
+    const s = zonedParts(new Date(e.startsAt), timezone)
+    setDraft({
+      id: e.id,
+      title: e.title,
+      kind: e.kind as EventDraft["kind"],
+      clientId: e.client?.id ?? null,
+      date: `${s.year}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`,
+      start: `${String(s.hour).padStart(2, "0")}:${String(s.minute).padStart(2, "0")}`,
+      minutes: Math.max(5, Math.round((new Date(e.endsAt).getTime() - new Date(e.startsAt).getTime()) / 60_000)),
+      location: e.location,
+      meetUrl: e.meetUrl,
+      notes: e.notes,
+      checkInId: e.checkInId,
+      source: e.source,
+    })
+  }
+
+  const days = view === "day" ? [date] : Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i))
+
+  return (
+    <div className="flex min-h-0 flex-col">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-1">
+          <Button size="icon-sm" variant="outline" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft /></Button>
+          <Button size="icon-sm" variant="outline" aria-label="Next" onClick={() => step(1)}><ChevronRight /></Button>
+          <Button size="sm" variant="outline" onClick={() => go({ date: today })}>Today</Button>
+        </div>
+        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h2>
+        <div className="hidden rounded-lg border border-hairline p-0.5 md:flex">
+          {(["day", "week", "month"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => go({ view: v })}
+              className={cn("rounded-md px-2.5 py-1 text-sm capitalize", v === view ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground")}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <Button size="sm" onClick={() => setDraft({ date: date < today && view !== "day" ? today : date, start: "09:00", kind: "session", clientId: null })}>
+          <Plus /> New event
+        </Button>
+      </div>
+      {!googleConnected ? (
+        <p className="mx-4 mb-3 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground sm:mx-6">
+          Events live in Practice for now. Connecting Google Calendar in Settings will sync them both ways and add Meet links automatically.
+        </p>
+      ) : null}
+
+      {/* Phone: agenda */}
+      <div className="px-4 pb-6 md:hidden">
+        <Agenda days={view === "month" ? Array.from({ length: 42 }, (_, i) => addDays(mondayOf(addMonths(date, 0).slice(0, 8) + "01"), i)).filter((d) => d.slice(0, 7) === date.slice(0, 7)) : days} byDay={byDay} today={today} onOpen={openEvent} />
+      </div>
+
+      <div className="hidden min-h-0 flex-1 md:block">
+        {view === "month" ? (
+          <MonthGrid date={date} today={today} byDay={byDay} onOpen={openEvent} onDay={(d) => go({ view: "day", date: d })} />
+        ) : (
+          <TimeGrid days={days} today={today} byDay={byDay} onOpen={openEvent} onSlot={(d, h) => setDraft({ date: d, start: `${String(h).padStart(2, "0")}:00`, kind: "session", clientId: null })} />
+        )}
+      </div>
+
+      {draft ? <EventDialog draft={draft} clients={clients} googleConnected={googleConnected} onClose={() => {
+        setDraft(null)
+        if (params.get("new")) go({})
+      }} /> : null}
+    </div>
+  )
+}
+
+type Placed = { e: CalEvent; day: string; startMin: number; endMin: number; time: string }
+
+function Chip({ p, onOpen }: { p: Placed; onOpen: (e: CalEvent) => void }) {
+  return (
+    <button onClick={() => onOpen(p.e)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
+      <span className="tabular-nums opacity-70">{p.time}</span> {p.e.title}
+    </button>
+  )
+}
+
+function MonthGrid({ date, today, byDay, onOpen, onDay }: {
+  date: string; today: string; byDay: Map<string, Placed[]>; onOpen: (e: CalEvent) => void; onDay: (d: string) => void
+}) {
+  const first = date.slice(0, 8) + "01"
+  const start = mondayOf(first)
+  const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
+  return (
+    <div className="border-t border-hairline">
+      <div className="grid grid-cols-7 border-b border-hairline text-xs text-muted-foreground">
+        {WEEKDAYS.map((d) => <div key={d} className="px-2 py-1.5">{d}</div>)}
+      </div>
+      <div className="grid grid-cols-7">
+        {cells.map((d) => {
+          const list = byDay.get(d) ?? []
+          return (
+            <div key={d} className={cn("min-h-28 border-r border-b border-hairline p-1.5", d.slice(0, 7) !== date.slice(0, 7) && "bg-muted/30")}>
+              <button onClick={() => onDay(d)} className={cn("mb-1 grid size-6 place-items-center rounded-full text-xs", d === today ? "bg-foreground font-semibold text-background" : "text-muted-foreground hover:bg-muted")}>
+                {Number(d.slice(8))}
+              </button>
+              <div className="grid gap-0.5">
+                {list.slice(0, 3).map((p) => <Chip key={p.e.id} p={p} onOpen={onOpen} />)}
+                {list.length > 3 ? <button onClick={() => onDay(d)} className="px-1.5 text-left text-xs text-muted-foreground hover:underline">{list.length - 3} more</button> : null}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
+  days: string[]; today: string; byDay: Map<string, Placed[]>; onOpen: (e: CalEvent) => void; onSlot: (d: string, h: number) => void
+}) {
+  const hours = Array.from({ length: HOURS_TO - HOURS_FROM }, (_, i) => HOURS_FROM + i)
+  return (
+    <div className="border-t border-hairline">
+      <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
+        <div />
+        {days.map((d) => (
+          <div key={d} className="border-l border-hairline px-2 py-1.5 text-xs">
+            <span className="text-muted-foreground">{label(d, { weekday: "short" })} </span>
+            <span className={cn("font-medium", d === today && "rounded-full bg-foreground px-1.5 text-background")}>{Number(d.slice(8))}</span>
+          </div>
+        ))}
+      </div>
+      <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
+        <div>
+          {hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[11px] text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</div>)}
+        </div>
+        {days.map((d) => (
+          <div key={d} className="relative border-l border-hairline">
+            {hours.map((h) => (
+              <button key={h} aria-label={`New event ${d} ${h}:00`} onClick={() => onSlot(d, h)} style={{ height: HOUR_PX }} className="block w-full border-b border-hairline/60 hover:bg-muted/40" />
+            ))}
+            {(byDay.get(d) ?? []).map((p) => {
+              const top = Math.max(0, (p.startMin - HOURS_FROM * 60) / 60) * HOUR_PX
+              const bottom = Math.min(HOURS_TO * 60, Math.max(p.endMin, p.startMin + 20) - 0)
+              const height = Math.max(20, ((bottom - Math.max(p.startMin, HOURS_FROM * 60)) / 60) * HOUR_PX - 2)
+              if (p.endMin <= HOURS_FROM * 60 || p.startMin >= HOURS_TO * 60) return null
+              return (
+                <button
+                  key={p.e.id}
+                  onClick={() => onOpen(p.e)}
+                  style={{ top, height }}
+                  className={cn("absolute inset-x-1 overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}
+                >
+                  <div className="truncate font-medium">{p.e.title}</div>
+                  <div className="truncate opacity-70">{p.time}{p.e.meetUrl ? " · Meet" : p.e.location ? ` · ${p.e.location}` : ""}</div>
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<string, Placed[]>; today: string; onOpen: (e: CalEvent) => void }) {
+  const withEvents = days.filter((d) => byDay.get(d)?.length)
+  if (!withEvents.length) return <p className="py-10 text-center text-sm text-muted-foreground">Nothing booked.</p>
+  return (
+    <div className="grid gap-4">
+      {withEvents.map((d) => (
+        <section key={d}>
+          <h3 className={cn("mb-1.5 text-xs font-medium text-muted-foreground", d === today && "text-foreground")}>
+            {d === today ? "Today · " : ""}{label(d, { weekday: "long", day: "numeric", month: "long" })}
+          </h3>
+          <ul className="grid gap-1.5">
+            {(byDay.get(d) ?? []).map((p) => (
+              <li key={p.e.id}>
+                <button onClick={() => onOpen(p.e)} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
+                  <span className="w-11 shrink-0 tabular-nums">{p.time}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium">{p.e.title}</span>
+                  {p.e.meetUrl ? <Video className="size-4 shrink-0" /> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}

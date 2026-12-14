@@ -1,17 +1,54 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { IdCard } from "lucide-react"
-import { EmptyState } from "@/components/empty-state"
-import { PageHeader } from "@/components/page-header"
+import Link from "next/link"
+import { PageBody, PageHeader } from "@/components/page-header"
+import { IntakeFormEditor } from "@/components/profile/intake-form-editor"
+import { ProfileEditor } from "@/components/profile/profile-editor"
+import { Skeleton } from "@/components/ui/skeleton"
+import { getProfileEditor } from "@/lib/data/profile"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Profile" }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/profile">) {
+  return (
+    <Suspense fallback={<><PageHeader title="Profile" /><PageBody><Skeleton className="h-[600px] rounded-xl" /></PageBody></>}>
+      <Profile searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
+  const tab = (await searchParams).tab === "form" ? "form" : "profile"
+  const { workspace: ws, services, intake } = await getProfileEditor()
   return (
     <>
-      <PageHeader title="Profile" />
-      <EmptyState icon={IdCard} title="Coming together">
-        This section is being built.
-      </EmptyState>
+      <PageHeader title="Profile" description="Your public page and the enquiry form on it.">
+        <nav className="flex gap-5 px-4 sm:px-6">
+          {[{ v: "profile", l: "Public page" }, { v: "form", l: "Enquiry form" }].map((t) => (
+            <Link key={t.v} href={t.v === "form" ? "/profile?tab=form" : "/profile"} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              {t.l}
+            </Link>
+          ))}
+        </nav>
+      </PageHeader>
+      <PageBody>
+        {tab === "form" ? (
+          <IntakeFormEditor handle={ws.handle} initial={intake} />
+        ) : (
+          <ProfileEditor
+            handle={ws.handle}
+            currency={ws.currency}
+            published={ws.profile_published}
+            services={services}
+            form={intake.published ? { title: intake.title, intro: intake.intro ?? null, success_message: intake.success_message, fields: intake.fields as never } : null}
+            basics={{
+              name: ws.name, headline: ws.headline ?? "", bio: ws.bio ?? "", location: ws.location ?? "", specialisms: ws.specialisms,
+              links: (ws.links as { label: string; url: string }[] | null) ?? [], booking_url: ws.booking_url ?? "", logo_url: ws.logo_url ?? "",
+            }}
+          />
+        )}
+      </PageBody>
     </>
   )
 }

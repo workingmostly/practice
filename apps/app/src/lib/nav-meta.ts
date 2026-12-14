@@ -12,12 +12,9 @@ export async function getNavMeta(): Promise<NavMeta> {
   const endOfDay = new Date(now)
   endOfDay.setHours(23, 59, 59, 999)
 
-  const [inbox, today, next, review, unpaid] = await Promise.all([
+  const [inbox, next, review, unpaid] = await Promise.all([
     supabase.from("inbox_items").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).is("read_at", null).is("archived_at", null),
-    supabase.from("events").select("id", { count: "exact", head: true })
-      .eq("workspace_id", wsId).neq("status", "cancelled")
-      .gte("starts_at", now.toISOString()).lte("starts_at", endOfDay.toISOString()),
     supabase.from("events").select("title, kind, starts_at")
       .eq("workspace_id", wsId).neq("status", "cancelled").gte("starts_at", now.toISOString())
       .lte("starts_at", endOfDay.toISOString()).order("starts_at").limit(1).maybeSingle(),
@@ -29,7 +26,6 @@ export async function getNavMeta(): Promise<NavMeta> {
 
   const meta: NavMeta = {}
   if (inbox.count) meta.inbox = String(inbox.count)
-  if (today.count) meta.today = today.count === 1 ? "1 thing" : `${today.count} things`
   if (next.data) {
     const label = next.data.kind === "check_in" ? "Check-in" : next.data.kind === "session" ? "Session" : "Next"
     meta.calendar = `${label} ${formatTime(next.data.starts_at, workspace.timezone)}`

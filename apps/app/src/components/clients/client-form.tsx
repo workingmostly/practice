@@ -1,0 +1,144 @@
+"use client"
+
+import { useActionState, useEffect, useRef, useState } from "react"
+import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { NativeSelect } from "@/components/ui/native-select"
+import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
+import type { Tables } from "@/lib/supabase/types"
+import type { FormState } from "@/app/(app)/clients/actions"
+import { AppSelect, ContactSelect, StatusSelect } from "./app-select"
+import { GoalsPicker } from "./goals-picker"
+
+export type Option = { id: string; name: string }
+
+export function ClientForm({
+  action, client, programs, plans, submitLabel, onDone,
+}: {
+  action: (state: FormState, form: FormData) => Promise<FormState>
+  client?: Partial<Tables<"clients">>
+  programs?: Option[]
+  plans?: Option[]
+  submitLabel: string
+  onDone?: (id?: string) => void
+}) {
+  const [state, formAction, pending] = useActionState(action, null)
+  const [contact, setContact] = useState<string>(client?.preferred_contact ?? "whatsapp")
+  const startedRef = useRef<HTMLInputElement>(null)
+  // A new client starts today. Read the date on the device after render, so the server never does.
+  useEffect(() => {
+    if (!client && startedRef.current && !startedRef.current.value) startedRef.current.value = localToday()
+  }, [client])
+  const placeholder = CONTACT_METHODS.find((m) => m.value === contact)?.placeholder
+
+  useEffect(() => {
+    if (state?.ok) onDone?.(state.id)
+    // Only react to a new result.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state])
+  useEffect(() => {
+    if (state?.error) toast.error(state.error)
+  }, [state])
+
+  return (
+    <form action={formAction} className="grid gap-4">
+      <Row>
+        <Field label="Name" htmlFor="name">
+          <Input id="name" name="name" required maxLength={120} defaultValue={client?.name ?? ""} autoFocus={!client} />
+        </Field>
+        <Field label="Status" htmlFor="status">
+          <StatusSelect id="status" name="status" defaultValue={client?.status ?? "active"} />
+        </Field>
+      </Row>
+      <Row>
+        <Field label="Email" htmlFor="email">
+          <Input id="email" name="email" type="email" defaultValue={client?.email ?? ""} />
+        </Field>
+        <Field label="Phone number" htmlFor="phone">
+          <Input id="phone" name="phone" type="tel" defaultValue={client?.phone ?? ""} />
+        </Field>
+      </Row>
+      <Field label="Goals" htmlFor="goals">
+        <GoalsPicker id="goals" name="goals" defaultValue={client?.goals ?? []} />
+      </Field>
+      <Row>
+        <Field label="Preferred contact method" htmlFor="preferred_contact">
+          <ContactSelect id="preferred_contact" name="preferred_contact" value={contact} onValueChange={setContact} />
+        </Field>
+        <Field label="Number, address or handle" htmlFor="contact_handle">
+          <Input id="contact_handle" name="contact_handle" placeholder={placeholder} defaultValue={client?.contact_handle ?? ""} />
+        </Field>
+      </Row>
+      <Row>
+        <Field label="Training app" htmlFor="training_app">
+          <AppSelect id="training_app" name="training_app" apps={TRAINING_APPS} defaultValue={client?.training_app ?? null} />
+        </Field>
+        <Field label="Nutrition app" htmlFor="nutrition_app">
+          <AppSelect id="nutrition_app" name="nutrition_app" apps={NUTRITION_APPS} defaultValue={client?.nutrition_app ?? null} />
+        </Field>
+      </Row>
+      {programs || plans ? (
+        <Row>
+          {programs ? (
+            <Field label="Program" htmlFor="program_id">
+              <NativeSelect id="program_id" name="program_id" defaultValue="">
+                <option value="">None yet</option>
+                {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </NativeSelect>
+            </Field>
+          ) : null}
+          {plans ? (
+            <Field label="Nutrition plan" htmlFor="nutrition_plan_id">
+              <NativeSelect id="nutrition_plan_id" name="nutrition_plan_id" defaultValue="">
+                <option value="">None yet</option>
+                {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </NativeSelect>
+            </Field>
+          ) : null}
+        </Row>
+      ) : null}
+      <Field label="Started" htmlFor="started_on">
+        <Input id="started_on" name="started_on" type="date" className="sm:w-1/2" ref={startedRef} defaultValue={client?.started_on ?? ""} />
+      </Field>
+      <Field label="Notes" htmlFor="notes">
+        <Textarea
+          id="notes"
+          name="notes"
+          maxLength={20000}
+          className="min-h-24"
+          placeholder="Anything else: injuries, schedule, what they've tried before, what motivates them…"
+          defaultValue={client?.notes ?? ""}
+        />
+      </Field>
+      <div className="flex justify-end pt-1">
+        <Button type="submit" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : null}
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+function Row({ children }: { children: React.ReactNode }) {
+  return <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+}
+
+export function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={htmlFor}>{label}</Label>
+      {children}
+    </div>
+  )
+}
+
+/** Today's date (YYYY-MM-DD) on the coach's device, worked out when the form opens. */
+function localToday() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}

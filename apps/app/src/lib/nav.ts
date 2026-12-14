@@ -1,13 +1,11 @@
 import {
-  CalendarDays, ClipboardCheck, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Sun, Users,
+  CalendarDays, ClipboardCheck, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Users,
   type LucideIcon,
 } from "lucide-react"
 
-export type NavKey = "today" | "home" | "inbox" | "calendar" | "clients" | "check-ins" | "programs" | "content" | "billing" | "profile"
+export type NavKey = "home" | "inbox" | "calendar" | "clients" | "check-ins" | "programs" | "content" | "billing" | "profile"
 
 export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon }
-
-export const TODAY: NavItem = { key: "today", href: "/home#today", label: "Today", icon: Sun }
 
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {

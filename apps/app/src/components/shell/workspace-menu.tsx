@@ -12,14 +12,14 @@ import { HELP_URL } from "@/lib/nav"
 import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { signOut } from "./actions"
-import { useSidebar } from "./sidebar-frame"
+import { sidebarFade, useSidebar } from "./sidebar-frame"
 
 export type WorkspaceSummary = { name: string; handle: string; logoUrl: string | null; published: boolean }
 export type UserSummary = { email: string | null; name: string | null }
 
 export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "name" | "logoUrl">; className?: string }) {
   return ws.logoUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
+     
     <img src={ws.logoUrl} alt="" className={cn("size-8 rounded-[9px] object-cover", className)} />
   ) : (
     <span className={cn("grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary text-[11px] font-semibold tracking-wide text-primary-foreground", className)}>
@@ -35,18 +35,15 @@ export function WorkspaceMenu({ ws, user, compact = false }: { ws: WorkspaceSumm
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50",
-          collapsed && "justify-center",
+          "flex w-full items-center gap-2.5 overflow-hidden rounded-lg p-1 text-left whitespace-nowrap outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50",
         )}
-        aria-label={`${ws.name}: business menu`}
+        aria-label={`${ws.name}: practice menu`}
       >
         <WorkspaceMark ws={ws} />
-        {collapsed ? null : (
-          <>
-            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">{ws.name}</span>
-            <ChevronsUpDown className="size-4 text-muted-foreground" />
-          </>
-        )}
+        <span className={cn("flex min-w-0 flex-1 items-center gap-2", sidebarFade(collapsed))}>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">{ws.name}</span>
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="font-normal">

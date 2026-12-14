@@ -1,0 +1,98 @@
+import "server-only"
+import { getScope, getUser } from "@/lib/dal"
+import { formatWhen, periodStarts } from "@/lib/format"
+
+export async function getHome() {
+  const [{ supabase, wsId, workspace }, user] = await Promise.all([getScope(), getUser()])
+  const now = new Date()
+  const p = periodStarts(now, workspace.timezone)
+  const in7 = new Date(p.today.getTime() + 8 * 86_400_000)
+
+  const [active, weekCheckIns, paid, outstanding, enquiries, review, tasks, upcoming, recent, google, stripe, clientCount, programCount] = await Promise.all([
+    supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
+    supabase.from("check_ins").select("status").eq("workspace_id", wsId).gte("scheduled_at", p.week.toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
+    supabase.from("invoices").select("amount_pence").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", p.month.toISOString()).lt("paid_at", p.nextMonth.toISOString()),
+    supabase.from("invoices").select("amount_pence").eq("workspace_id", wsId).in("status", ["open", "failed"]),
+    supabase.from("inbox_items").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("kind", "enquiry").is("read_at", null).is("archived_at", null),
+    supabase.from("check_ins").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "to_review"),
+    supabase.from("tasks").select("id, title, due_at, kind, client_id, clients(id, name)").eq("workspace_id", wsId).is("done_at", null)
+      .or(`snoozed_until.is.null,snoozed_until.lte.${now.toISOString()}`).order("due_at", { ascending: true, nullsFirst: false }).order("created_at").limit(30),
+    supabase.from("events").select("id, title, kind, starts_at, meet_url, location, clients(id, name, avatar_url), check_ins(id)").eq("workspace_id", wsId)
+      .neq("status", "cancelled").gte("ends_at", now.toISOString()).lt("starts_at", in7.toISOString()).order("starts_at").limit(8),
+    supabase.from("clients").select("id, name, avatar_url, goals, status, created_at").eq("workspace_id", wsId).neq("status", "archived").order("created_at", { ascending: false }).limit(5),
+    supabase.from("integrations").select("status").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
+    supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
+    supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
+    supabase.from("programs").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
+  ])
+
+  const sum = (rows: { amount_pence: number }[] | null) => (rows ?? []).reduce((t, r) => t + r.amount_pence, 0)
+  const checkIns = weekCheckIns.data ?? []
+  const firstName = (user.name ?? "").split(" ")[0]
+  const greeting = p.hour < 12 ? "Good morning" : p.hour < 18 ? "Good afternoon" : "Good evening"
+
+  return {
+    greeting: firstName ? `${greeting}, ${firstName}` : greeting,
+    currency: workspace.currency,
+    timezone: workspace.timezone,
+    stats: {
+      activeClients: active.count ?? 0,
+      checkInsThisWeek: checkIns.length,
+      checkInsDone: checkIns.filter((c) => c.status === "done").length,
+      paidThisMonth: sum(paid.data),
+      outstanding: sum(outstanding.data),
+      outstandingCount: outstanding.data?.length ?? 0,
+      newEnquiries: enquiries.count ?? 0,
+    },
+    toReview: review.count ?? 0,
+    tasks: (tasks.data ?? []).map((t) => ({
+      id: t.id,
+      title: t.title,
+      kind: t.kind,
+      due: t.due_at ? formatWhen(t.due_at, workspace.timezone, now) : null,
+      overdue: Boolean(t.due_at && new Date(t.due_at) < now),
+      client: t.clients as { id: string; name: string } | null,
+    })),
+    upcoming: (upcoming.data ?? []).map((e) => ({
+      id: e.id,
+      title: e.title,
+      kind: e.kind,
+      when: formatWhen(e.starts_at, workspace.timezone, now),
+      meetUrl: e.meet_url,
+      location: e.location,
+      client: e.clients as { id: string; name: string; avatar_url: string | null } | null,
+      checkInId: firstId(e.check_ins),
+    })),
+    recent: recent.data ?? [],
+    setup: [
+      {
+        key: "client", label: "Add your first client", description: "Bring in a client yourself, or import a list as a CSV.",
+        cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients?new=1", logos: [] as string[],
+      },
+      {
+        key: "program", label: "Build a program", description: "Start from a split like push, pull, legs, then make it yours.",
+        cta: "New program", done: (programCount.count ?? 0) > 0, href: "/programs/new", logos: [] as string[],
+      },
+      {
+        key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",
+        cta: "Edit profile", done: workspace.profile_published, href: "/profile", logos: [] as string[],
+      },
+      {
+        key: "google", label: "Connect Google", description: "Sync your calendar and add Meet links to check-ins.",
+        cta: "Connect", done: google.data?.status === "connected", href: "/settings#connections", logos: ["/icons/googlecalendar.png", "/icons/googlemeet.png"],
+      },
+      {
+        key: "stripe", label: "Connect Stripe", description: "Send payment links. Money goes straight to your account.",
+        cta: "Connect", done: Boolean(stripe.data?.charges_enabled), href: "/billing", logos: ["/icons/stripe.png"],
+      },
+    ],
+  }
+}
+
+export type HomeData = Awaited<ReturnType<typeof getHome>>
+
+/** A one-to-one join comes back as an object or a one-item list depending on the relationship. */
+function firstId(v: unknown): string | null {
+  const x = Array.isArray(v) ? v[0] : v
+  return x && typeof x === "object" && "id" in x ? String((x as { id: string }).id) : null
+}

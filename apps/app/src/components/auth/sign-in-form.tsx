@@ -18,6 +18,10 @@ const ERRORS: Record<string, string> = {
 
 type Mode = "login" | "signup"
 
+// Apple sign-in needs an Apple Developer account and keys; the button stays hidden until
+// NEXT_PUBLIC_APPLE_SIGN_IN=1 is set (in .env.local and on Vercel) after Supabase is configured.
+const APPLE_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "1"
+
 export function SignInForm({ mode }: { mode: Mode }) {
   const params = useSearchParams()
   const router = useRouter()
@@ -120,10 +124,12 @@ export function SignInForm({ mode }: { mode: Mode }) {
           {oauthPending === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon className="size-[18px]" />}
           Continue with Google
         </Button>
-        <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("apple")} disabled={!!oauthPending}>
-          {oauthPending === "apple" ? <Loader2 className="animate-spin" /> : <AppleIcon className="size-[18px]" />}
-          Continue with Apple
-        </Button>
+        {APPLE_ENABLED ? (
+          <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("apple")} disabled={!!oauthPending}>
+            {oauthPending === "apple" ? <Loader2 className="animate-spin" /> : <AppleIcon className="size-[18px]" />}
+            Continue with Apple
+          </Button>
+        ) : null}
       </div>
 
       <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">

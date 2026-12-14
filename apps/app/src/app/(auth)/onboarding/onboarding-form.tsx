@@ -37,7 +37,7 @@ export function OnboardingForm({ suggestedName }: { suggestedName: string }) {
             required
             autoFocus
             maxLength={80}
-            placeholder="Jess Carter Coaching"
+            placeholder="Jess Carter"
             value={name}
             onChange={(e) => {
               setName(e.target.value)

@@ -848,6 +848,10 @@ export type Database = {
         Args: { p_handle: string }
         Returns: boolean
       }
+      handle_reserved: {
+        Args: { p_handle: string }
+        Returns: boolean
+      }
       is_member: {
         Args: { ws: string }
         Returns: boolean

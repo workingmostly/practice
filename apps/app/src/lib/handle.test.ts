@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest"
 import { handleProblem, toHandle } from "./handle"
 
 describe("toHandle", () => {
-  it("makes a tidy handle from a business name", () => {
-    expect(toHandle("Jess Carter Coaching")).toBe("jess-carter-coaching")
-    expect(toHandle("  Strength & Co.  ")).toBe("strength-and-co")
-    expect(toHandle("Zoë's PT")).toBe("zoe-s-pt")
+  it("makes a username-style handle with no hyphens", () => {
+    expect(toHandle("Will Green")).toBe("willgreen")
+    expect(toHandle("  Strength & Co.  ")).toBe("strengthandco")
+    expect(toHandle("Zoë O'Brien-Smith")).toBe("zoeobriensmith")
   })
 })
 

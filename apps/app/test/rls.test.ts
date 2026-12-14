@@ -46,6 +46,18 @@ describe("migrations", () => {
   })
 })
 
+describe("reserved handles", () => {
+  it("can't be taken or reported as available", async () => {
+    await expect(
+      asUser(db, MARK, () => db.query(`select public.create_workspace('Sneaky', 'privacy')`)),
+    ).rejects.toThrow()
+    const { rows } = await asUser(db, MARK, () =>
+      db.query<{ ok: boolean }>(`select public.handle_available('terms') as ok`),
+    )
+    expect(rows[0].ok).toBe(false)
+  })
+})
+
 describe("row level security", () => {
   it("lets a coach see their own clients", async () => {
     const { rows } = await asUser(db, JESS, () => db.query(`select name from public.clients`))

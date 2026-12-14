@@ -24,5 +24,5 @@ async function Onboarding() {
     .select("workspace_id", { count: "exact", head: true })
     .eq("user_id", user.id)
   if (count) redirect("/home")
-  return <OnboardingForm suggestedName={user.name ? `${user.name} Coaching` : ""} />
+  return <OnboardingForm suggestedName={user.name ?? ""} />
 }

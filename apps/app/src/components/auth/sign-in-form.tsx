@@ -1,0 +1,166 @@
+"use client"
+
+import { useState, useTransition } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import Link from "next/link"
+import { ArrowLeft, Loader2, Mail } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { createClient } from "@/lib/supabase/client"
+import { safeNext } from "@/lib/safe-next"
+import { AppleIcon, GoogleIcon } from "./provider-icons"
+
+const ERRORS: Record<string, string> = {
+  oauth: "That sign-in didn't go through. Please try again.",
+  link: "That link has expired or was already used. Enter your email for a new code.",
+}
+
+type Mode = "login" | "signup"
+
+export function SignInForm({ mode }: { mode: Mode }) {
+  const params = useSearchParams()
+  const router = useRouter()
+  const next = safeNext(params.get("next"))
+  const [step, setStep] = useState<"start" | "code">("start")
+  const [email, setEmail] = useState("")
+  const [code, setCode] = useState("")
+  const [error, setError] = useState<string | null>(ERRORS[params.get("error") ?? ""] ?? null)
+  const [pending, startTransition] = useTransition()
+  const [oauthPending, setOauthPending] = useState<"google" | "apple" | null>(null)
+
+  const supabase = createClient()
+  const callback = (path: string) => `${window.location.origin}${path}?next=${encodeURIComponent(next)}`
+
+  async function withProvider(provider: "google" | "apple") {
+    setError(null)
+    setOauthPending(provider)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: callback("/auth/callback") },
+    })
+    if (error) {
+      setOauthPending(null)
+      setError(error.message)
+    }
+  }
+
+  function sendCode(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    startTransition(async () => {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { shouldCreateUser: true, emailRedirectTo: callback("/auth/confirm") },
+      })
+      if (error) setError(friendly(error.message))
+      else setStep("code")
+    })
+  }
+
+  function verify(e: React.FormEvent) {
+    e.preventDefault()
+    setError(null)
+    startTransition(async () => {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" })
+      if (error) setError("That code didn't work. Check the latest email, or send a new one.")
+      else router.replace(next)
+    })
+  }
+
+  if (step === "code") {
+    return (
+      <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
+        <div className="mb-5 grid size-10 place-items-center rounded-xl bg-muted">
+          <Mail className="size-5 text-muted-foreground" />
+        </div>
+        <h1 className="text-xl font-semibold">Check your email</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          We sent a code to <span className="font-medium text-foreground">{email}</span>. Enter it below, or tap the link in the email.
+        </p>
+        <form onSubmit={verify} className="mt-6 grid gap-3">
+          <Label htmlFor="code" className="sr-only">Sign-in code</Label>
+          <Input
+            id="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            maxLength={10}
+            placeholder="123456"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            className="h-11 text-center font-mono text-lg tracking-[0.4em]"
+          />
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <Button type="submit" size="lg" className="h-11" disabled={pending || code.length < 6}>
+            {pending ? <Loader2 className="animate-spin" /> : null}
+            Continue
+          </Button>
+        </form>
+        <button
+          type="button"
+          onClick={() => { setStep("start"); setCode(""); setError(null) }}
+          className="mt-5 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-3.5" /> Use a different email
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
+      <h1 className="text-xl font-semibold">{mode === "signup" ? "Create your Practice account" : "Sign in to Practice"}</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        {mode === "signup" ? "Free for your first two clients. No card needed." : "Welcome back. Pick how you'd like to sign in."}
+      </p>
+
+      <div className="mt-6 grid gap-2.5">
+        <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("google")} disabled={!!oauthPending}>
+          {oauthPending === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon className="size-[18px]" />}
+          Continue with Google
+        </Button>
+        <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("apple")} disabled={!!oauthPending}>
+          {oauthPending === "apple" ? <Loader2 className="animate-spin" /> : <AppleIcon className="size-[18px]" />}
+          Continue with Apple
+        </Button>
+      </div>
+
+      <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />or<span className="h-px flex-1 bg-border" />
+      </div>
+
+      <form onSubmit={sendCode} className="grid gap-3">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          autoComplete="email"
+          required
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="h-11"
+        />
+        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <Button type="submit" size="lg" className="h-11" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : null}
+          Continue with email
+        </Button>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        {mode === "signup" ? (
+          <>Already have an account? <Link href={`/login${next !== "/home" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground hover:underline">Sign in</Link></>
+        ) : (
+          <>New to Practice? <Link href="/signup" className="font-medium text-foreground hover:underline">Create an account</Link></>
+        )}
+      </p>
+    </div>
+  )
+}
+
+function friendly(message: string) {
+  if (/rate limit/i.test(message)) return "Too many emails just now. Please wait a minute and try again."
+  return message
+}

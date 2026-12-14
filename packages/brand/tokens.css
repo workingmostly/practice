@@ -1,0 +1,19 @@
+/* Practice brand tokens. Source of truth: the brand sheet, as used on the marketing site. */
+:root {
+  --brand-paper: #F4F2EE;   /* warm paper: page and sidebar ground */
+  --brand-pane: #FFFFFF;    /* content surfaces laid over the paper */
+  --brand-ink: #111111;     /* near-black: primary actions, logo */
+  --brand-text: #1F1E1C;    /* headings and body on light */
+  --brand-body: #57534D;    /* secondary text */
+  --brand-grey: #6F6B65;    /* muted labels */
+  --brand-grey-2: #9A958E;  /* faint labels, placeholders */
+  --brand-line: #E2DED7;    /* borders */
+  --brand-line-2: #ECE9E3;  /* hairlines inside surfaces */
+  --brand-soft: #EEEBE6;    /* hover and selected tints */
+  --brand-accent: #E8692B;  /* the one warm accent, used sparingly */
+  --brand-green: #2DA160;
+  --brand-red: #C2412D;
+
+  --brand-card-shadow: 0 1px 2px rgba(17, 17, 17, .04), 0 10px 28px -10px rgba(17, 17, 17, .14);
+  --brand-pane-shadow: 0 0 0 1px rgba(17, 17, 17, .05), 0 1px 3px rgba(17, 17, 17, .05), 0 12px 32px -18px rgba(17, 17, 17, .18);
+}

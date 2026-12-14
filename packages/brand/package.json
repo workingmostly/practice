@@ -1,0 +1,10 @@
+{
+  "name": "@practice/brand",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Practice brand tokens and logo, shared by the site and the app",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./logo": "./logo.tsx"
+  }
+}

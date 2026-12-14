@@ -1,0 +1,51 @@
+import "server-only"
+import { cache } from "react"
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+import type { Tables } from "@/lib/supabase/types"
+
+/**
+ * Data access layer: the one place that reads the session.
+ * Each function is cached for the length of a request, so pages and components can call
+ * them freely. They read cookies, so call them inside a <Suspense> boundary.
+ */
+
+export type CurrentUser = { id: string; email: string | null; name: string | null; avatarUrl: string | null }
+
+export const getUser = cache(async (): Promise<CurrentUser> => {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  const claims = data?.claims
+  if (!claims?.sub) redirect("/login")
+  const meta = (claims.user_metadata ?? {}) as Record<string, string | undefined>
+  return {
+    id: claims.sub,
+    email: (claims.email as string | undefined) ?? null,
+    name: meta.full_name ?? meta.name ?? null,
+    avatarUrl: meta.avatar_url ?? meta.picture ?? null,
+  }
+})
+
+export type CurrentWorkspace = Tables<"workspaces"> & { role: string }
+
+/** The coach's business. Sends them to onboarding if they haven't created one yet. */
+export const getWorkspace = cache(async (): Promise<CurrentWorkspace> => {
+  const user = await getUser()
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("workspace_members")
+    .select("role, workspaces(*)")
+    .eq("user_id", user.id)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle()
+  const ws = data?.workspaces as Tables<"workspaces"> | null | undefined
+  if (!data || !ws) redirect("/onboarding")
+  return { ...ws, role: data.role }
+})
+
+/** Supabase client plus the current workspace id: the usual starting point for a page's queries. */
+export async function getScope() {
+  const [supabase, workspace] = await Promise.all([createClient(), getWorkspace()])
+  return { supabase, workspace, wsId: workspace.id }
+}

@@ -1,2 +1,21 @@
+# Dependencies and builds
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Secrets
+.env*
+!.env.example
+
+# Supabase CLI state
+supabase/.temp/
+supabase/.branches/
+
 # Local-only feedback tool (Agentation): the toolbar bundle in apps/site/dev and its server in dev/
 dev/
+
+.DS_Store

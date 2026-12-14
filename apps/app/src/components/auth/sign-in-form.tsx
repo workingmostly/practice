@@ -13,7 +13,7 @@ import { AppleIcon, GoogleIcon } from "./provider-icons"
 
 const ERRORS: Record<string, string> = {
   oauth: "That sign-in didn't go through. Please try again.",
-  link: "That link has expired or was already used. Enter your email for a new code.",
+  link: "That link has expired, was already used, or was opened in a different browser. Enter your email to get a new one.",
 }
 
 type Mode = "login" | "signup"
@@ -76,7 +76,7 @@ export function SignInForm({ mode }: { mode: Mode }) {
         </div>
         <h1 className="text-xl font-semibold">Check your email</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          We sent a code to <span className="font-medium text-foreground">{email}</span>. Enter it below, or tap the link in the email.
+          We sent a sign-in email to <span className="font-medium text-foreground">{email}</span>. Open its link on this device, or enter the code if it has one.
         </p>
         <form onSubmit={verify} className="mt-6 grid gap-3">
           <Label htmlFor="code" className="sr-only">Sign-in code</Label>

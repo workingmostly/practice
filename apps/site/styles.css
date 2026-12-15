@@ -460,19 +460,24 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 }
 
 /* 03 integrations with working switches */
-.apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(470px, 100%); }
-.appcard { display: grid; grid-template-columns: 34px 1fr auto; grid-template-rows: auto auto; column-gap: 11px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: var(--card-shadow); font-size: 13.5px; line-height: 1.25; transition: background .25s, box-shadow .25s; }
-.appcard img { grid-row: span 2; width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .06); transition: filter .25s, opacity .25s; }
-.appcard b { font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.appcard small { grid-column: 2; color: #157A43; font-size: 12px; }
-.appcard.is-off { background: #FAF9F7; box-shadow: none; }
-.appcard.is-off img { filter: grayscale(1); opacity: .55; }
-.appcard.is-off small { color: var(--grey-2); }
-.toggle { grid-column: 3; grid-row: 1 / 3; width: 34px; height: 20px; border-radius: 999px; background: #D6D1C9; position: relative; transition: background .2s; }
-.toggle::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .2s cubic-bezier(.3, .7, .4, 1); }
-.toggle[aria-checked="true"] { background: var(--ink); }
-.toggle[aria-checked="true"]::after { transform: translateX(14px); }
-@media (max-width: 420px) { .apps { grid-template-columns: 1fr; } }
+/* 03 one client's first day across the tools you already use */
+.journey { width: min(420px, 100%); }
+.journey__list { position: relative; padding: 6px 16px 8px; transition: opacity .4s ease; }
+.journey.is-fading .journey__list { opacity: 0; }
+.journey__list::before, .journey__fill { content: ''; position: absolute; left: 31px; width: 2px; border-radius: 2px; }
+.journey__list::before { top: 32px; bottom: 32px; background: var(--line-2); }
+.journey__fill { top: 32px; height: 0; background: #2DA160; transition: height .7s cubic-bezier(.4, 0, .2, 1); }
+.journey__list li { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 0; line-height: 1.3; }
+.journey__list li > span { flex: 1; min-width: 0; transition: opacity .4s ease; }
+.journey__list b { display: block; font-weight: 600; color: var(--ink); }
+.journey__list small { color: var(--grey); font-size: 12px; }
+.journey__list img { position: relative; width: 32px; height: 32px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .06), 0 0 0 4px #fff; transition: filter .4s ease, opacity .4s ease; }
+.journey__tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed #CFCAC2; color: transparent; transition: background .3s ease, border-color .3s ease, color .3s ease; }
+.journey__list li:not(.is-done) img { filter: grayscale(1); opacity: .45; }
+.journey__list li:not(.is-done) > span { opacity: .45; }
+.journey__list li.is-done .journey__tick { background: #2DA160; border: 1.5px solid #2DA160; color: #fff; }
+.journey__list li.is-now .journey__tick { animation: tickIn .35s ease; }
+@keyframes tickIn { 50% { transform: scale(1.18); } }
 
 /* 04 profile with a working booking button */
 .profile { width: 320px; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--win-shadow); overflow: hidden; font-size: 13px; }
@@ -500,9 +505,6 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .booked { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; padding: 9px; border-radius: 9px; background: #E8F6EE; color: #157A43; font-weight: 500; animation: fadeUp .3s ease; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* 05 the bill, which updates as you pause clients */
-.bill { width: min(380px, 100%); }
-
 /* Nutrition, built in: a client's plan and the week of their food diary */
 .diary { width: min(400px, 100%); }
 .diary__macros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line-2); }
@@ -526,20 +528,6 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .access__list img { box-shadow: 0 0 0 1px rgba(17, 17, 17, .06); }
 .access__list .ws-logo { font-size: 11px; }
 .access__none { display: grid; place-items: center; background: var(--soft); color: var(--grey); }
-.bill__list { padding: 4px 8px; }
-.bill__list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 8px; font-weight: 500; color: var(--ink); transition: background .15s, opacity .2s; }
-.bill__list button:hover { background: #FAF9F7; }
-.bill__list button > span:nth-child(2) { flex: 1; }
-.bill__list .av { width: 24px; height: 24px; font-size: 9px; }
-.bill__list button[aria-pressed="false"] > :not(.tag) { opacity: .45; }
-.bill__sum { border-top: 1px solid var(--line-2); padding: 8px 16px 12px; }
-.bill__sum div { display: flex; justify-content: space-between; padding: 5px 0; color: var(--grey); }
-.bill__sum b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
-.bill__total { border-top: 1px solid var(--line-2); margin-top: 6px; padding-top: 10px !important; color: var(--ink) !important; font-weight: 500; }
-.bill__total b { font-size: 22px; font-weight: 600; letter-spacing: -.03em; }
-.bump { animation: bump .35s ease; }
-@keyframes bump { 50% { transform: scale(1.08); } }
-.bill__total b { display: inline-block; }
 
 /* ==========================================================================
    Pricing
@@ -599,6 +587,8 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .ai__apps { display: flex; gap: 8px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
 .ai__apps span { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 6px; border: 1px solid #34322F; border-radius: 10px; font-weight: 500; font-size: 14px; color: #E7E3DD; }
 .ai__apps img { width: 24px; height: 24px; border-radius: 7px; }
+/* solid, so the grid behind the section doesn't show through */
+.ai__apps span { background: #1A1917; }
 .ai__demo { display: grid; grid-template-columns: 260px minmax(0, 460px); gap: 28px; align-items: center; margin-top: 56px; }
 .prompts { display: grid; gap: 8px; }
 .prompts button { padding: 12px 14px; border-radius: 12px; border: 1px solid #2C2A28; color: #A8A39C; font-size: 14.5px; font-weight: 500; line-height: 1.35; transition: border-color .2s, color .2s, background .2s; }

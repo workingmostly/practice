@@ -312,7 +312,6 @@
           <li><a href="#why-3">Keep your tools</a></li>
           <li><a href="#why-4">Your profile</a></li>
           <li><a href="#why-trust">Private by design</a></li>
-          <li><a href="#why-5">Fair pricing</a></li>
         </ol>
       </div>
     </aside>
@@ -388,13 +387,16 @@
       <article class="chap" id="why-3" data-i="2">
         <div class="chap__text"><h3>There’s no need to change how you already work</h3><p>Practice works with the tools you already use. Use Calendly for scheduling? No problem. Notion for sharing plans? Great. Google Meet for check-ins? Perfect.</p></div>
         <div class="chap__art dots">
-          <div class="apps">
-            <div class="appcard"><img src="icons/calendly.png" alt=""><b>Calendly</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Calendly"></button></div>
-            <div class="appcard"><img src="icons/notion.png" alt=""><b>Notion</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Notion"></button></div>
-            <div class="appcard"><img src="icons/googlemeet.png" alt=""><b>Google Meet</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Google Meet"></button></div>
-            <div class="appcard"><img src="icons/stripe.png" alt=""><b>Stripe</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Stripe"></button></div>
-            <div class="appcard"><img src="icons/whatsapp.png" alt=""><b>WhatsApp</b><small data-state>Connected</small><button type="button" class="toggle" role="switch" aria-checked="true" aria-label="WhatsApp"></button></div>
-            <div class="appcard is-off"><img src="icons/googlecalendar.png" alt=""><b>Google Calendar</b><small data-state>Not connected</small><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Google Calendar"></button></div>
+          <div class="card journey" aria-label="One new client's first day, across the tools you already use">
+            <div class="card__head"><span class="hub-who"><i class="av" style="--av:#D9E4EA">MP</i><b>Maya’s first day</b></span><small>All on her record</small></div>
+            <ol class="journey__list" data-journey>
+              <span class="journey__fill" aria-hidden="true"></span>
+              <li class="is-done"><img src="icons/calendly.png" alt=""><span><b>Intro call booked</b><small>Mon 10:00 · Calendly</small></span><i class="journey__tick"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg></i></li>
+              <li class="is-done"><img src="icons/googlemeet.png" alt=""><span><b>Call done, notes saved</b><small>24 minutes · Google Meet</small></span><i class="journey__tick"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg></i></li>
+              <li class="is-done"><img src="icons/notion.png" alt=""><span><b>Meal plan shared</b><small>Gut health reset · Notion</small></span><i class="journey__tick"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg></i></li>
+              <li class="is-done"><img src="icons/stripe.png" alt=""><span><b>First payment</b><small>£95 paid · Stripe</small></span><i class="journey__tick"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg></i></li>
+              <li class="is-done"><img src="icons/whatsapp.png" alt=""><span><b>Welcome message sent</b><small>Mon 11:02 · WhatsApp</small></span><i class="journey__tick"><svg width="11" height="11" aria-hidden="true"><use href="#i-check"/></svg></i></li>
+            </ol>
           </div>
         </div>
         <div class="chap__subs">
@@ -448,32 +450,6 @@
         <div class="chap__subs">
             <div class="sub"><b>Kept apart</b><p>Every practice’s records are walled off from everyone else’s, right down to the database.</p></div>
             <div class="sub"><b>Yours to take</b><p>Download everything you hold from Settings whenever you like. No lock-in.</p></div>
-        </div>
-      </article>
-
-      <article class="chap" id="why-5" data-i="4">
-        <div class="chap__text"><h3>Fair pricing, however many clients you have</h3><p>Your first two clients are free. After that, you pay for each active client, so you can price Practice in every time you take on someone new. Pause a client and you stop paying for them.</p></div>
-        <div class="chap__art dots">
-          <div class="card bill">
-            <div class="card__head"><b>Your bill this month</b><small>Tap a client to pause</small></div>
-            <ul class="bill__list" data-bill>
-              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#F6D7C8">SM</i><span>Sam Moore</span><span class="tag tag--green">Active</span></button></li>
-              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#CFE0F7">PS</i><span>Priya Shah</span><span class="tag tag--green">Active</span></button></li>
-              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#D5EBDD">JL</i><span>Jordan Lee</span><span class="tag tag--green">Active</span></button></li>
-              <li><button type="button" aria-pressed="true"><i class="av" style="--av:#E3DAF5">EB</i><span>Ella Brooks</span><span class="tag tag--green">Active</span></button></li>
-              <li><button type="button" aria-pressed="false"><i class="av" style="--av:#F2E6BE">TW</i><span>Tom Walsh</span><span class="tag">Paused</span></button></li>
-            </ul>
-            <div class="bill__sum">
-              <div><span>Active clients</span><b data-bill-active>4</b></div>
-              <div><span>First 2 clients</span><b>Free</b></div>
-              <div><span>Then per client</span><b data-price>£2</b></div>
-              <div class="bill__total"><span>This month</span><b data-bill-total>£4</b></div>
-            </div>
-          </div>
-        </div>
-        <div class="chap__subs">
-            <div class="sub"><b>Your first two clients are free</b><p>Get started on Practice without paying anything at all.</p><div class="sub__chip"><span class="sub__big">£0</span><span class="sub__muted">for up to 2 clients</span></div></div>
-            <div class="sub"><b>Then £2 per client</b><p>Only for active clients. Pause someone and you stop paying for them.</p><div class="sub__chip"><span class="sub__big" data-price>£2</span><span class="sub__muted">per client, per month</span></div></div>
         </div>
       </article>
     </div>

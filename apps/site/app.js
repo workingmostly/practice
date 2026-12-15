@@ -25,7 +25,6 @@
 
   function money(n) { return CONFIG.currency + n.toLocaleString('en-GB'); }
   function costFor(clients) { return Math.max(0, clients - CONFIG.freeClients) * CONFIG.pricePerClient; }
-  function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
   // Run fn(true) when el scrolls into view and fn(false) when it leaves.
   function whenVisible(el, fn, margin) {
@@ -381,16 +380,33 @@
     });
   }
 
-  /* 03: the integration switches work */
-  $$('.appcard .toggle').forEach(function (t) {
-    t.addEventListener('click', function () {
-      var on = t.getAttribute('aria-checked') !== 'true';
-      t.setAttribute('aria-checked', on);
-      var card = t.closest('.appcard');
-      card.classList.toggle('is-off', !on);
-      $('[data-state]', card).textContent = on ? 'Connected' : 'Not connected';
+  /* 03: one client's first day ticks through the tools you already use, on a loop */
+  var journey = $('[data-journey]');
+  if (journey && !reduceMotion) {
+    var jSteps = $$('li', journey), jFill = $('.journey__fill', journey), jTimers = [], jOn = false;
+    var jLater = function (ms, fn) { jTimers.push(setTimeout(fn, ms)); };
+    var jCentre = function (li) { return li.offsetTop + li.offsetHeight / 2; };
+    var jReach = function (n) { // the first n steps are done
+      jSteps.forEach(function (li, k) { li.classList.toggle('is-done', k < n); li.classList.toggle('is-now', k === n - 1); });
+      jFill.style.top = jCentre(jSteps[0]) + 'px';
+      jFill.style.height = n > 1 ? (jCentre(jSteps[n - 1]) - jCentre(jSteps[0])) + 'px' : '0px';
+    };
+    var STEP = 1100, HOLD = 3200;
+    var jRun = function () {
+      jReach(0);
+      for (var k = 1; k <= jSteps.length; k++) { (function (n) { jLater(500 + (n - 1) * STEP, function () { jReach(n); }); })(k); }
+      var end = 500 + jSteps.length * STEP + HOLD;
+      jLater(end, function () { journey.classList.add('is-fading'); });
+      jLater(end + 450, function () { journey.classList.remove('is-fading'); if (jOn) jRun(); });
+    };
+    whenVisible(journey, function (on) {
+      if (on === jOn) return;
+      jOn = on;
+      jTimers.forEach(clearTimeout); jTimers = [];
+      journey.classList.remove('is-fading');
+      if (on) jRun(); else jReach(jSteps.length);
     });
-  });
+  }
 
   /* 04: booking an intro call */
   var book = $('[data-book]');
@@ -405,29 +421,6 @@
         setTimeout(function () { booked.hidden = true; book.hidden = false; }, 4000);
       });
     });
-  }
-
-  /* 05: pausing a client changes the bill */
-  var bill = $('[data-bill]');
-  if (bill) {
-    var activeOut = $('[data-bill-active]'), totalOut = $('[data-bill-total]');
-    var updateBill = function () {
-      var n = $$('button[aria-pressed="true"]', bill).length;
-      activeOut.textContent = n;
-      totalOut.textContent = money(costFor(n));
-    };
-    $$('button', bill).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var on = b.getAttribute('aria-pressed') !== 'true';
-        b.setAttribute('aria-pressed', on);
-        var tag = $('.tag', b);
-        tag.textContent = on ? 'Active' : 'Paused';
-        tag.className = on ? 'tag tag--green' : 'tag';
-        updateBill();
-        bump(totalOut);
-      });
-    });
-    updateBill();
   }
 
   /* ---------- AI: example questions ---------- */

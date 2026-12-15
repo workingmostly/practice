@@ -41,7 +41,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* no rubber-band bounce past the top or bottom, which would drag the sticky nav down with the page on phones */
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--paper); color: var(--text); font: 400 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 img { display: block; max-width: 100%; }
@@ -468,13 +469,15 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .journey__list::before { top: 32px; bottom: 32px; background: var(--line-2); }
 .journey__fill { top: 32px; height: 0; background: #2DA160; transition: height .7s cubic-bezier(.4, 0, .2, 1); }
 .journey__list li { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 0; line-height: 1.3; }
-.journey__list li > span { flex: 1; min-width: 0; transition: opacity .4s ease; }
+.journey__list li > span:not(.journey__icon) { flex: 1; min-width: 0; transition: opacity .4s ease; }
 .journey__list b { display: block; font-weight: 600; color: var(--ink); }
 .journey__list small { color: var(--grey); font-size: 12px; }
-.journey__list img { position: relative; width: 32px; height: 32px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .06), 0 0 0 4px #fff; transition: filter .4s ease, opacity .4s ease; }
+/* a solid white tile behind each icon, so the line never shows through a faded one */
+.journey__icon { position: relative; flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 4px #fff; }
+.journey__list img { display: block; width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .06); transition: filter .4s ease, opacity .4s ease; }
 .journey__tick { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed #CFCAC2; color: transparent; transition: background .3s ease, border-color .3s ease, color .3s ease; }
 .journey__list li:not(.is-done) img { filter: grayscale(1); opacity: .45; }
-.journey__list li:not(.is-done) > span { opacity: .45; }
+.journey__list li:not(.is-done) > span:not(.journey__icon) { opacity: .45; }
 .journey__list li.is-done .journey__tick { background: #2DA160; border: 1.5px solid #2DA160; color: #fff; }
 .journey__list li.is-now .journey__tick { animation: tickIn .35s ease; }
 @keyframes tickIn { 50% { transform: scale(1.18); } }
@@ -528,6 +531,7 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .access__list img, .access__list .ws-logo, .access__none { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
 .access__list img { box-shadow: 0 0 0 1px rgba(17, 17, 17, .06); }
 .access__list .ws-logo { font-size: 11px; }
+img.ws-logo { object-fit: cover; background: var(--soft); }
 .access__none { display: grid; place-items: center; background: var(--soft); color: var(--grey); }
 
 /* ==========================================================================

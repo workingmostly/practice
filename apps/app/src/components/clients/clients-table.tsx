@@ -84,7 +84,7 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
                   <Th>
                     <button className="inline-flex items-center gap-1" onClick={() => setSort("next")}>Next session <ArrowUpDown className="size-3" /></button>
                   </Th>
-                  <Th>Program</Th>
+                  <Th>Training</Th>
                   <Th>Apps</Th>
                   <Th>Goal</Th>
                   <Th>Nutrition</Th>
@@ -113,7 +113,7 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
                     <td className="max-w-64 px-3">{r.goals.length ? <GoalChips goals={r.goals} /> : <Muted>No goals yet</Muted>}</td>
                     <td className="px-3 whitespace-nowrap">
                       {r.nutrition ? (
-                        <Link href={`/programs/nutrition/${r.nutrition.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                        <Link href={`/plans/nutrition/${r.nutrition.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
                           {r.nutrition.calories ? `${r.nutrition.calories} kcal` : r.nutrition.name}
                           {r.nutrition.protein ? <span className="text-muted-foreground"> · {r.nutrition.protein}g P</span> : null}
                         </Link>

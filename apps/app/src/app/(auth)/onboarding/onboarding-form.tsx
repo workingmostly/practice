@@ -25,12 +25,12 @@ export function OnboardingForm({ suggestedName }: { suggestedName: string }) {
 
   return (
     <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
-      <h1 className="text-xl font-semibold">Set up your coaching business</h1>
+      <h1 className="text-xl font-semibold">Set up your practice</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">You can change both of these later in Settings.</p>
 
       <form action={action} className="mt-6 grid gap-5">
         <div className="grid gap-2">
-          <Label htmlFor="name">Business name</Label>
+          <Label htmlFor="name">Practice name</Label>
           <Input
             id="name"
             name="name"

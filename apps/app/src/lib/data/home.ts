@@ -70,8 +70,8 @@ export async function getHome() {
         cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients?new=1", logos: [] as string[],
       },
       {
-        key: "program", label: "Build a program", description: "Start from a split like push, pull, legs, then make it yours.",
-        cta: "New program", done: (programCount.count ?? 0) > 0, href: "/programs?new=1", logos: [] as string[],
+        key: "program", label: "Build a training plan", description: "Start from a split like push, pull, legs, then make it yours.",
+        cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/plans?new=1", logos: [] as string[],
       },
       {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",

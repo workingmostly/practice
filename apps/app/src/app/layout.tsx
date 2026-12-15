@@ -12,8 +12,11 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Practice", template: "%s · Practice" },
-  description: "The home of your coaching business.",
+  description: "The home of your practice.",
   robots: { index: false, follow: false },
+  applicationName: "Practice",
+  // Added to an iPhone's home screen, Practice opens full screen and is called "Practice".
+  appleWebApp: { capable: true, title: "Practice", statusBarStyle: "default" },
 }
 
 export const viewport: Viewport = {

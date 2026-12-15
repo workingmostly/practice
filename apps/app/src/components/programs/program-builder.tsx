@@ -12,7 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import {
   archiveProgram, assignProgramTo, deleteProgram, duplicateProgram, saveProgram, unassignProgram, type DayInput,
-} from "@/app/(app)/programs/actions"
+} from "@/app/(app)/plans/actions"
 import { SPLITS } from "@/lib/clients"
 import type { Tables } from "@/lib/supabase/types"
 import { AssignClients } from "./assign-clients"
@@ -60,7 +60,7 @@ export function ProgramBuilder({
       is_template: meta.is_template,
     }, days)
     if (res.error) toast.error(res.error)
-    else { setDirty(false); toast.success("Program saved") }
+    else { setDirty(false); toast.success("Plan saved") }
   })
 
   const move = <T,>(list: T[], from: number, to: number) => {
@@ -92,11 +92,11 @@ export function ProgramBuilder({
         </div>
         <div className="mt-4 grid gap-1.5">
           <Label htmlFor="p-desc">Description</Label>
-          <Textarea id="p-desc" value={meta.description} onChange={(e) => editMeta({ description: e.target.value })} placeholder="What this program is for, how to progress it…" className="min-h-16" />
+          <Textarea id="p-desc" value={meta.description} onChange={(e) => editMeta({ description: e.target.value })} placeholder="What this plan is for, how to progress it…" className="min-h-16" />
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm">
           <Checkbox checked={meta.is_template} onCheckedChange={(v) => editMeta({ is_template: v === true })} />
-          Use as a template for new programs
+          Use as a template for new plans
         </label>
 
         {/* Days */}
@@ -194,7 +194,7 @@ export function ProgramBuilder({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                onSelect={() => { if (confirm("Delete this program? Clients on it will no longer have a program.")) startBusy(() => deleteProgram(program.id)) }}
+                onSelect={() => { if (confirm("Delete this plan? Clients on it will no longer have a training plan.")) startBusy(() => deleteProgram(program.id)) }}
               >
                 <Trash2 /> Delete
               </DropdownMenuItem>
@@ -202,7 +202,7 @@ export function ProgramBuilder({
           </DropdownMenu>
         </div>
         <AssignClients
-          noun="program"
+          noun="training plan"
           assigned={onProgram}
           clients={clients}
           onAssign={(ids) => assignProgramTo(program.id, ids)}

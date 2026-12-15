@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Dumbbell, Plus } from "lucide-react"
+import { NotebookText, Plus } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
@@ -12,15 +12,15 @@ import { SPLITS, labelOf } from "@/lib/clients"
 import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
 import { NewProgram } from "@/components/programs/new-program"
 
-export const metadata: Metadata = { title: "Programs" }
+export const metadata: Metadata = { title: "Plans" }
 
 export default function Page() {
   return (
     <>
       <PageHeader
-        title="Programs"
+        title="Plans"
         actions={
-          <Suspense fallback={<Button size="sm" disabled><Plus /> New program</Button>}>
+          <Suspense fallback={<Button size="sm" disabled><Plus /> New training plan</Button>}>
             <NewProgramButton />
           </Suspense>
         }
@@ -43,17 +43,17 @@ async function Programs() {
   if (!programs.length) {
     return (
       <EmptyState
-        icon={Dumbbell}
-        title="Build your first program"
+        icon={NotebookText}
+        title="Build your first training plan"
         actions={<NewProgramButton size="default" />}
       >
-        Lay out training days and exercises with sets, reps, load and rest, then assign the program to clients.
-        Save programs you reuse as templates.
+        Lay out training days and exercises with sets, reps, load and rest, then give the plan to clients.
+        Save plans you reuse as templates.
       </EmptyState>
     )
   }
   const groups = [
-    { label: "Programs", items: programs.filter((p) => !p.isTemplate && !p.archived) },
+    { label: "Training plans", items: programs.filter((p) => !p.isTemplate && !p.archived) },
     { label: "Templates", items: programs.filter((p) => p.isTemplate && !p.archived) },
     { label: "Archived", items: programs.filter((p) => p.archived) },
   ].filter((g) => g.items.length)
@@ -66,7 +66,7 @@ async function Programs() {
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {g.items.map((p) => (
               <li key={p.id}>
-                <Link href={`/programs/${p.id}`} className="block h-full rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
+                <Link href={`/plans/${p.id}`} className="block h-full rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
                   <div className="font-medium">{p.name}</div>
                   <div className="mt-0.5 text-sm text-muted-foreground">
                     {[labelOf(SPLITS, p.split), `${p.days} day${p.days === 1 ? "" : "s"}`, p.weeks ? `${p.weeks} weeks` : null].filter(Boolean).join(" · ")}

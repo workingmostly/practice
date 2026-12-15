@@ -6,11 +6,11 @@ import { ProgramBuilder } from "@/components/programs/program-builder"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getProgram } from "@/lib/data/programs"
 
-export const metadata: Metadata = { title: "Program" }
+export const metadata: Metadata = { title: "Training plan" }
 
-const CRUMBS = [{ label: "Programs", href: "/programs" }]
+const CRUMBS = [{ label: "Plans", href: "/plans" }]
 
-export default function Page({ params }: PageProps<"/programs/[id]">) {
+export default function Page({ params }: PageProps<"/plans/[id]">) {
   return (
     <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
       <Builder params={params} />
@@ -18,7 +18,7 @@ export default function Page({ params }: PageProps<"/programs/[id]">) {
   )
 }
 
-async function Builder({ params }: { params: PageProps<"/programs/[id]">["params"] }) {
+async function Builder({ params }: { params: PageProps<"/plans/[id]">["params"] }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const data = await getProgram(id)

@@ -5,16 +5,16 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
 const TABS = [
-  { href: "/programs", label: "Training" },
-  { href: "/programs/nutrition", label: "Nutrition" },
-  { href: "/programs/integrations", label: "Integrations" },
+  { href: "/plans", label: "Training" },
+  { href: "/plans/nutrition", label: "Nutrition" },
+  { href: "/plans/integrations", label: "Integrations" },
 ]
 
 export function ProgramsTabs() {
   const pathname = usePathname()
   const active = TABS.slice().reverse().find((t) => pathname === t.href || pathname.startsWith(t.href + "/"))?.href
   return (
-    <nav className="flex gap-5 px-4 sm:px-6" aria-label="Programs">
+    <nav className="flex gap-5 px-4 sm:px-6" aria-label="Plans">
       {TABS.map((t) => (
         <Link
           key={t.href}

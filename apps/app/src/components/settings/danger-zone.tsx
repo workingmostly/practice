@@ -19,7 +19,7 @@ export function DeleteAccount({ handle }: { handle: string }) {
         <DialogHeader>
           <DialogTitle>Delete your practice?</DialogTitle>
           <DialogDescription>
-            This permanently deletes every client, program, check-in, message and payment record in Practice, and your account. It can&apos;t be undone.
+            This permanently deletes every client, plan, check-in, message and payment record in Practice, and your account. It can&apos;t be undone.
             Export your data first if you want a copy. Your Stripe account and Google Calendar are not affected.
           </DialogDescription>
         </DialogHeader>

@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import { getNavMeta } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
 import { HelpLink } from "@/components/shell/help-link"
+import { InstallGuideHost } from "@/components/install/install-guide"
 import { MobileTabBar, MobileTopBar } from "@/components/shell/mobile-nav"
 import { NavLinks } from "@/components/shell/nav-links"
 import { PaletteProvider } from "@/components/shell/palette-context"
@@ -49,6 +50,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
         <MobileTabBar meta={meta} />
         <CommandPalette />
+        <InstallGuideHost />
       </div>
     </PaletteProvider>
   )

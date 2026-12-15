@@ -16,8 +16,8 @@ export default function Page() {
   return (
     <>
       <PageHeader
-        title="Programs"
-        actions={<Button size="sm" asChild><Link href="/programs/nutrition/new"><Plus /> New plan</Link></Button>}
+        title="Plans"
+        actions={<Button size="sm" asChild><Link href="/plans/nutrition/new"><Plus /> New plan</Link></Button>}
       >
         <ProgramsTabs />
       </PageHeader>
@@ -32,7 +32,7 @@ async function Plans() {
   const plans = await listPlans()
   if (!plans.length) {
     return (
-      <EmptyState icon={Salad} title="Create a nutrition plan" actions={<Button asChild><Link href="/programs/nutrition/new"><Plus /> New plan</Link></Button>}>
+      <EmptyState icon={Salad} title="Create a nutrition plan" actions={<Button asChild><Link href="/plans/nutrition/new"><Plus /> New plan</Link></Button>}>
         Set calorie and macro targets, link to a fuller plan in Notion or Google Docs, and assign it to clients.
       </EmptyState>
     )
@@ -42,7 +42,7 @@ async function Plans() {
       <ul className="divide-y divide-hairline rounded-xl border border-hairline">
         {plans.map((p) => (
           <li key={p.id}>
-            <Link href={`/programs/nutrition/${p.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 hover:bg-muted/50">
+            <Link href={`/plans/nutrition/${p.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3 hover:bg-muted/50">
               <div className="min-w-48 flex-1">
                 <div className="font-medium">
                   {p.name}

@@ -34,7 +34,7 @@ const CONNECTIONS: { provider: string; label: string; icon: string; detail: stri
   { provider: "google", label: "Google", icon: "/icons/googlecalendar.png", detail: "Calendar sync with Meet links, Meet transcripts, and Gmail and Google Forms in your Inbox." },
   { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
   { provider: "typeform", label: "Typeform", icon: "", detail: "Form responses arrive in your Inbox." },
-  { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Push programs to clients' Hevy apps and see their workouts." },
+  { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
 ]
 
 async function Settings() {
@@ -113,7 +113,7 @@ async function Settings() {
         <McpSetup url={`${env.siteUrl}/api/mcp`} apps={aiApps} />
       </Section>
 
-      <Section id="data" title="Your data" description="Download everything in your practice as a JSON file: clients, programs, check-ins, messages and payments.">
+      <Section id="data" title="Your data" description="Download everything in your practice as a JSON file: clients, plans, check-ins, messages and payments.">
         <div><Button variant="outline" asChild><a href="/api/export" download><Download /> Export data</a></Button></div>
       </Section>
 

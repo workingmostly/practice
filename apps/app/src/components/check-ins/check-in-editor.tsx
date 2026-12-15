@@ -85,7 +85,7 @@ export function CheckInEditor({ id, notes, transcript, transcriptSource, status 
         <Textarea
           value={n.value}
           onChange={(e) => n.setValue(e.target.value)}
-          placeholder={"How did the week go?\nWins, struggles, adherence, weight and energy\nChanges to the program or nutrition\nActions for next week"}
+          placeholder={"How did the week go?\nWins, struggles, adherence, weight and energy\nChanges to training or nutrition\nActions for next week"}
           className="min-h-72 text-[15px] leading-relaxed"
         />
       </section>

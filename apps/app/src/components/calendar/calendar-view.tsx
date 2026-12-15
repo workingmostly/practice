@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
+import Link from "next/link"
+import { ArrowRight, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { CalEvent, CalView } from "@/lib/data/calendar"
 import { formatTime, zonedParts } from "@/lib/format"
@@ -130,11 +131,7 @@ export function CalendarView({
           <Plus /> New event
         </Button>
       </div>
-      {!googleConnected ? (
-        <p className="mx-4 mb-3 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground sm:mx-6">
-          Events live in Practice for now. Connecting Google Calendar in Settings will sync them both ways and add Meet links automatically.
-        </p>
-      ) : null}
+      {!googleConnected ? <ConnectGoogle /> : null}
 
       {/* Phone: agenda */}
       <div className="px-4 pb-6 md:hidden">
@@ -269,6 +266,46 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
           </ul>
         </section>
       ))}
+    </div>
+  )
+}
+
+/* Shown until Google is connected: a nudge to connect it in Settings. */
+function ConnectGoogle() {
+  return (
+    <div className="mx-4 mb-4 sm:mx-6">
+      <div className="relative overflow-hidden rounded-2xl border border-[#DCE6F5] bg-gradient-to-br from-[#EEF4FE] via-[#F7F9FE] to-[#EEF7F1] p-5 sm:p-6">
+        {/* faint calendar grid behind the content */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(#4285F40d_1px,transparent_1px),linear-gradient(90deg,#4285F40d_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:linear-gradient(90deg,transparent,black_60%)]" />
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
+          {/* Practice and Google Calendar, kept in step */}
+          <div aria-hidden className="flex shrink-0 items-center gap-2.5">
+            <img src="/icon.svg" alt="" className="size-12 rounded-xl shadow-sm" />
+            <svg width="40" height="20" viewBox="0 0 40 20" className="text-[#4285F4]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 7h30m-4-4 4 4-4 4" />
+              <path d="M36 13H6m4 4-4-4 4-4" opacity=".55" />
+            </svg>
+            <span className="relative">
+              <img src="/icons/googlecalendar.png" alt="" className="size-12 rounded-xl bg-white shadow-sm ring-1 ring-black/5" />
+              <img src="/icons/googlemeet.png" alt="" className="absolute -right-2 -bottom-2 size-6 rounded-md bg-white shadow-sm ring-2 ring-white" />
+            </span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] font-semibold">Connect Google Calendar</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Keep Practice and your Google Calendar in step, so you only ever look in one place.
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium text-foreground/80">
+              {["Two-way sync", "Meet links on online check-ins", "Your existing events"].map((t) => (
+                <li key={t} className="rounded-full bg-white/80 px-2.5 py-1 ring-1 ring-black/5">{t}</li>
+              ))}
+            </ul>
+          </div>
+          <Button className="self-start md:self-center" asChild>
+            <Link href="/settings#connections">Connect in Settings <ArrowRight /></Link>
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }

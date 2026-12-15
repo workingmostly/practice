@@ -1,6 +1,6 @@
 "use client"
 
-import { assignPlanTo, unassignPlan } from "@/app/(app)/programs/actions"
+import { assignPlanTo, unassignPlan } from "@/app/(app)/plans/actions"
 import { AssignClients } from "./assign-clients"
 
 export function PlanClients({ planId, onPlan, clients }: {

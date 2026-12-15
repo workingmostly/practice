@@ -57,7 +57,7 @@ const GUIDES: Record<string, { how: string; steps: string[] }> = {
 export default function Page() {
   return (
     <>
-      <PageHeader title="Programs"><ProgramsTabs /></PageHeader>
+      <PageHeader title="Plans"><ProgramsTabs /></PageHeader>
       <div className="px-4 py-5 sm:px-6">
         <p className="mb-5 max-w-2xl text-sm text-muted-foreground">
           These apps don&apos;t let other software read clients&apos; data, so Practice records which app each client uses and gives you the quickest way to follow along.

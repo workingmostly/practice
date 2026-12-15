@@ -1,9 +1,10 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Plus, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { ArrowRight, CalendarPlus, Check, Globe, NotebookText, Plus, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { TaskList } from "@/components/home/task-list"
+import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,6 +34,7 @@ async function Home() {
         actions={<Button size="sm" asChild><Link href="/clients?new=1"><Plus /> Add client</Link></Button>}
       />
       <PageBody className="grid gap-6">
+        <InstallNudge />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Active clients" value={String(s.activeClients)} sub={s.activeClients ? "View all clients" : "None yet"} href="/clients" />
           <Stat label="Check-ins this week" value={String(s.checkInsThisWeek)} sub={s.checkInsThisWeek ? `${s.checkInsDone} done` : "None booked"} href="/check-ins" />
@@ -152,7 +154,7 @@ function CardEmpty({ icon: Icon, title, children, action }: { icon: LucideIcon; 
   )
 }
 
-const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, profile: Globe }
+const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: NotebookText, profile: Globe }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
   const done = items.filter((i) => i.done).length

@@ -5,7 +5,7 @@ import { decide } from "@/app/(auth)/oauth/consent/actions"
 
 const CAN = [
   "See your clients, their goals and contact details",
-  "See programs, nutrition plans and check-in notes",
+  "See training plans, nutrition plans and check-in notes",
   "See your calendar and billing",
 ]
 

@@ -22,7 +22,7 @@ async function answer(ctx: ServerContext, fn: (s: Awaited<ReturnType<typeof scop
 export function registerTools(server: McpServer) {
   server.registerTool("list_clients", {
     title: "List clients",
-    description: "The coach's clients with their goals, current program and nutrition, next session, last check-in, apps and preferred contact method.",
+    description: "The coach's clients with their goals, current training and nutrition plans, next session, last check-in, apps and preferred contact method.",
     inputSchema: z.object({
       status: z.enum(["active", "paused", "lead", "archived", "all"]).default("active").describe("Which clients to include. Defaults to active ones."),
     }),
@@ -31,7 +31,7 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_client", {
     title: "Get a client",
-    description: "Everything about one client: contact details, goals, notes, current program and nutrition plan, upcoming sessions, recent check-ins with notes, and recent payments.",
+    description: "Everything about one client: contact details, goals, notes, current training plan and nutrition plan, upcoming sessions, recent check-ins with notes, and recent payments.",
     inputSchema: z.object({ client: z.string().min(1).max(120).describe("The client's name (or part of it) or id.") }),
     annotations: READ_ONLY,
   }, ({ client }, ctx) => answer(ctx, (s) => data.getClient(s, client)))
@@ -63,18 +63,18 @@ export function registerTools(server: McpServer) {
   }, ({ month }, ctx) => answer(ctx, (s) => data.billingSummary(s, month)))
 
   server.registerTool("list_programs", {
-    title: "List programs",
-    description: "The coach's training programs and templates: split, length, day names and which clients are on each.",
+    title: "List training plans",
+    description: "The coach's training plans and templates: split, length, day names and which clients are on each.",
     inputSchema: z.object({}),
     annotations: READ_ONLY,
   }, (_args, ctx) => answer(ctx, (s) => data.listPrograms(s)))
 
   server.registerTool("get_program", {
-    title: "Get a program",
-    description: "A training program in full: each day with its exercises, sets, reps, load, rest and notes. Give a program name, or a client to get their current program.",
+    title: "Get a training plan",
+    description: "A training plan in full: each day with its exercises, sets, reps, load, rest and notes. Give a plan name, or a client to get their current plan.",
     inputSchema: z.object({
-      program: z.string().max(120).optional().describe("The program's name (or part of it) or id."),
-      client: z.string().max(120).optional().describe("A client's name or id, to get the program they're on now."),
+      program: z.string().max(120).optional().describe("The training plan's name (or part of it) or id."),
+      client: z.string().max(120).optional().describe("A client's name or id, to get the training plan they're on now."),
     }),
     annotations: READ_ONLY,
   }, (args, ctx) => answer(ctx, (s) => data.getProgram(s, args)))

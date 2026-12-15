@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { createProgram } from "@/app/(app)/programs/actions"
+import { createProgram } from "@/app/(app)/plans/actions"
 import { SPLITS } from "@/lib/clients"
 import { STARTER_PROGRAMS } from "@/lib/starter-programs"
 import { cn } from "@/lib/utils"
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 type Start = { key: string; title: string; detail: string; split?: string; template?: string }
 
 /**
- * "New program" opens from the button, or from ?new=1 (the command palette, Home and the client panel
+ * "New training plan" opens from the button, or from ?new=1 (the command palette, Home and the client panel
  * link there). Creating it goes straight to the program builder.
  */
 export function NewProgram({ templates, size = "sm" }: { templates: { id: string; name: string; days: string[] }[]; size?: "sm" | "default" }) {
@@ -38,12 +38,12 @@ export function NewProgram({ templates, size = "sm" }: { templates: { id: string
   return (
     <>
       <Button size={size} onClick={() => setOpen(true)}>
-        <Plus /> New program
+        <Plus /> New training plan
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>New program</DialogTitle>
+            <DialogTitle>New training plan</DialogTitle>
             <DialogDescription>Pick a starting point. You can change every day and exercise next.</DialogDescription>
           </DialogHeader>
           {open ? <NewProgramForm templates={templates} /> : null}
@@ -115,7 +115,7 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
       {state?.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : null} Create program
+          {pending ? <Loader2 className="animate-spin" /> : null} Create plan
         </Button>
       </div>
     </form>

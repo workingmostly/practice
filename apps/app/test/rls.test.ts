@@ -43,6 +43,54 @@ describe("invite-only sign-up", () => {
   })
 })
 
+describe("admin", () => {
+  it("is only for Practice admins", async () => {
+    await db.query(`insert into public.platform_admins (user_id) values ($1)`, [JESS])
+    const admin = await asUser(db, JESS, () => db.query<{ ok: boolean }>(`select public.is_platform_admin() as ok`))
+    const coach = await asUser(db, MARK, () => db.query<{ ok: boolean }>(`select public.is_platform_admin() as ok`))
+    expect(admin.rows[0].ok).toBe(true)
+    expect(coach.rows[0].ok).toBe(false)
+
+    for (const sql of [
+      `select * from public.admin_waitlist()`,
+      `select * from public.admin_accounts()`,
+      `select public.admin_invite('sneaky@example.com')`,
+      `select public.admin_uninvite('waiting@example.com')`,
+      `select public.admin_remove_from_waitlist('waiting@example.com')`,
+    ]) {
+      await expect(asUser(db, MARK, () => db.query(sql))).rejects.toThrow(/admins/)
+      await expect(asUser(db, null, () => db.query(sql))).rejects.toThrow()
+    }
+    await expect(asUser(db, MARK, () => db.query(`select * from public.platform_admins`))).resolves.toMatchObject({ rows: [] })
+    await expect(asUser(db, MARK, () => db.query(`insert into public.platform_admins (user_id) values ($1)`, [MARK]))).rejects.toThrow()
+  })
+
+  it("lets an admin invite someone new, who can then sign up", async () => {
+    await asUser(db, JESS, () => db.query(`select public.admin_invite(' Friend@Example.com ')`))
+    await db.query(`insert into auth.users (id, email) values ('55555555-5555-4555-8555-555555555555', 'friend@example.com')`)
+    const { rows } = await asUser(db, JESS, () =>
+      db.query<{ email: string; invited_at: string | null; signed_up_at: string | null }>(`select * from public.admin_waitlist() where email = 'friend@example.com'`),
+    )
+    expect(rows[0].invited_at).not.toBeNull()
+    expect(rows[0].signed_up_at).not.toBeNull()
+  })
+
+  it("lists every account with its practice", async () => {
+    const { rows } = await asUser(db, JESS, () => db.query<{ practice: string | null; clients: string }>(`select * from public.admin_accounts() where user_id = $1`, [JESS]))
+    expect(rows[0].practice).toBe("Jess Carter Coaching")
+    expect(Number(rows[0].clients)).toBe(1)
+  })
+
+  it("can take an invite back or remove an address", async () => {
+    await asUser(db, JESS, () => db.query(`select public.admin_invite('later@example.com')`))
+    await asUser(db, JESS, () => db.query(`select public.admin_uninvite('later@example.com')`))
+    await expect(db.query(`insert into auth.users (id, email) values ('66666666-6666-4666-8666-666666666666', 'later@example.com')`)).rejects.toThrow(/invite-only/)
+    await asUser(db, JESS, () => db.query(`select public.admin_remove_from_waitlist('later@example.com')`))
+    const { rows } = await db.query(`select 1 from public.waitlist where email = 'later@example.com'`)
+    expect(rows).toHaveLength(0)
+  })
+})
+
 describe("migrations", () => {
   it("create a profile for each new user", async () => {
     const { rows } = await db.query<{ full_name: string }>(`select full_name from public.profiles where id = $1`, [JESS])

@@ -108,7 +108,7 @@
   var win = $('.win');
   var drawer = $('[data-drawer]');
   if (win && drawer) {
-    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', runna: 'Runna', myfitnesspal: 'MyFitnessPal', macro: 'Macro' };
+    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', runna: 'Runna', myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', macro: 'Macro' };
     // In the same order as the rows: sorted by name, as the app sorts them.
     var CLIENTS = [
       { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Competition prep', email: 'ella@example.com', since: 'Mon 4 Aug', apps: ['hevy', 'macro'],
@@ -123,13 +123,13 @@
         upcoming: [['PT session', 'Wed 07:00 · Gym', false], ['Check-in with Jordan', 'Sun 18:00', true]],
         checkins: [['Sun 7 Dec', 'Done'], ['Sun 30 Nov', 'Missed'], ['Sun 23 Nov', 'Done']],
         bills: [['In-person sessions', '28 Nov', '£180', 'Paid'], ['In-person sessions', '28 Oct', '£180', 'Paid']], notes: 'Left shoulder niggle: swap barbell bench for dumbbells this block.' },
-      { name: 'Maya Patel', ini: 'MP', av: '#D9E4EA', goal: 'Run a 10k', email: 'maya@example.com', since: 'Mon 8 Dec', apps: ['garmin'],
-        program: ['Base building', 'Running · 6 weeks'], past: [],
-        plan: null, next: ['None booked', ''],
-        upcoming: [],
-        checkins: [],
-        bills: [['Online coaching', 'Due 21 Dec', '£150', 'Requested']], notes: 'New this week. Easy running only until the first check-in.' },
-      { name: 'Priya Shah', ini: 'PS', av: '#CFE0F7', goal: 'Run a half marathon', email: 'priya@example.com', since: 'Mon 2 Jun', apps: ['runna', 'macro'],
+      { name: 'Maya Patel', ini: 'MP', av: '#D9E4EA', goal: 'Improve gut health', email: 'maya@example.com', since: 'Thu 13 Nov', apps: [null, 'cronometer'],
+        program: null, past: [],
+        plan: ['Gut health reset', 1800, 110, 200, 65], next: ['Thu 10:00', 'Follow-up consultation'],
+        upcoming: [['Follow-up consultation', 'Thu 10:00', true]],
+        checkins: [['Thu 4 Dec', 'Done'], ['Thu 20 Nov', 'Done']],
+        bills: [['Follow-up consultation', 'Due 18 Dec', '£65', 'Requested'], ['Initial consultation', '13 Nov', '£95', 'Paid']], notes: 'Bloating eases on low FODMAP. Reintroduce one food group a week and keep the diary going.' },
+      { name: 'Priya Shah', ini: 'PS', av: '#CFE0F7', goal: 'Run a half marathon', email: 'priya@example.com', since: 'Mon 2 Jun', apps: ['garmin', 'macro'],
         program: ['Half marathon', 'Running · 12 weeks'], past: [['10k build', 'Jun – Aug']],
         plan: ['Endurance', 2100, 130, 260, 65], next: ['Tue 09:30', 'Check-in with Priya'],
         upcoming: [['Check-in with Priya', 'Tue 09:30', true], ['Long run review', 'Sun 17:00', true]],
@@ -141,12 +141,12 @@
         upcoming: [['Check-in with Sam', 'Today 18:00', true], ['PT session', 'Thu 07:00 · Gym', false]],
         checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
         bills: [['Online coaching', '1 Dec', '£150', 'Paid'], ['Online coaching', '1 Nov', '£150', 'Paid']], notes: 'Squat depth much better. Add a pause rep next block.' },
-      { name: 'Tom Walsh', ini: 'TW', av: '#F2E6BE', goal: 'Lose fat', email: 'tom@example.com', since: 'Mon 6 Oct', apps: ['strong', 'myfitnesspal'],
-        program: ['Fat loss', 'Full body · 10 weeks'], past: [],
-        plan: ['Cut', 2000, 170, 190, 60], next: ['Fri 12:00', 'Check-in with Tom'],
-        upcoming: [['Check-in with Tom', 'Fri 12:00', true]],
+      { name: 'Tom Walsh', ini: 'TW', av: '#F2E6BE', goal: 'Lose fat', email: 'tom@example.com', since: 'Mon 6 Oct', apps: [null, 'myfitnesspal'],
+        program: null, past: [],
+        plan: ['Weight loss', 2000, 170, 190, 60], next: ['Fri 12:00', 'Follow-up consultation'],
+        upcoming: [['Follow-up consultation', 'Fri 12:00', true]],
         checkins: [['Fri 5 Dec', 'Done'], ['Fri 28 Nov', 'Done']],
-        bills: [['Online coaching', '5 Dec', '£150', 'Paid']], notes: 'Steps up to 10k a day. Happy with the pace of loss.' }
+        bills: [['Nutrition package', '5 Dec', '£120', 'Paid']], notes: 'Steps up to 10k a day. Happy with the pace of loss.' }
     ];
 
     var rows = $$('.tr[data-client]', win);
@@ -169,7 +169,7 @@
       D('d-goal').textContent = c.goal;
       var plan = c.plan;
       D('d-stats').innerHTML = [
-        ['Program', c.program[0], c.program[1].split(' · ')[0]],
+        ['Program', c.program ? c.program[0] : 'None', c.program ? c.program[1].split(' · ')[0] : 'Nutrition only'],
         ['Nutrition', plan ? plan[1] + ' kcal' : 'Not set', plan ? plan[2] + 'g protein' : ''],
         ['Next session', c.next[0], c.next[1]]
       ].map(function (st) { return '<div><small>' + st[0] + '</small><b>' + esc(st[1]) + '</b><em>' + esc(st[2]) + '</em></div>'; }).join('');
@@ -178,9 +178,9 @@
       }).join('') : empty('No sessions booked.');
       D('d-details').innerHTML = [
         ['Email', esc(c.email)], ['Preferred contact', 'WhatsApp'], ['Started', esc(c.since)],
-        ['Training app', appImg(c.apps[0])], ['Nutrition app', c.apps[1] ? appImg(c.apps[1]) : '<span class="none">Not set</span>']
+        ['Training app', c.apps[0] ? appImg(c.apps[0]) : '<span class="none">Not set</span>'], ['Nutrition app', c.apps[1] ? appImg(c.apps[1]) : '<span class="none">Not set</span>']
       ].map(function (d) { return '<div><dt>' + d[0] + '</dt><dd>' + d[1] + '</dd></div>'; }).join('');
-      D('p-current').innerHTML = '<b>' + esc(c.program[0]) + '</b><small>' + esc(c.program[1]) + '</small>';
+      D('p-current').innerHTML = c.program ? '<b>' + esc(c.program[0]) + '</b><small>' + esc(c.program[1]) + '</small>' : '<small>No training program. Nutrition only.</small>';
       D('p-history').innerHTML = c.past.length ? c.past.map(function (h) { return '<li><b>' + esc(h[0]) + '</b><small>' + esc(h[1]) + '</small></li>'; }).join('') : empty('None yet.');
       D('n-current').innerHTML = plan
         ? '<b>' + esc(plan[0]) + '</b><div class="macros">' + [['Calories', plan[1], ' kcal'], ['Protein', plan[2], 'g'], ['Carbs', plan[3], 'g'], ['Fat', plan[4], 'g']].map(function (m) {
@@ -466,7 +466,7 @@
       mig.classList.remove('is-running');
       to.classList.add('is-done');
       title.textContent = 'Import complete';
-      countOut.textContent = TOTAL + ' clients · 9 programs';
+      countOut.textContent = TOTAL + ' clients added';
       bar.style.width = '100%';
     };
     var run = function () {

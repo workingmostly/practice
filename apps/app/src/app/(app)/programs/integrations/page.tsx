@@ -44,6 +44,10 @@ const GUIDES: Record<string, { how: string; steps: string[] }> = {
     how: "MacroFactor has no sharing, so ask for screenshots or exports.",
     steps: ["Ask the client to screenshot their weekly nutrition summary before check-ins.", "Or export data from Settings > Data management and send the file."],
   },
+  usemacro: {
+    how: "A direct connection to Macro is coming soon. Until then, ask for a quick summary.",
+    steps: ["Ask the client to screenshot their daily totals in Macro before check-ins."],
+  },
   cronometer: {
     how: "Use Cronometer's professional sharing.",
     steps: ["Ask the client to add you under Settings > Profile > Professional (it needs your Cronometer email).", "Their diary and nutrient summaries appear in your account."],

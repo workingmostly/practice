@@ -24,6 +24,25 @@ beforeAll(async () => {
   )
 })
 
+describe("invite-only sign-up", () => {
+  const signUp = (id: string, email: string) =>
+    db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, email])
+
+  it("refuses a new account that isn't on the waitlist", async () => {
+    await expect(signUp("33333333-3333-4333-8333-333333333333", "stranger@example.com")).rejects.toThrow(/invite-only/)
+  })
+
+  it("refuses an address on the waitlist that hasn't been let in yet", async () => {
+    await db.query(`select public.join_waitlist('waiting@example.com')`)
+    await expect(signUp("44444444-4444-4444-8444-444444444444", "waiting@example.com")).rejects.toThrow(/invite-only/)
+  })
+
+  it("lets in an address once it's been invited, whatever its case", async () => {
+    await db.query(`update public.waitlist set invited_at = now() where email = 'waiting@example.com'`)
+    await expect(signUp("44444444-4444-4444-8444-444444444444", "Waiting@Example.com")).resolves.toBeTruthy()
+  })
+})
+
 describe("migrations", () => {
   it("create a profile for each new user", async () => {
     const { rows } = await db.query<{ full_name: string }>(`select full_name from public.profiles where id = $1`, [JESS])
@@ -245,7 +264,7 @@ describe("waitlist", () => {
     await asUser(db, null, () => db.query(`select public.join_waitlist(' New.Coach@Example.com ')`))
     await asUser(db, null, () => db.query(`select public.join_waitlist('new.coach@example.com')`))
     await asUser(db, JESS, () => db.query(`select public.join_waitlist('other@example.com')`))
-    const { rows } = await db.query<{ email: string }>(`select email from public.waitlist order by email`)
+    const { rows } = await db.query<{ email: string }>(`select email from public.waitlist where email in ('new.coach@example.com', 'other@example.com') order by email`)
     expect(rows.map((r) => r.email)).toEqual(["new.coach@example.com", "other@example.com"])
 
     await expect(asUser(db, null, () => db.query(`select public.join_waitlist('not-an-email')`))).rejects.toThrow()

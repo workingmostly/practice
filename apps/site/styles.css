@@ -124,7 +124,8 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .nav__links a { text-decoration: none; color: var(--grey); font-size: 14.5px; font-weight: 500; }
 .nav__links a:hover { color: var(--ink); }
 .nav__cta { display: flex; gap: 8px; margin-left: auto; }
-@media (max-width: 760px) { .nav__links { display: none; } .nav__cta .btn--line { display: none; } }
+/* On phones there's room for one button: Sign in, since the waitlist is right there in the hero. */
+@media (max-width: 760px) { .nav__links { display: none; } .nav__cta .btn:not(.btn--line) { display: none; } }
 
 /* ==========================================================================
    Hero

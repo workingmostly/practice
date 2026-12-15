@@ -45,11 +45,16 @@ export async function createTestDb() {
 
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>
 
-/** Create an auth user (the profile row comes from the trigger). */
+/**
+ * Create an auth user (the profile row comes from the trigger). Practice is invite-only, so the
+ * address is let in from the waitlist first, as it would be for a real coach.
+ */
 export async function createUser(db: TestDb, id: string, name = "Test Coach") {
+  const email = `${id.slice(0, 8)}@example.com`
+  await db.query(`insert into public.waitlist (email, invited_at) values ($1, now())`, [email])
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [
     id,
-    `${id.slice(0, 8)}@example.com`,
+    email,
     JSON.stringify({ full_name: name }),
   ])
 }

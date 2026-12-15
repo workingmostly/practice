@@ -84,7 +84,7 @@ export function ClientForm({
       {programs || plans ? (
         <Row>
           {programs ? (
-            <Field label="Program" htmlFor="program_id">
+            <Field label="Training plan" htmlFor="program_id">
               <NativeSelect id="program_id" name="program_id" defaultValue="">
                 <option value="">None yet</option>
                 {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

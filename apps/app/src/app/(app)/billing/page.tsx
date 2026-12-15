@@ -68,7 +68,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
               <div className="text-muted-foreground">
                 {!stripeConfigured() || sp.stripe === "unavailable"
                   ? "Stripe payments aren't switched on for Practice yet. You can still record payments you collect another way."
-                  : sp.stripe === "owner" ? "Only the business owner can connect Stripe."
+                  : sp.stripe === "owner" ? "Only the practice owner can connect Stripe."
                   : "Clients pay by card or Apple Pay through a link. Money goes straight to your own Stripe account; Practice takes no cut."}
               </div>
             </div>

@@ -54,6 +54,6 @@ export async function scopeFor(auth: AuthInfo | undefined): Promise<McpScope> {
     .limit(1)
     .maybeSingle()
   const ws = data?.workspaces as { id: string; timezone: string | null; currency: string | null } | null | undefined
-  if (!ws) throw new Error("This Practice account hasn’t set up a business yet. Finish signing up at app.ourpractice.co first.")
+  if (!ws) throw new Error("This Practice account hasn’t set up a practice yet. Finish signing up at app.ourpractice.co first.")
   return { supabase, wsId: ws.id, timezone: ws.timezone || "Europe/London", currency: ws.currency || "GBP" }
 }

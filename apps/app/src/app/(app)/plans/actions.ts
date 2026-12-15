@@ -23,7 +23,7 @@ const int = (v: FormDataEntryValue | null) => {
 
 export async function createProgram(_: FormState, form: FormData): Promise<FormState> {
   const name = blank(form.get("name"))
-  if (!name) return { error: "Give the program a name." }
+  if (!name) return { error: "Give the plan a name." }
   const split = SPLIT.safeParse(form.get("split") ?? "custom")
   const weeks = int(form.get("weeks"))
   if (weeks !== null && (Number.isNaN(weeks) || weeks < 1 || weeks > 52)) return { error: "Weeks should be between 1 and 52." }
@@ -42,16 +42,16 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
       .insert({ workspace_id: wsId, name: name.slice(0, 120), split: split.success ? split.data : "custom", weeks, is_template: form.get("is_template") === "on" })
       .select("id")
       .single()
-    if (error || !data) return { error: "Couldn't create the program. Please try again." }
+    if (error || !data) return { error: "Couldn't create the plan. Please try again." }
     id = data.id
     await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(split.success ? split.data : "custom") })
   }
-  revalidatePath("/programs")
-  redirect(`/programs/${id}`)
+  revalidatePath("/plans")
+  redirect(`/plans/${id}`)
 }
 
 const ProgramMeta = z.object({
-  name: z.string().trim().min(1, "Give the program a name.").max(120),
+  name: z.string().trim().min(1, "Give the plan a name.").max(120),
   description: z.string().max(2000).nullable(),
   split: SPLIT,
   weeks: z.number().int().min(1).max(52).nullable(),
@@ -71,8 +71,8 @@ export async function saveProgram(id: string, meta: z.input<typeof ProgramMeta>,
   if (error) return { error: "Couldn't save. Please try again." }
   const { error: daysError } = await supabase.rpc("save_program_days", { p_program: id, p_days: days.slice(0, 14) })
   if (daysError) return { error: "Couldn't save the days. Please try again." }
-  revalidatePath("/programs")
-  revalidatePath(`/programs/${id}`)
+  revalidatePath("/plans")
+  revalidatePath(`/plans/${id}`)
   return {}
 }
 
@@ -81,26 +81,26 @@ export async function duplicateProgram(id: string, asTemplate = false) {
   const { data: src } = await supabase.from("programs").select("name").eq("id", id).single()
   const { data, error } = await supabase.rpc("duplicate_program", {
     p_program: id,
-    p_name: `${src?.name ?? "Program"}${asTemplate ? " template" : " (copy)"}`.slice(0, 120),
+    p_name: `${src?.name ?? "Training plan"}${asTemplate ? " template" : " (copy)"}`.slice(0, 120),
     p_template: asTemplate,
   })
-  if (error || !data) throw new Error("Couldn't duplicate the program.")
-  revalidatePath("/programs")
-  redirect(`/programs/${data}`)
+  if (error || !data) throw new Error("Couldn't duplicate the plan.")
+  revalidatePath("/plans")
+  redirect(`/plans/${data}`)
 }
 
 export async function archiveProgram(id: string, archived: boolean) {
   const { supabase, wsId } = await getScope()
   await supabase.from("programs").update({ archived_at: archived ? new Date().toISOString() : null }).eq("id", id).eq("workspace_id", wsId)
-  revalidatePath("/programs")
-  revalidatePath(`/programs/${id}`)
+  revalidatePath("/plans")
+  revalidatePath(`/plans/${id}`)
 }
 
 export async function deleteProgram(id: string) {
   const { supabase, wsId } = await getScope()
   await supabase.from("programs").delete().eq("id", id).eq("workspace_id", wsId)
   revalidatePath("/", "layout")
-  redirect("/programs")
+  redirect("/plans")
 }
 
 /** Puts these clients on the program, ending whatever program they were on. */
@@ -156,8 +156,8 @@ export async function createPlan(_: FormState, form: FormData): Promise<FormStat
   const { supabase, wsId } = await getScope()
   const { data, error } = await supabase.from("nutrition_plans").insert({ ...parsed.data, workspace_id: wsId }).select("id").single()
   if (error || !data) return { error: "Couldn't create the plan. Please try again." }
-  revalidatePath("/programs/nutrition")
-  redirect(`/programs/nutrition/${data.id}`)
+  revalidatePath("/plans/nutrition")
+  redirect(`/plans/nutrition/${data.id}`)
 }
 
 export async function updatePlan(id: string, _: FormState, form: FormData): Promise<FormState> {
@@ -177,15 +177,15 @@ export async function duplicatePlan(id: string) {
   const { data } = await supabase.from("nutrition_plans").insert({
     workspace_id: src.workspace_id, calories: src.calories, protein_g: src.protein_g, carbs_g: src.carbs_g,
     fat_g: src.fat_g, link_url: src.link_url, notes: src.notes, name: `${src.name} (copy)`.slice(0, 120), is_template: false }).select("id").single()
-  revalidatePath("/programs/nutrition")
-  redirect(`/programs/nutrition/${data?.id ?? ""}`)
+  revalidatePath("/plans/nutrition")
+  redirect(`/plans/nutrition/${data?.id ?? ""}`)
 }
 
 export async function deletePlan(id: string) {
   const { supabase, wsId } = await getScope()
   await supabase.from("nutrition_plans").delete().eq("id", id).eq("workspace_id", wsId)
   revalidatePath("/", "layout")
-  redirect("/programs/nutrition")
+  redirect("/plans/nutrition")
 }
 
 export async function assignPlanTo(planId: string, clientIds: string[]) {

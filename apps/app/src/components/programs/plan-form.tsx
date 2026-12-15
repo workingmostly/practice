@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { deletePlan, duplicatePlan, type FormState } from "@/app/(app)/programs/actions"
+import { deletePlan, duplicatePlan, type FormState } from "@/app/(app)/plans/actions"
 import type { Tables } from "@/lib/supabase/types"
 
 /** Create or edit a nutrition plan. Shows how the macros add up against the calorie target. */

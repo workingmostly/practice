@@ -10,9 +10,9 @@ import { updatePlan } from "../../actions"
 
 export const metadata: Metadata = { title: "Nutrition plan" }
 
-const CRUMBS = [{ label: "Programs", href: "/programs" }, { label: "Nutrition plans", href: "/programs/nutrition" }]
+const CRUMBS = [{ label: "Plans", href: "/plans" }, { label: "Nutrition plans", href: "/plans/nutrition" }]
 
-export default function Page({ params }: PageProps<"/programs/nutrition/[id]">) {
+export default function Page({ params }: PageProps<"/plans/nutrition/[id]">) {
   return (
     <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
       <Plan params={params} />
@@ -20,7 +20,7 @@ export default function Page({ params }: PageProps<"/programs/nutrition/[id]">) 
   )
 }
 
-async function Plan({ params }: { params: PageProps<"/programs/nutrition/[id]">["params"] }) {
+async function Plan({ params }: { params: PageProps<"/plans/nutrition/[id]">["params"] }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const data = await getPlan(id)

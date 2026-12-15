@@ -13,7 +13,7 @@ const refresh = (ws: CurrentWorkspace) => {
 const url = z.url({ protocol: /^https?$/, error: "Links should start with https://" })
 
 const Profile = z.object({
-  name: z.string().trim().min(1, "Add your business name.").max(80),
+  name: z.string().trim().min(1, "Add your practice name.").max(80),
   headline: z.string().trim().max(140).nullable(),
   bio: z.string().trim().max(4000).nullable(),
   location: z.string().trim().max(120).nullable(),

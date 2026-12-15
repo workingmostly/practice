@@ -174,7 +174,7 @@ export function OpeningPanel() {
         </div>
       </div>
       <div className="flex h-11 items-center gap-5 border-b border-hairline px-5 sm:px-7">
-        {["Overview", "Program", "Nutrition", "Check-ins", "Billing", "Notes"].map((t, i) => (
+        {["Overview", "Training", "Nutrition", "Check-ins", "Billing", "Notes"].map((t, i) => (
           <span key={t} className={cn("text-sm", i === 0 ? "font-medium text-foreground" : "text-muted-foreground")}>{t}</span>
         ))}
       </div>
@@ -248,7 +248,7 @@ export function ClientProfile({
         <div className={cn("overflow-x-auto border-b border-hairline", pad)}>
           <TabsList variant="line" className="h-11">
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="program">Program</TabsTrigger>
+            <TabsTrigger value="program">Training</TabsTrigger>
             <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
             <TabsTrigger value="check-ins">Check-ins</TabsTrigger>
             <TabsTrigger value="billing">Billing</TabsTrigger>
@@ -329,7 +329,7 @@ function Overview({ detail }: { detail: ClientDetail }) {
   return (
     <>
       <div className="mb-7 grid gap-3 sm:grid-cols-3">
-        <Stat label="Program" value={program ? program.name : "Not set"} sub={program ? labelOf(SPLITS, program.split) : null} />
+        <Stat label="Training" value={program ? program.name : "Not set"} sub={program ? labelOf(SPLITS, program.split) : null} />
         <Stat label="Nutrition" value={plan ? (plan.calories ? `${plan.calories} kcal` : plan.name) : "Not set"} sub={plan?.protein_g ? `${plan.protein_g}g protein` : null} />
         <Stat label="Next session" value={detail.events[0]?.when ?? "None booked"} sub={detail.events[0]?.title ?? null} />
       </div>
@@ -450,21 +450,21 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
   return (
     <>
       <Section
-        title="Current program"
-        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="program" newHref="/programs?new=1" />}
+        title="Current training plan"
+        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="training plan" newHref="/plans?new=1" />}
       >
         {current?.programs ? (
-          <Link href={`/programs/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
+          <Link href={`/plans/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
             <div className="font-medium">{current.programs.name}</div>
             <div className="text-sm text-muted-foreground">
               {[labelOf(SPLITS, current.programs.split), current.programs.weeks ? `${current.programs.weeks} weeks` : null, `since ${formatDay(current.starts_on)}`].filter(Boolean).join(" · ")}
             </div>
           </Link>
-        ) : <Empty>No program assigned.</Empty>}
+        ) : <Empty>No training plan yet.</Empty>}
       </Section>
       {past.length ? (
-        <Section title="Previous programs">
-          <History items={past.map((p) => ({ id: p.id, name: p.programs?.name ?? "Deleted program", from: p.starts_on, to: p.ends_on }))} />
+        <Section title="Previous plans">
+          <History items={past.map((p) => ({ id: p.id, name: p.programs?.name ?? "Deleted plan", from: p.starts_on, to: p.ends_on }))} />
         </Section>
       ) : null}
     </>
@@ -479,10 +479,10 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
     <>
       <Section
         title="Current plan"
-        action={<Assign options={detail.allPlans} current={plan?.id ?? null} onAssign={(id) => assignNutrition(detail.client.id, id)} noun="nutrition plan" newHref="/programs/nutrition/new" />}
+        action={<Assign options={detail.allPlans} current={plan?.id ?? null} onAssign={(id) => assignNutrition(detail.client.id, id)} noun="nutrition plan" newHref="/plans/nutrition/new" />}
       >
         {plan ? (
-          <Link href={`/programs/nutrition/${plan.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
+          <Link href={`/plans/nutrition/${plan.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
             <div className="font-medium">{plan.name}</div>
             <div className="mt-2 grid grid-cols-4 gap-2 text-sm">
               <Macro label="Calories" value={plan.calories} unit="kcal" />

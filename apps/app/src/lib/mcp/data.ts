@@ -259,7 +259,7 @@ export async function getProgram(s: McpScope, args: { program?: string; client?:
     forClient = found.client.name
     const { data } = await s.supabase.from("client_programs").select("program_id").eq("workspace_id", s.wsId)
       .eq("client_id", found.client.id).eq("is_current", true).maybeSingle()
-    if (!data) return { error: `${found.client.name} isn’t on a program at the moment.` }
+    if (!data) return { error: `${found.client.name} isn’t on a training plan at the moment.` }
     programId = data.program_id
   } else if (args.program) {
     const q = args.program.trim()
@@ -269,16 +269,16 @@ export async function getProgram(s: McpScope, args: { program?: string; client?:
     const rows = data ?? []
     const exact = rows.filter((r) => r.name.toLowerCase() === q.toLowerCase())
     const pick = exact.length === 1 ? exact[0] : rows.length === 1 ? rows[0] : null
-    if (!pick) return { error: rows.length ? `More than one program matches “${q}”: ${rows.map((r) => r.name).join(", ")}. Ask which one.` : `No program matches “${q}”.` }
+    if (!pick) return { error: rows.length ? `More than one training plan matches “${q}”: ${rows.map((r) => r.name).join(", ")}. Ask which one.` : `No training plan matches “${q}”.` }
     programId = pick.id
   } else {
-    return { error: "Say which program, or which client’s current program." }
+    return { error: "Say which training plan, or which client’s current one." }
   }
 
   const { data: p } = await s.supabase.from("programs")
     .select("id, name, split, weeks, description, is_template, program_days(name, position, program_exercises(name, sets, reps, load, rest, notes, position))")
     .eq("workspace_id", s.wsId).eq("id", programId).single()
-  if (!p) return { error: "Program not found." }
+  if (!p) return { error: "Training plan not found." }
   return {
     id: p.id, name: p.name, split: labelOf(SPLITS, p.split), weeks: p.weeks, description: p.description, template: p.is_template,
     ...(forClient ? { client: forClient } : {}),

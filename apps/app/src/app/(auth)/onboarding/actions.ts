@@ -15,7 +15,7 @@ export async function checkHandle(handle: string) {
 export async function createWorkspace(_: unknown, form: FormData) {
   const name = String(form.get("name") ?? "").trim()
   const handle = String(form.get("handle") ?? "").trim().toLowerCase()
-  if (!name) return { error: "Add your business name." }
+  if (!name) return { error: "Add your practice name." }
   const problem = handleProblem(handle)
   if (problem) return { error: problem }
 

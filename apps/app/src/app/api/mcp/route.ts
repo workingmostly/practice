@@ -9,7 +9,7 @@ import { registerTools } from "@/lib/mcp/tools"
 const handler = createMcpHandler(registerTools, {
   serverInfo: { name: "Practice", version: "1.0.0" },
   instructions:
-    "Practice is a coaching business app. These tools read the signed-in coach's clients, check-ins, calendar, programs, nutrition plans and billing. " +
+    "Practice is a coaching business app. These tools read the signed-in coach's clients, check-ins, calendar, training plans, nutrition plans and billing. " +
     "They can't change anything. Dates are in the coach's timezone.",
 })
 

@@ -12,7 +12,7 @@ import { SIDEBAR_MOTION, sidebarFade, useSidebar } from "./sidebar-frame"
 type Props = { meta: Promise<NavMeta>; onNavigate?: () => void; forceExpanded?: boolean }
 
 /**
- * The address is only known at request time on pages like /programs/[id], so the list
+ * The address is only known at request time on pages like /plans/[id], so the list
  * first renders with nothing highlighted, then the live version marks the current page.
  */
 export function NavLinks(props: Props) {

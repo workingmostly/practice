@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus } from "lucide-react"
+import { ArrowDown, ArrowUp, CornerDownLeft, FileText, Link2, Loader2, NotebookText, Plus, Salad, User, UserPlus } from "lucide-react"
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from "@/components/ui/command"
@@ -13,14 +13,14 @@ import { usePalette } from "./palette-context"
 
 const KIND = {
   client: { icon: User, href: (id: string) => `/clients?client=${id}` },
-  program: { icon: Dumbbell, href: (id: string) => `/programs/${id}` },
-  nutrition: { icon: Salad, href: (id: string) => `/programs/nutrition/${id}` },
+  program: { icon: NotebookText, href: (id: string) => `/plans/${id}` },
+  nutrition: { icon: Salad, href: (id: string) => `/plans/nutrition/${id}` },
   content: { icon: FileText, href: () => `/content` },
 } as const
 
 const ACTIONS = [
   { label: "Add client", icon: UserPlus, href: "/clients?new=1", shortcut: "C" },
-  { label: "New program", icon: Plus, href: "/programs?new=1" },
+  { label: "New training plan", icon: Plus, href: "/plans?new=1" },
   { label: "Create payment link", icon: Link2, href: "/billing?new=1" },
   { label: "Add content", icon: FileText, href: "/content?new=1" },
 ]
@@ -53,9 +53,9 @@ export function CommandPalette() {
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search Practice" description="Find clients, programs and pages, or run an action.">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search Practice" description="Find clients, plans and pages, or run an action.">
       <Command>
-        <CommandInput placeholder="Search clients, programs, pages…" value={query} onValueChange={setQuery} />
+        <CommandInput placeholder="Search clients, plans, pages…" value={query} onValueChange={setQuery} />
         <CommandList>
           <CommandEmpty>{pending ? <Loader2 className="mx-auto size-4 animate-spin" /> : "Nothing found."}</CommandEmpty>
           {results.length ? (

@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@practice/brand"],
+  // Programs were renamed to plans: keep old links and bookmarks working.
+  async redirects() {
+    return [
+      { source: "/programs", destination: "/plans", permanent: true },
+      { source: "/programs/:path*", destination: "/plans/:path*", permanent: true },
+    ]
+  },
   experimental: {
     // Keep pages you've just seen for 30 seconds, so going back to one (Clients after a client's
     // page, say) shows it at once. Any change saved in the app clears this, so nothing goes stale.

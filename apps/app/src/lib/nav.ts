@@ -1,5 +1,5 @@
 import {
-  CalendarDays, ClipboardCheck, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Users,
+  CalendarDays, ClipboardCheck, CreditCard, House, IdCard, Inbox, LibraryBig, NotebookText, Users,
   type LucideIcon,
 } from "lucide-react"
 
@@ -21,7 +21,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Library",
     items: [
-      { key: "programs", href: "/programs", label: "Programs", icon: Dumbbell },
+      { key: "programs", href: "/plans", label: "Plans", icon: NotebookText },
       { key: "content", href: "/content", label: "Content", icon: LibraryBig },
     ],
   },

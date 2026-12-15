@@ -48,7 +48,7 @@ async function ClientsList() {
     return (
       <EmptyState icon={Users} title="Add your first client">
         Add clients one at a time, or import a CSV exported from a spreadsheet or your old coaching app.
-        Each client gets a profile with their program, nutrition, check-ins and payments.
+        Each client gets a profile with their training and nutrition plans, check-ins and payments.
       </EmptyState>
     )
   }

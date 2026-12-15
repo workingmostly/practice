@@ -8,6 +8,7 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
   DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { InstallMenuItem } from "@/components/install/install-guide"
 import { HELP_URL } from "@/lib/nav"
 import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -69,6 +70,7 @@ export function WorkspaceMenu({ ws, user, compact = false }: { ws: WorkspaceSumm
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
+        <InstallMenuItem />
         <DropdownMenuItem asChild>
           <a href={HELP_URL} target="_blank" rel="noreferrer"><LifeBuoy /> Help centre</a>
         </DropdownMenuItem>

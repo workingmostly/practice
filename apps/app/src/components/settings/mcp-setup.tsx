@@ -26,7 +26,7 @@ const APPS = {
 const QUESTIONS = [
   "Who hasn’t checked in this week?",
   "How much have I billed this month?",
-  "Show me Sam’s current program",
+  "Show me Sam’s current training plan",
   "Who’s training with me tomorrow?",
 ]
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { ChevronsUpDown, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react"
+import { ChevronsUpDown, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -29,7 +29,7 @@ export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "n
   )
 }
 
-export function WorkspaceMenu({ ws, user, compact = false }: { ws: WorkspaceSummary; user: UserSummary; compact?: boolean }) {
+export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; compact?: boolean }) {
   const { theme, setTheme } = useTheme()
   const collapsed = useSidebar().collapsed || compact
   return (
@@ -55,6 +55,11 @@ export function WorkspaceMenu({ ws, user, compact = false }: { ws: WorkspaceSumm
         <DropdownMenuItem asChild>
           <Link href="/settings"><Settings /> Settings</Link>
         </DropdownMenuItem>
+        {admin ? (
+          <DropdownMenuItem asChild>
+            <Link href="/admin"><ShieldCheck /> Admin</Link>
+          </DropdownMenuItem>
+        ) : null}
         {ws.published ? (
           <DropdownMenuItem asChild>
             <a href={`/p/${ws.handle}`} target="_blank" rel="noreferrer"><ExternalLink /> View public profile</a>

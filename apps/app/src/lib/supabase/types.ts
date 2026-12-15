@@ -1122,6 +1122,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_accounts: {
+        Args: never
+        Returns: {
+          user_id: string
+          email: string | null
+          name: string | null
+          practice: string | null
+          handle: string | null
+          clients: number
+          signed_up_at: string
+          last_sign_in_at: string | null
+        }[]
+      }
+      admin_invite: { Args: { p_email: string }; Returns: undefined }
+      admin_remove_from_waitlist: { Args: { p_email: string }; Returns: undefined }
+      admin_uninvite: { Args: { p_email: string }; Returns: undefined }
+      admin_waitlist: {
+        Args: never
+        Returns: {
+          email: string
+          source: string
+          joined_at: string
+          invited_at: string | null
+          signed_up_at: string | null
+        }[]
+      }
+      is_platform_admin: { Args: never; Returns: boolean }
       create_workspace: {
         Args: { p_handle: string; p_name: string }
         Returns: string

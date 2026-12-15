@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
 // Pages anyone can open without signing in.
-const PUBLIC = [/^\/login/, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/waitlist$/]
+const PUBLIC = [/^\/login/, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/waitlist$/, /^\/api\/mcp$/, /^\/\.well-known\//]
 
 /**
  * Runs before every page: refreshes the Supabase session cookie and sends

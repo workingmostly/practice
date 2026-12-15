@@ -6,7 +6,7 @@ import { z } from "zod"
 import { getScope, getUser } from "@/lib/dal"
 import { handleProblem } from "@/lib/handle"
 import { profileTag } from "@/lib/data/public-profile"
-import { createServiceClient } from "@/lib/supabase/server"
+import { createClient, createServiceClient } from "@/lib/supabase/server"
 import { env } from "@/lib/env"
 
 const Business = z.object({
@@ -77,4 +77,14 @@ export async function deleteAccount(confirmHandle: string): Promise<{ error?: st
   }
   await supabase.auth.signOut()
   redirect("/login?deleted=1")
+}
+
+/** Stops an AI app (such as Claude) reading the practice: ends its sessions and refresh tokens. */
+export async function disconnectAiApp(clientId: string): Promise<{ error?: string }> {
+  if (!z.uuid().safeParse(clientId).success) return { error: "Unknown app." }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.oauth.revokeGrant({ clientId })
+  if (error) return { error: "Couldn’t disconnect it. Please try again." }
+  revalidatePath("/settings")
+  return {}
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
+import { starterDays } from "@/lib/starter-programs"
 
 export type FormState = { error?: string; ok?: boolean } | null
 
@@ -15,15 +16,6 @@ const int = (v: FormDataEntryValue | null) => {
 }
 
 /** Starting days for each split, so a new program isn't a blank page. */
-const STARTER_DAYS: Record<string, string[]> = {
-  full_body: ["Full body A", "Full body B"],
-  upper_lower: ["Upper", "Lower"],
-  push_pull_legs: ["Push", "Pull", "Legs"],
-  body_part: ["Chest and back", "Legs", "Shoulders and arms"],
-  hybrid: ["Strength", "Conditioning"],
-  running: ["Easy run", "Intervals", "Long run"],
-  custom: ["Day 1"],
-}
 
 // ---------------------------------------------------------------------------
 // Training programs
@@ -52,8 +44,7 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
       .single()
     if (error || !data) return { error: "Couldn't create the program. Please try again." }
     id = data.id
-    const days = STARTER_DAYS[split.success ? split.data : "custom"].map((n) => ({ name: n, exercises: [] }))
-    await supabase.rpc("save_program_days", { p_program: id, p_days: days })
+    await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(split.success ? split.data : "custom") })
   }
   revalidatePath("/programs")
   redirect(`/programs/${id}`)

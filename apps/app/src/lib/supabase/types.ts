@@ -1148,6 +1148,7 @@ export type Database = {
           title: string
         }[]
       }
+      join_waitlist: { Args: { p_email: string }; Returns: undefined }
       submit_intake: {
         Args: { p_answers: Json; p_handle: string }
         Returns: boolean

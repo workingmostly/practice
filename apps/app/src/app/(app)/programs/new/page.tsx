@@ -1,25 +1,6 @@
-import { Suspense } from "react"
-import type { Metadata } from "next"
-import { PageBody, PageHeader } from "@/components/page-header"
-import { NewProgramForm } from "@/components/programs/new-program-form"
-import { Skeleton } from "@/components/ui/skeleton"
-import { listProgramTemplates } from "@/lib/data/programs"
+import { redirect } from "next/navigation"
 
-export const metadata: Metadata = { title: "New program" }
-
+/** New programs are made in a dialog on the Programs page; this keeps old links working. */
 export default function Page() {
-  return (
-    <>
-      <PageHeader crumbs={[{ label: "Programs", href: "/programs" }]} title="New program" />
-      <PageBody className="max-w-xl">
-        <Suspense fallback={<Skeleton className="h-80 rounded-xl" />}>
-          <Form />
-        </Suspense>
-      </PageBody>
-    </>
-  )
-}
-
-async function Form() {
-  return <NewProgramForm templates={await listProgramTemplates()} />
+  redirect("/programs?new=1")
 }

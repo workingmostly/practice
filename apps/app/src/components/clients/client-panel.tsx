@@ -451,7 +451,7 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
     <>
       <Section
         title="Current program"
-        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="program" newHref="/programs/new" />}
+        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="program" newHref="/programs?new=1" />}
       >
         {current?.programs ? (
           <Link href={`/programs/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">

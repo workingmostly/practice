@@ -7,10 +7,13 @@ import { PageBody, PageHeader } from "@/components/page-header"
 import { BusinessForm } from "@/components/settings/business-form"
 import { PracticeImage } from "@/components/settings/practice-image"
 import { DeleteAccount, DisconnectButton } from "@/components/settings/danger-zone"
+import { AiApps } from "@/components/settings/ai-apps"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getScope, getUser } from "@/lib/dal"
 import { stripeConfigured } from "@/lib/stripe"
+import { env } from "@/lib/env"
+import { formatDay } from "@/lib/format"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -42,6 +45,9 @@ async function Settings() {
     supabase.from("integrations").select("provider, status, account_label, last_error").eq("workspace_id", wsId),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
   ])
+  // AI apps the coach has approved. Errors (for example the OAuth server switched off) mean none.
+  const grants = await supabase.auth.oauth.listGrants().then((r) => r.data ?? [], () => [])
+  const aiApps = grants.map((g) => ({ id: g.client.id, name: g.client.name || "AI app", since: formatDay(g.granted_at, workspace.timezone) }))
   const ids = (members ?? []).map((m) => m.user_id)
   const { data: profiles } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] }
   const nameOf = new Map((profiles ?? []).map((p) => [p.id, p.full_name]))
@@ -101,6 +107,10 @@ async function Settings() {
             )
           })}
         </ul>
+      </Section>
+
+      <Section id="ai" title="AI apps" description="Let Claude and other AI assistants read your clients, check-ins, calendar, programs and billing, so you can ask about them in plain English. They can’t change anything.">
+        <AiApps url={`${env.siteUrl}/api/mcp`} apps={aiApps} />
       </Section>
 
       <Section id="data" title="Your data" description="Download everything in your practice as a JSON file: clients, programs, check-ins, messages and payments.">

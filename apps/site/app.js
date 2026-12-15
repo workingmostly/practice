@@ -210,8 +210,8 @@
     // ---- the demo, and handing over to the visitor ----
     var cursor = $('[data-cursor]');
     var table = $('.table', win), header = $('.th', table);
-    var metaBill = $('[data-meta-billing]', win), metaChk = $('[data-meta-checkins]', win);
-    var initialMeta = [metaBill.textContent, metaChk.textContent];
+    var metaBill = $('[data-meta-billing]', win), navChk = $('[data-nav-checkins]', win);
+    var initialBill = metaBill.textContent;
     var demoOn = false, timers = [], resumeTimer = null, inside = false;
     var at = function (ms, fn) { timers.push(setTimeout(function () { if (demoOn) fn(); }, ms)); };
     var moveTo = function (el, dx, dy) {
@@ -221,7 +221,7 @@
     var click = function () { cursor.classList.add('is-click'); setTimeout(function () { cursor.classList.remove('is-click'); }, 160); };
     var setMeta = function (el, text) { el.style.opacity = 0; setTimeout(function () { el.textContent = text; el.style.opacity = ''; }, 250); };
     var resetTable = function () {
-      metaBill.textContent = initialMeta[0]; metaChk.textContent = initialMeta[1];
+      metaBill.textContent = initialBill;
       $$('.tr.is-new', table).forEach(function (r) { r.remove(); });
     };
     var stopDemo = function () {
@@ -267,9 +267,8 @@
         setMeta(metaBill, '');
         showToast('<img src="icons/stripe.png" alt="">', 'Ella Brooks paid £120', 'Card retried automatically · Stripe');
       });
-      at(13600, function () { moveTo(metaChk, 10, 6); });
+      at(13600, function () { moveTo(navChk, 60, 8); });
       at(14500, function () {
-        setMeta(metaChk, '3 to review');
         showToast('<i class="av" style="--av:#D5EBDD">JL</i>', 'Jordan Lee sent a check-in', 'Weight, photos and notes');
       });
       at(16500, function () { moveTo(who(3), 44, 12); });

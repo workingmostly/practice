@@ -113,15 +113,15 @@ export async function assignNutrition(clientId: string, planId: string | null) {
 
 /** Adds clients from a CSV with a header row. Recognises name, email, phone, goals, status and notes columns. */
 export async function importClients(csv: string): Promise<{ added: number; skipped: number; error?: string }> {
-  const rows = parseCsv(csv)
+  const rows = parseCsv(csv.replace(/^\uFEFF/, "")) // spreadsheet exports often start with a byte-order mark
   if (rows.length < 2) return { added: 0, skipped: 0, error: "The file needs a header row and at least one client." }
   const header = rows[0].map((h) => h.trim().toLowerCase())
   const col = (...names: string[]) => header.findIndex((h) => names.includes(h))
   const nameCol = col("name", "full name", "client", "client name")
   const firstCol = col("first name", "first")
   const lastCol = col("last name", "last", "surname")
-  const emailCol = col("email", "email address", "e-mail")
-  const phoneCol = col("phone", "mobile", "phone number", "telephone")
+  const emailCol = col("email", "email address", "e-mail", "client email")
+  const phoneCol = col("phone", "mobile", "phone number", "mobile phone", "mobile number", "cell", "telephone")
   const goalCol = col("goals", "goal")
   const statusCol = col("status")
   const notesCol = col("notes", "note", "comments")

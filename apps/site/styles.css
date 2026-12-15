@@ -386,6 +386,8 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .sub + .sub { border-left: 1px solid var(--line); }
 .sub b { font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -.015em; }
 .sub p { color: var(--body); font-size: 15px; margin-top: 6px; max-width: 30em; }
+/* for integrations we're building but haven't shipped yet */
+.soon { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--grey); font-size: 11px; font-weight: 500; letter-spacing: 0; vertical-align: 2px; white-space: nowrap; }
 .sub__icons { display: flex; gap: 8px; margin-top: 20px; }
 .sub__icons img, .sub__icons .ph { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .06); font-size: 13px; }
 .sub__chip { display: flex; align-items: center; gap: 8px; margin-top: 20px; color: var(--grey-2); }
@@ -497,6 +499,30 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 
 /* 05 the bill, which updates as you pause clients */
 .bill { width: min(380px, 100%); }
+
+/* Nutrition, built in: a client's plan and the week of their food diary */
+.diary { width: min(400px, 100%); }
+.diary__macros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line-2); }
+.diary__macros span { font-size: 11.5px; color: var(--grey); }
+.diary__macros b { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.diary__days li { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line-2); line-height: 1.3; }
+.diary__days li:last-child { border-bottom: 0; }
+.diary__days li > span:first-child { flex: 1; min-width: 0; }
+.diary__days b { display: block; font-weight: 600; color: var(--ink); }
+.diary__days small { color: var(--grey); font-size: 12px; }
+
+/* Private by design: who can see a client's record */
+.access { width: min(400px, 100%); }
+.access .card__head svg { color: var(--grey); }
+.access__list li { display: flex; align-items: center; gap: 11px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); line-height: 1.3; }
+.access__list li:last-child { border-bottom: 0; }
+.access__list li > span:nth-child(2) { flex: 1; min-width: 0; }
+.access__list b { display: block; font-weight: 600; color: var(--ink); }
+.access__list small { color: var(--grey); font-size: 12px; }
+.access__list img, .access__list .ws-logo, .access__none { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
+.access__list img { box-shadow: 0 0 0 1px rgba(17, 17, 17, .06); }
+.access__list .ws-logo { font-size: 11px; }
+.access__none { display: grid; place-items: center; background: var(--soft); color: var(--grey); }
 .bill__list { padding: 4px 8px; }
 .bill__list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border-radius: 8px; font-weight: 500; color: var(--ink); transition: background .15s, opacity .2s; }
 .bill__list button:hover { background: #FAF9F7; }
@@ -672,6 +698,8 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .foot__cols ul { display: grid; gap: 9px; }
 .foot__cols a, .foot__cols .link { font-size: 14px; color: var(--grey); text-decoration: none; font-weight: 400; }
 .foot__cols a:hover, .foot__cols .link:hover { color: var(--ink); }
+.foot__soon { display: grid; justify-items: start; gap: 5px; font-size: 14px; color: var(--grey-2); }
+.foot__soon .soon { margin-left: 0; }
 .foot__legal { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px 48px 28px; font-size: 13px; color: var(--grey-2); }
 .foot__made { display: flex; gap: 18px; }
 .foot__made a { text-decoration: none; }

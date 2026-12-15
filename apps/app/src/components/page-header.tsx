@@ -14,7 +14,7 @@ export function PageHeader({
   title, crumbs, description, actions, children, className,
 }: { title: React.ReactNode; crumbs?: Crumb[]; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   return (
-    <header className={cn("sticky top-0 z-20 border-b border-hairline bg-background/95 backdrop-blur", className)}>
+    <header className={cn("sticky top-0 z-20 border-b border-hairline bg-background", className)}>
       <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6">
         <div className="min-w-0 flex-1">
           {crumbs?.length ? (

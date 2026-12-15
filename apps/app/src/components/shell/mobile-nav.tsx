@@ -15,7 +15,7 @@ import { usePalette } from "./palette-context"
 export function MobileTopBar({ menu }: { menu: React.ReactNode }) {
   const { setOpen } = usePalette()
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar/95 px-3 backdrop-blur pt-[env(safe-area-inset-top)] md:hidden">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b bg-sidebar px-3 pt-[env(safe-area-inset-top)] md:hidden">
       <div className="min-w-0 flex-1">{menu}</div>
       <button
         type="button"
@@ -50,7 +50,7 @@ function TabBar({ meta, pathname }: { meta: Promise<NavMeta>; pathname: string }
     <>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {tabs.map((t) => {
           const active = Boolean(pathname) && pathname.startsWith(t.href)

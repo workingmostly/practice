@@ -349,7 +349,7 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .marquee { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
 .marquee__track { display: flex; width: max-content; }
 @media (prefers-reduced-motion: no-preference) {
-  .js .marquee__track { animation: marquee 70s linear infinite; }
+  .js .marquee__track { animation: marquee 70s linear infinite; will-change: transform; }
   .marquee:hover .marquee__track, .marquee:focus-within .marquee__track { animation-play-state: paused; }
 }
 @media (prefers-reduced-motion: reduce) { .marquee { overflow-x: auto; } }
@@ -697,9 +697,11 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
   .js .hero__copy > :nth-child(2) { animation-delay: .12s; }
   .js .hero__copy > :nth-child(3) { animation-delay: .2s; }
   .js .hero__copy > :nth-child(4) { animation-delay: .28s; }
-  .js .win { animation-delay: .4s; animation-duration: 1.1s; }
+  .js .win { animation-name: riseWin; animation-delay: .4s; animation-duration: 1.1s; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+/* the mockup rises without the blur: blurring something that large is costly to draw */
+@keyframes riseWin { from { opacity: 0; transform: translateY(14px); } }
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------- Legal pages ---------- */
@@ -735,3 +737,6 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .signup__note { margin-top: 10px; font-size: 12.5px; opacity: .7; }
 .signup__note a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* the mockup's moving parts get their own layers up front, so moving them never repaints the window */
+.drawer, .cursor, .toast { will-change: transform; }

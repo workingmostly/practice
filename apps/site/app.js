@@ -67,10 +67,13 @@
   var glow = $('[data-glow]');
   if (glow && !reduceMotion) {
     var SPEED = 70; // px per second
-    var t0 = null;
+    var t0 = null, running = false, w = glow.offsetWidth, h = glow.offsetHeight;
+    // Measure the pill only when its size changes: reading it every frame forces a layout.
+    if (window.ResizeObserver) new ResizeObserver(function () { w = glow.offsetWidth; h = glow.offsetHeight; }).observe(glow);
     var frame = function (t) {
+      if (!running) return;
       if (t0 === null) t0 = t;
-      var w = glow.offsetWidth, h = glow.offsetHeight, r = h / 2;
+      var r = h / 2;
       var line = Math.max(w - 2 * r, 0), arc = Math.PI * r, loop = 2 * line + 2 * arc;
       var d = ((t - t0) / 1000 * SPEED) % loop, x, ang;
       if (d < line) { x = r + d; ang = -80; }                                        // along the top, left to right
@@ -82,7 +85,11 @@
       glow.style.setProperty('--angle', ang.toFixed(2) + 'deg');
       requestAnimationFrame(frame);
     };
-    requestAnimationFrame(frame);
+    // Only run while the pill is on screen.
+    whenVisible(glow, function (on) {
+      if (on && !running) { running = true; requestAnimationFrame(frame); }
+      else if (!on) running = false;
+    });
   }
 
   /* ---------- Macro icon, once supplied ---------- */
@@ -222,6 +229,7 @@
     var setMeta = function (el, text) { el.style.opacity = 0; setTimeout(function () { el.textContent = text; el.style.opacity = ''; }, 250); };
     var resetTable = function () {
       metaBill.textContent = initialBill;
+      if (CLIENTS[1].checkins[0][1] === 'New') CLIENTS[1].checkins.shift();
       $$('.tr.is-new', table).forEach(function (r) { r.remove(); });
     };
     var stopDemo = function () {
@@ -250,9 +258,9 @@
       var who = function (i) { return $('.who', rows[i]); };
       var tab = function (t) { return $('[data-tab="' + t + '"]', drawer); };
       cursor.style.transition = 'none'; moveTo(who(2), 220, 60); void cursor.offsetWidth; cursor.style.transition = '';
-      at(200, function () { cursor.classList.add('is-on'); moveTo(who(4), 40, 12); });
+      at(200, function () { cursor.classList.add('is-on'); moveTo(who(0), 40, 12); });
       at(1200, click);
-      at(1300, function () { openClient(4); });
+      at(1300, function () { openClient(0); });
       at(3900, function () { moveTo(tab('program'), 18, 10); });
       at(4700, click);
       at(4800, function () { setTab('program'); });
@@ -269,11 +277,12 @@
       });
       at(13600, function () { moveTo(navChk, 60, 8); });
       at(14500, function () {
+        if (CLIENTS[1].checkins[0][1] !== 'New') CLIENTS[1].checkins.unshift(['Today', 'New']);
         showToast('<i class="av" style="--av:#D5EBDD">JL</i>', 'Jordan Lee sent a check-in', 'Weight, photos and notes');
       });
-      at(16500, function () { moveTo(who(3), 44, 12); });
+      at(16500, function () { moveTo(who(1), 44, 12); });
       at(17500, click);
-      at(17600, function () { openClient(3); });
+      at(17600, function () { openClient(1); });
       at(20000, function () { moveTo(tab('checkins'), 22, 10); });
       at(20800, click);
       at(20900, function () { setTab('checkins'); });

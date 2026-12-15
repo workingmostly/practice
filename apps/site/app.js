@@ -10,10 +10,10 @@
     pricePerClient: 2,   // per active client, per month, after the free ones
     freeClients: 2,      // clients a coach can have for free
     contactAt: 20,       // above this many clients, coaches are asked to get in touch
-    formEndpoint: '',    // URL that accepts a JSON POST of { email }. Empty = preview mode: nothing is sent.
+    formEndpoint: '/api/waitlist', // where the waitlist form posts { email, company }; forwarded to the app (see vercel.json). Empty = preview mode: nothing is sent.
     intercomAppId: '',   // your Intercom workspace ID (Settings > Installation). Empty = no chat widget
     icons: {
-      macro: ''          // path to Macro's app icon, e.g. 'icons/macro.png'. Empty = the placeholder "M" tile
+      macro: 'icons/macro.png' // path to Macro's app icon. Empty = the placeholder "M" tile
     }
   };
 
@@ -94,110 +94,97 @@
     });
   }
 
-  /* ---------- hero: a live client list ----------
-     Jess's cursor opens clients, flips to their program, a payment lands, a check-in
-     arrives and a new client is invited, on a loop. When a visitor moves over the window
-     the demo pauses and the rows and tabs are theirs; it carries on a few seconds after they leave. */
+  /* ---------- hero: the client list, as it looks in the app ----------
+     Jess's cursor opens a client's profile and looks through its tabs, a payment lands, a check-in
+     comes in and a new client is added, on a loop. When a visitor moves over the window the demo
+     pauses and the rows and tabs are theirs; it carries on a few seconds after they leave. */
   var win = $('.win');
   var drawer = $('[data-drawer]');
   if (win && drawer) {
-    // today is Monday: the strip shows the last seven days, Tuesday to Monday
-    var DAYS7 = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon'];
-    var STRENGTH = function (app, appName, block, w) {
-      return {
-        block: block, sync: [app, appName],
-        days: {
-          Mon: [['Back squat', '4 × 5', (100 + w) + ' kg', 'Last ' + (97.5 + w)], ['Romanian deadlift', '3 × 8', (90 + w) + ' kg', 'Last ' + (87.5 + w)], ['Walking lunge', '3 × 10', '20 kg', 'Last 20'], ['Leg curl', '3 × 12', '45 kg', 'Last 40']],
-          Wed: [['Bench press', '4 × 6', (72.5 + w / 2) + ' kg', 'Last ' + (70 + w / 2)], ['Pull-up', '4 × 8', 'BW', 'Last 4 × 7'], ['Overhead press', '3 × 8', '45 kg', 'Last 42.5'], ['Cable row', '3 × 12', '50 kg', 'Last 50']],
-          Fri: [['Deadlift', '3 × 5', (140 + w) + ' kg', 'Last ' + (135 + w)], ['Front squat', '3 × 6', '75 kg', 'Last 72.5'], ['Hip thrust', '3 × 10', '100 kg', 'Last 95'], ['Calf raise', '4 × 12', '60 kg', 'Last 60']]
-        }
-      };
-    };
-    var RUN = function (app, appName, block) {
-      return {
-        block: block, sync: [app, appName],
-        days: {
-          Tue: [['Easy warm-up', '2 km', '6:00 /km', ''], ['Intervals', '6 × 800 m', '3:55 /km', 'Last 4:00'], ['Cool-down', '2 km', 'Easy', '']],
-          Thu: [['Tempo run', '8 km', '4:40 /km', 'Last 4:45'], ['Strides', '4 × 100 m', 'Fast', '']],
-          Sun: [['Long run', '16 km', '5:30 /km', 'Last 14 km']]
-        }
-      };
-    };
-    var CHECKINS = [['Week 3 check-in', 'Received this morning'], ['Week 2 check-in', 'Received 7 Dec'], ['Week 1 check-in', 'Received 30 Nov']];
+    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', runna: 'Runna', myfitnesspal: 'MyFitnessPal', macro: 'Macro' };
+    // In the same order as the rows: sorted by name, as the app sorts them.
     var CLIENTS = [
-      { name: 'Sam Moore', av: '#F6D7C8', ini: 'SM', meta: 'Online coaching · since March', week: ['done', 'rest', 'done', 'rest', 'done', 'rest', 'plan'], next: 'Today · <b>Lower body A</b>, 4 exercises',
-        stats: [['Bodyweight', '80.6 kg', '−0.3 kg'], ['Sessions', '3 of 3', 'On track'], ['Sleep', '7.4 h', '+0.2 h']], trendLabel: 'Bodyweight · 8 weeks', trendDelta: '−1.8 kg', trend: [82.4, 82.1, 81.9, 81.6, 81.7, 81.2, 80.9, 80.6],
-        prog: STRENGTH('icons/hevy.png', 'Hevy', 'Strength block 2 · Week 3', 0), bill: [['Online coaching', '£150 a month'], ['Next payment', '1 Jan'], ['Last payment', '£150 · paid 1 Dec']] },
-      { name: 'Priya Shah', av: '#CFE0F7', ini: 'PS', meta: 'Online coaching · since June', week: ['done', 'rest', 'done', 'rest', 'rest', 'done', 'rest'], next: 'Tomorrow · <b>Intervals</b>, 6 × 800 m',
-        stats: [['Distance', '38 km', '+3 km'], ['Long run', '16 km', '+2 km'], ['Avg pace', '5:12', '−4 s']], trendLabel: 'Weekly distance · 8 weeks', trendDelta: '+14 km', trend: [24, 26, 25, 30, 32, 31, 35, 38],
-        prog: RUN('icons/runna.png', 'Runna', 'Half marathon · Week 6'), bill: [['Online coaching', '£150 a month'], ['Next payment', '3 Jan'], ['Last payment', '£150 · paid 3 Dec']] },
-      { name: 'Jordan Lee', av: '#D5EBDD', ini: 'JL', meta: 'In person · since January', week: ['done', 'rest', 'done', 'miss', 'done', 'rest', 'plan'], next: 'Today · <b>Lower body A</b> at 6pm',
-        stats: [['Bodyweight', '73.9 kg', '+0.5 kg'], ['Sessions', '3 of 4', '1 missed'], ['Sleep', '6.9 h', '−0.1 h']], trendLabel: 'Bodyweight · 8 weeks', trendDelta: '+1.9 kg', trend: [72.0, 72.3, 72.6, 72.5, 73.0, 73.2, 73.4, 73.9],
-        prog: STRENGTH('icons/strong.png', 'Strong', 'Hypertrophy · Week 5', -20), bill: [['In-person sessions', '£180 a month'], ['Next payment', '28 Dec'], ['Last payment', '£180 · paid 28 Nov']] },
-      { name: 'Ella Brooks', av: '#E3DAF5', ini: 'EB', meta: 'Comp prep · since August', week: ['done', 'done', 'rest', 'done', 'done', 'rest', 'plan'], next: 'Today · <b>Lower body A</b>, 9 weeks out',
-        stats: [['Bodyweight', '58.8 kg', '−0.3 kg'], ['Sessions', '4 of 4', 'On track'], ['Steps', '11.2k', '+0.8k']], trendLabel: 'Bodyweight · 8 weeks', trendDelta: '−2.4 kg', trend: [61.2, 60.8, 60.5, 60.1, 59.8, 59.6, 59.1, 58.8],
-        prog: STRENGTH('icons/hevy.png', 'Hevy', 'Comp prep · 9 weeks out', -35), bill: [['Comp prep', '£120 a month'], ['Payment', '£120 · retrying'], ['Last payment', '£120 · paid 14 Nov']] },
-      { name: 'Tom Walsh', av: '#F2E6BE', ini: 'TW', meta: 'Online coaching · since October', week: ['done', 'rest', 'rest', 'done', 'rest', 'done', 'plan'], next: 'Today · <b>Lower body A</b>, 4 exercises',
-        stats: [['Bodyweight', '92.1 kg', '−0.6 kg'], ['Sessions', '3 of 3', 'On track'], ['Steps', '8.4k', '+1.1k']], trendLabel: 'Bodyweight · 8 weeks', trendDelta: '−3.9 kg', trend: [96.0, 95.2, 94.9, 94.1, 93.6, 93.0, 92.7, 92.1],
-        prog: STRENGTH('icons/strong.png', 'Strong', 'Fat loss · Week 8', -10), bill: [['Online coaching', '£150 a month'], ['Next payment', '5 Jan'], ['Last payment', '£150 · paid 5 Dec']] },
-      { name: 'Maya Patel', av: '#D9E4EA', ini: 'MP', meta: 'New client · joined Monday', week: ['rest', 'rest', 'rest', 'rest', 'rest', 'rest', 'plan'], next: 'Today · <b>First session</b>, easy 5 km',
-        stats: [['Distance', '26 km', 'Baseline'], ['Long run', '10 km', 'Baseline'], ['Avg pace', '6:05', 'Baseline']], trendLabel: 'Weekly distance · 8 weeks', trendDelta: 'Before Practice', trend: [18, 20, 19, 22, 21, 23, 24, 26],
-        prog: RUN('icons/garmin.png', 'Garmin', 'Base building · Week 1'), bill: [['Online coaching', '£150 a month'], ['First payment', '21 Dec'], ['Last payment', 'None yet']] }
+      { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Competition prep', email: 'ella@example.com', since: 'Mon 4 Aug', apps: ['hevy', 'macro'],
+        program: ['Comp prep', 'Body part · 12 weeks'], past: [['Off-season', 'Apr – Jul']],
+        plan: ['Prep phase 2', 1900, 160, 180, 55], next: ['Today 19:30', 'Check-in with Ella'],
+        upcoming: [['Check-in with Ella', 'Today 19:30', true], ['Posing practice', 'Sat 10:00 · Studio', false]],
+        checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
+        bills: [['Comp prep', '1 Dec', '£120', 'Retrying'], ['Comp prep', '1 Nov', '£120', 'Paid']], notes: 'Peak week plan agreed. Water and sodium from Monday.' },
+      { name: 'Jordan Lee', ini: 'JL', av: '#D5EBDD', goal: 'Build muscle, Get stronger', email: 'jordan@example.com', since: 'Mon 6 Jan', apps: ['strong', 'myfitnesspal'],
+        program: ['Hypertrophy', 'Upper / lower · 8 weeks'], past: [['Foundations', 'Jan – Mar']],
+        plan: ['Lean gain', 2800, 190, 330, 80], next: ['Wed 07:00', 'PT session'],
+        upcoming: [['PT session', 'Wed 07:00 · Gym', false], ['Check-in with Jordan', 'Sun 18:00', true]],
+        checkins: [['Sun 7 Dec', 'Done'], ['Sun 30 Nov', 'Missed'], ['Sun 23 Nov', 'Done']],
+        bills: [['In-person sessions', '28 Nov', '£180', 'Paid'], ['In-person sessions', '28 Oct', '£180', 'Paid']], notes: 'Left shoulder niggle: swap barbell bench for dumbbells this block.' },
+      { name: 'Maya Patel', ini: 'MP', av: '#D9E4EA', goal: 'Run a 10k', email: 'maya@example.com', since: 'Mon 8 Dec', apps: ['garmin'],
+        program: ['Base building', 'Running · 6 weeks'], past: [],
+        plan: null, next: ['None booked', ''],
+        upcoming: [],
+        checkins: [],
+        bills: [['Online coaching', 'Due 21 Dec', '£150', 'Requested']], notes: 'New this week. Easy running only until the first check-in.' },
+      { name: 'Priya Shah', ini: 'PS', av: '#CFE0F7', goal: 'Run a half marathon', email: 'priya@example.com', since: 'Mon 2 Jun', apps: ['runna', 'macro'],
+        program: ['Half marathon', 'Running · 12 weeks'], past: [['10k build', 'Jun – Aug']],
+        plan: ['Endurance', 2100, 130, 260, 65], next: ['Tue 09:30', 'Check-in with Priya'],
+        upcoming: [['Check-in with Priya', 'Tue 09:30', true], ['Long run review', 'Sun 17:00', true]],
+        checkins: [['Tue 9 Dec', 'Done'], ['Tue 2 Dec', 'Done'], ['Tue 25 Nov', 'Done']],
+        bills: [['Online coaching', '3 Dec', '£150', 'Paid'], ['Online coaching', '3 Nov', '£150', 'Paid']], notes: 'Race is 15 March. Taper from 1 March.' },
+      { name: 'Sam Moore', ini: 'SM', av: '#F6D7C8', goal: 'Build muscle', email: 'sam@example.com', since: 'Mon 3 Mar', apps: ['hevy', 'myfitnesspal'],
+        program: ['Strength block 2', 'Push / pull / legs · 8 weeks'], past: [['Strength block 1', 'Sep – Oct'], ['Foundations', 'Mar – Aug']],
+        plan: ['Lean gain', 2400, 180, 280, 70], next: ['Today 18:00', 'Check-in with Sam'],
+        upcoming: [['Check-in with Sam', 'Today 18:00', true], ['PT session', 'Thu 07:00 · Gym', false]],
+        checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
+        bills: [['Online coaching', '1 Dec', '£150', 'Paid'], ['Online coaching', '1 Nov', '£150', 'Paid']], notes: 'Squat depth much better. Add a pause rep next block.' },
+      { name: 'Tom Walsh', ini: 'TW', av: '#F2E6BE', goal: 'Lose fat', email: 'tom@example.com', since: 'Mon 6 Oct', apps: ['strong', 'myfitnesspal'],
+        program: ['Fat loss', 'Full body · 10 weeks'], past: [],
+        plan: ['Cut', 2000, 170, 190, 60], next: ['Fri 12:00', 'Check-in with Tom'],
+        upcoming: [['Check-in with Tom', 'Fri 12:00', true]],
+        checkins: [['Fri 5 Dec', 'Done'], ['Fri 28 Nov', 'Done']],
+        bills: [['Online coaching', '5 Dec', '£150', 'Paid']], notes: 'Steps up to 10k a day. Happy with the pace of loss.' }
     ];
 
     var rows = $$('.tr[data-client]', win);
-    var openRow = null, cur = null;
+    var openRow = null;
     var D = function (k) { return $('[data-' + k + ']', drawer); };
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var appImg = function (a) { return '<img src="icons/' + a + '.png" alt="">' + APP[a]; };
+    var empty = function (t) { return '<li><small>' + t + '</small></li>'; };
 
-    var sparkPaths = function (vals) {
-      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), W = 260, H = 56, pad = 6;
-      var pts = vals.map(function (v, i) { return [i / (vals.length - 1) * W, H - pad - (v - min) / ((max - min) || 1) * (H - pad * 2)]; });
-      var line = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join(' ');
-      return { line: line, area: line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z' };
-    };
-    var check = '<svg width="10" height="10" aria-hidden="true"><use href="#i-check"/></svg>';
-
-    var setDay = function (day) {
-      var list = cur.prog.days[day];
-      $$('button', D('p-days')).forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === day); });
-      D('p-list').innerHTML = list.map(function (l) {
-        return '<li><i>' + check + '</i><span>' + esc(l[0]) + '</span><em>' + esc(l[1]) + ' · ' + esc(l[2]) + '</em><small>' + esc(l[3]) + '</small></li>';
-      }).join('');
-    };
     var setTab = function (tab) {
       $$('[data-tab]', drawer).forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab); });
       $$('[data-pane]', drawer).forEach(function (pn) { pn.hidden = pn.getAttribute('data-pane') !== tab; });
     };
     var openClient = function (i) {
-      var c = CLIENTS[i]; cur = c;
+      var c = CLIENTS[i];
       rows.forEach(function (r, j) { r.classList.toggle('is-open', i === j); });
       openRow = i;
       var av = D('d-av'); av.textContent = c.ini; av.style.setProperty('--av', c.av);
       D('d-name').textContent = c.name;
-      D('d-meta').textContent = c.meta;
-      var done = c.week.filter(function (w) { return w === 'done'; }).length;
-      var planned = c.week.filter(function (w) { return w !== 'rest'; }).length;
-      D('d-done').textContent = done + ' of ' + planned + ' sessions';
-      D('d-week').innerHTML = c.week.map(function (w, k) {
-        return '<li class="is-' + w + (k === 6 ? ' is-today' : '') + '"><i>' + (w === 'done' ? check : '') + '</i>' + (k === 6 ? 'Today' : DAYS7[k]) + '</li>';
+      D('d-goal').textContent = c.goal;
+      var plan = c.plan;
+      D('d-stats').innerHTML = [
+        ['Program', c.program[0], c.program[1].split(' · ')[0]],
+        ['Nutrition', plan ? plan[1] + ' kcal' : 'Not set', plan ? plan[2] + 'g protein' : ''],
+        ['Next session', c.next[0], c.next[1]]
+      ].map(function (st) { return '<div><small>' + st[0] + '</small><b>' + esc(st[1]) + '</b><em>' + esc(st[2]) + '</em></div>'; }).join('');
+      D('d-upcoming').innerHTML = c.upcoming.length ? c.upcoming.map(function (u) {
+        return '<li><span><b>' + esc(u[0]) + '</b><small>' + esc(u[1]) + '</small></span>' + (u[2] ? '<span class="mini-btn mini-btn--line"><svg width="12" height="12"><use href="#i-video"/></svg>Join</span>' : '') + '</li>';
+      }).join('') : empty('No sessions booked.');
+      D('d-details').innerHTML = [
+        ['Email', esc(c.email)], ['Preferred contact', 'WhatsApp'], ['Started', esc(c.since)],
+        ['Training app', appImg(c.apps[0])], ['Nutrition app', c.apps[1] ? appImg(c.apps[1]) : '<span class="none">Not set</span>']
+      ].map(function (d) { return '<div><dt>' + d[0] + '</dt><dd>' + d[1] + '</dd></div>'; }).join('');
+      D('p-current').innerHTML = '<b>' + esc(c.program[0]) + '</b><small>' + esc(c.program[1]) + '</small>';
+      D('p-history').innerHTML = c.past.length ? c.past.map(function (h) { return '<li><b>' + esc(h[0]) + '</b><small>' + esc(h[1]) + '</small></li>'; }).join('') : empty('None yet.');
+      D('n-current').innerHTML = plan
+        ? '<b>' + esc(plan[0]) + '</b><div class="macros">' + [['Calories', plan[1], ' kcal'], ['Protein', plan[2], 'g'], ['Carbs', plan[3], 'g'], ['Fat', plan[4], 'g']].map(function (m) {
+          return '<span>' + m[0] + '<br><b>' + m[1] + m[2] + '</b></span>';
+        }).join('') + '</div>'
+        : '<small>No nutrition plan assigned.</small>';
+      D('c-list').innerHTML = c.checkins.length ? c.checkins.map(function (x) { return '<li><b>' + x[0] + '</b><span class="chip">' + x[1] + '</span></li>'; }).join('') : empty('No check-ins yet.');
+      D('b-list').innerHTML = c.bills.map(function (x) {
+        return '<li><span><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span><span class="paid">' + x[2] + '<small' + (x[3] === 'Paid' ? '' : ' class="is-due"') + '>' + x[3] + '</small></span></li>';
       }).join('');
-      D('d-next').innerHTML = 'Next: ' + c.next;
-      D('d-stats').innerHTML = c.stats.map(function (st) {
-        var flat = /track|Baseline|missed/.test(st[2]);
-        return '<div><small>' + st[0] + '</small><b>' + st[1] + '</b><em' + (flat ? ' class="is-flat"' : '') + '>' + st[2] + '</em></div>';
-      }).join('');
-      D('d-trend-label').textContent = c.trendLabel;
-      D('d-trend-delta').textContent = c.trendDelta;
-      var sp = sparkPaths(c.trend);
-      D('d-line').setAttribute('d', sp.line); D('d-area').setAttribute('d', sp.area);
-      D('p-block').textContent = c.prog.block;
-      D('p-sync').innerHTML = '<img src="' + c.prog.sync[0] + '" alt="">Synced to ' + c.prog.sync[1];
-      D('p-days').innerHTML = Object.keys(c.prog.days).map(function (d) { return '<button type="button" aria-pressed="false">' + d + '</button>'; }).join('');
-      $$('button', D('p-days')).forEach(function (b) { b.addEventListener('click', function () { stopDemo(); setDay(b.textContent); }); });
-      setDay(Object.keys(c.prog.days)[0]);
-      D('c-list').innerHTML = CHECKINS.map(function (x) { return '<li><span>' + x[0] + '</span><small>' + x[1] + '</small></li>'; }).join('');
-      D('b-list').innerHTML = c.bill.map(function (x) { return '<li><span>' + x[0] + '</span><small>' + x[1] + '</small></li>'; }).join('');
+      D('notes').textContent = c.notes;
       setTab('overview');
       drawer.classList.remove('is-open'); void drawer.offsetWidth;
       drawer.classList.add('is-open'); drawer.setAttribute('aria-hidden', 'false');
@@ -212,19 +199,19 @@
 
     var toast = $('[data-toast]'), toastTimer;
     var showToast = function (icon, title, sub) {
-      D; $('[data-toast-icon]', toast).innerHTML = icon;
+      $('[data-toast-icon]', toast).innerHTML = icon;
       $('[data-toast-title]', toast).textContent = title;
       $('[data-toast-sub]', toast).textContent = sub;
       toast.classList.add('is-on');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { toast.classList.remove('is-on'); }, 2600);
+      toastTimer = setTimeout(function () { toast.classList.remove('is-on'); }, 2800);
     };
-    var setTag = function (cell, cls, text) { cell.innerHTML = '<span class="tag ' + cls + '">' + text + '</span>'; };
 
     // ---- the demo, and handing over to the visitor ----
     var cursor = $('[data-cursor]');
     var table = $('.table', win), header = $('.th', table);
-    var initial = rows.map(function (r) { return [$('[data-chk]', r).innerHTML, $('[data-bill-cell]', r).innerHTML]; });
+    var metaBill = $('[data-meta-billing]', win), metaChk = $('[data-meta-checkins]', win);
+    var initialMeta = [metaBill.textContent, metaChk.textContent];
     var demoOn = false, timers = [], resumeTimer = null, inside = false;
     var at = function (ms, fn) { timers.push(setTimeout(function () { if (demoOn) fn(); }, ms)); };
     var moveTo = function (el, dx, dy) {
@@ -232,8 +219,9 @@
       cursor.style.transform = 'translate(' + (r.left - w.left + dx) + 'px,' + (r.top - w.top + dy) + 'px)';
     };
     var click = function () { cursor.classList.add('is-click'); setTimeout(function () { cursor.classList.remove('is-click'); }, 160); };
+    var setMeta = function (el, text) { el.style.opacity = 0; setTimeout(function () { el.textContent = text; el.style.opacity = ''; }, 250); };
     var resetTable = function () {
-      rows.forEach(function (r, i) { $('[data-chk]', r).innerHTML = initial[i][0]; $('[data-bill-cell]', r).innerHTML = initial[i][1]; });
+      metaBill.textContent = initialMeta[0]; metaChk.textContent = initialMeta[1];
       $$('.tr.is-new', table).forEach(function (r) { r.remove(); });
     };
     var stopDemo = function () {
@@ -252,48 +240,50 @@
     var addRow = function () {
       var r = doc.createElement('div');
       r.className = 'tr is-new'; r.setAttribute('role', 'row');
-      r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">AK</i>Alex Kim</span><span role="cell" class="prog">Not started</span>'
-        + '<span role="cell" class="none">None</span><span role="cell" class="none">None</span><span role="cell"><span class="tag tag--blue">Invited</span></span>'
-        + '<span role="cell"><span class="tag">Free</span></span><span role="cell" class="contact"></span>';
+      r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">AK</i>Alex Kim</span><span role="cell"><span class="none">None booked</span></span>'
+        + '<span role="cell" class="prog"><span class="none">Not set</span></span><span role="cell" class="apps2"><img src="icons/strava.png" alt=""></span>'
+        + '<span role="cell" class="goals"><span class="tag">Get fitter</span></span><span role="cell"><span class="none">Not set</span></span>'
+        + '<span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>';
       header.after(r);
     };
     var runDemo = function () {
       var who = function (i) { return $('.who', rows[i]); };
-      cursor.style.transition = 'none'; moveTo(who(5), 220, 70); void cursor.offsetWidth; cursor.style.transition = '';
-      at(200, function () { cursor.classList.add('is-on'); moveTo(who(0), 40, 10); });
+      var tab = function (t) { return $('[data-tab="' + t + '"]', drawer); };
+      cursor.style.transition = 'none'; moveTo(who(2), 220, 60); void cursor.offsetWidth; cursor.style.transition = '';
+      at(200, function () { cursor.classList.add('is-on'); moveTo(who(4), 40, 12); });
       at(1200, click);
-      at(1300, function () { openClient(0); });
-      at(3800, function () { moveTo($('[data-tab="program"]', drawer), 16, 8); });
-      at(4600, click);
-      at(4700, function () { setTab('program'); });
-      at(6400, function () { moveTo($$('button', D('p-days'))[1], 12, 8); });
-      at(7100, click);
-      at(7200, function () { setDay('Wed'); });
-      at(9400, function () { moveTo(D('d-close'), 8, 8); });
+      at(1300, function () { openClient(4); });
+      at(3900, function () { moveTo(tab('program'), 18, 10); });
+      at(4700, click);
+      at(4800, function () { setTab('program'); });
+      at(6600, function () { moveTo(tab('nutrition'), 20, 10); });
+      at(7400, click);
+      at(7500, function () { setTab('nutrition'); });
+      at(9400, function () { moveTo(D('d-close'), 10, 10); });
       at(10100, click);
       at(10200, closeClient);
-      at(10700, function () { moveTo($('[data-bill-cell]', rows[3]), 30, 8); });
+      at(10800, function () { moveTo(metaBill, 10, 6); });
       at(11800, function () {
-        setTag($('[data-bill-cell]', rows[3]), 'tag--green', 'Paid');
+        setMeta(metaBill, '');
         showToast('<img src="icons/stripe.png" alt="">', 'Ella Brooks paid £120', 'Card retried automatically · Stripe');
       });
-      at(13400, function () { moveTo($('[data-chk]', rows[2]), 30, 8); });
-      at(14300, function () {
-        setTag($('[data-chk]', rows[2]), 'tag--green', 'Received');
-        showToast('<i class="av" style="--av:#D5EBDD">JL</i>', 'Jordan sent his check-in', 'Weight, photos and notes');
+      at(13600, function () { moveTo(metaChk, 10, 6); });
+      at(14500, function () {
+        setMeta(metaChk, '3 to review');
+        showToast('<i class="av" style="--av:#D5EBDD">JL</i>', 'Jordan Lee sent a check-in', 'Weight, photos and notes');
       });
-      at(16300, function () { moveTo(who(1), 46, 10); });
-      at(17300, click);
-      at(17400, function () { openClient(1); });
-      at(19800, function () { moveTo($('[data-tab="program"]', drawer), 16, 8); });
-      at(20600, click);
-      at(20700, function () { setTab('program'); });
-      at(22900, function () { moveTo(D('d-close'), 8, 8); });
+      at(16500, function () { moveTo(who(3), 44, 12); });
+      at(17500, click);
+      at(17600, function () { openClient(3); });
+      at(20000, function () { moveTo(tab('checkins'), 22, 10); });
+      at(20800, click);
+      at(20900, function () { setTab('checkins'); });
+      at(22900, function () { moveTo(D('d-close'), 10, 10); });
       at(23600, click);
       at(23700, closeClient);
-      at(24300, function () { moveTo($('.mini-btn', win), 30, 10); });
+      at(24300, function () { moveTo($('[data-add]', win), 30, 12); });
       at(25300, click);
-      at(25400, function () { addRow(); showToast('<i class="av" style="--av:#F3DCE4">AK</i>', 'Invite sent to Alex Kim', 'Free while you have 2 clients or fewer'); });
+      at(25400, function () { addRow(); showToast('<i class="av" style="--av:#F3DCE4">AK</i>', 'Alex Kim added', 'Free while you have 2 clients or fewer'); });
       at(27600, function () { cursor.classList.remove('is-on'); });
       at(29500, function () { demoOn = false; startDemo(); });
     };
@@ -552,7 +542,7 @@
       }
       var button = $('button', form);
       if (!CONFIG.formEndpoint) {
-        msg.textContent = 'Thanks! (Preview: no sign-up form is connected yet, so nothing was sent.)';
+        msg.textContent = 'Thanks! (Preview: the waitlist isn’t connected yet, so nothing was sent.)';
         form.reset();
         return;
       }
@@ -560,10 +550,10 @@
       fetch(CONFIG.formEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
+        body: JSON.stringify({ email: email, company: ($('input[name=company]', form) || {}).value || '' })
       }).then(function (r) {
         if (!r.ok) throw new Error(r.status);
-        msg.textContent = 'Check your inbox to finish setting up your account.';
+        msg.textContent = 'You’re on the list. We’ll email you when it’s your turn.';
         form.reset();
       }).catch(function () {
         msg.textContent = 'Something went wrong. Please try again.';

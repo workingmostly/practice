@@ -81,6 +81,11 @@ export async function getPlan(id: string) {
 
 export async function listProgramTemplates() {
   const { supabase, wsId } = await getScope()
-  const { data } = await supabase.from("programs").select("id, name").eq("workspace_id", wsId).eq("is_template", true).is("archived_at", null).order("name")
-  return data ?? []
+  const { data } = await supabase.from("programs").select("id, name, program_days(name, position)")
+    .eq("workspace_id", wsId).eq("is_template", true).is("archived_at", null).order("name")
+  return (data ?? []).map((t) => ({
+    id: t.id,
+    name: t.name,
+    days: [...t.program_days].sort((a, b) => a.position - b.position).map((d) => d.name),
+  }))
 }

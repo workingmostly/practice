@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
+import { STARTER_PROGRAMS, starterDays } from "@/lib/starter-programs"
 
 const JESS = "11111111-1111-4111-8111-111111111111"
 const MARK = "22222222-2222-4222-8222-222222222222"
@@ -171,6 +172,26 @@ describe("programs", () => {
     { name: "", exercises: [{ name: "Squat", sets: "5", reps: "5" }] },
   ])
 
+  it("save every built-in starting point in full", async () => {
+    for (const split of Object.keys(STARTER_PROGRAMS)) {
+      const starter = starterDays(split)
+      const programId = await asUser(db, JESS, async () =>
+        (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name, split) values ($1, $2, $3) returning id`, [jessWs, split, split])).rows[0].id,
+      )
+      await asUser(db, JESS, () => db.query(`select public.save_program_days($1, $2::jsonb)`, [programId, JSON.stringify(starter)]))
+      const { rows } = await asUser(db, JESS, () =>
+        db.query<{ day: string; ex: string; sets: number; reps: string; rest: string | null; notes: string | null }>(
+          `select d.name as day, e.name as ex, e.sets, e.reps, e.rest, e.notes from public.program_days d
+             join public.program_exercises e on e.day_id = d.id
+            where d.program_id = $1 order by d.position, e.position`, [programId]),
+      )
+      // Nothing dropped or cut short on the way in.
+      expect(rows).toEqual(starter.flatMap((d) => d.exercises.map((e) => ({
+        day: d.name, ex: e.name, sets: Number(e.sets), reps: e.reps, rest: e.rest || null, notes: e.notes || null,
+      }))))
+    }
+  })
+
   it("save days and exercises in one go, and duplicate them", async () => {
     const programId = await asUser(db, JESS, async () =>
       (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name) values ($1, 'Strength') returning id`, [jessWs])).rows[0].id,
@@ -216,5 +237,22 @@ describe("client goals", () => {
     await expect(
       asUser(db, JESS, () => db.query(`update public.clients set goals = array[null::text] where name = 'Sam Moore'`)),
     ).rejects.toThrow()
+  })
+})
+
+describe("waitlist", () => {
+  it("lets anyone join, once, without letting anyone read the list", async () => {
+    await asUser(db, null, () => db.query(`select public.join_waitlist(' New.Coach@Example.com ')`))
+    await asUser(db, null, () => db.query(`select public.join_waitlist('new.coach@example.com')`))
+    await asUser(db, JESS, () => db.query(`select public.join_waitlist('other@example.com')`))
+    const { rows } = await db.query<{ email: string }>(`select email from public.waitlist order by email`)
+    expect(rows.map((r) => r.email)).toEqual(["new.coach@example.com", "other@example.com"])
+
+    await expect(asUser(db, null, () => db.query(`select public.join_waitlist('not-an-email')`))).rejects.toThrow()
+    const anon = await asUser(db, null, () => db.query(`select email from public.waitlist`))
+    const coach = await asUser(db, JESS, () => db.query(`select email from public.waitlist`))
+    expect(anon.rows).toHaveLength(0)
+    expect(coach.rows).toHaveLength(0)
+    await expect(asUser(db, null, () => db.query(`insert into public.waitlist (email) values ('x@example.com')`))).rejects.toThrow()
   })
 })

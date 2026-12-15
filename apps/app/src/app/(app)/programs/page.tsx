@@ -9,7 +9,8 @@ import { ProgramsTabs } from "@/components/programs/programs-tabs"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SPLITS, labelOf } from "@/lib/clients"
-import { listPrograms } from "@/lib/data/programs"
+import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
+import { NewProgram } from "@/components/programs/new-program"
 
 export const metadata: Metadata = { title: "Programs" }
 
@@ -18,7 +19,11 @@ export default function Page() {
     <>
       <PageHeader
         title="Programs"
-        actions={<Button size="sm" asChild><Link href="/programs/new"><Plus /> New program</Link></Button>}
+        actions={
+          <Suspense fallback={<Button size="sm" disabled><Plus /> New program</Button>}>
+            <NewProgramButton />
+          </Suspense>
+        }
       >
         <ProgramsTabs />
       </PageHeader>
@@ -29,6 +34,10 @@ export default function Page() {
   )
 }
 
+async function NewProgramButton({ size }: { size?: "sm" | "default" }) {
+  return <NewProgram templates={await listProgramTemplates()} size={size} />
+}
+
 async function Programs() {
   const programs = await listPrograms()
   if (!programs.length) {
@@ -36,7 +45,7 @@ async function Programs() {
       <EmptyState
         icon={Dumbbell}
         title="Build your first program"
-        actions={<Button asChild><Link href="/programs/new"><Plus /> New program</Link></Button>}
+        actions={<NewProgramButton size="default" />}
       >
         Lay out training days and exercises with sets, reps, load and rest, then assign the program to clients.
         Save programs you reuse as templates.

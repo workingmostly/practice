@@ -71,7 +71,7 @@ export async function getHome() {
       },
       {
         key: "program", label: "Build a program", description: "Start from a split like push, pull, legs, then make it yours.",
-        cta: "New program", done: (programCount.count ?? 0) > 0, href: "/programs/new", logos: [] as string[],
+        cta: "New program", done: (programCount.count ?? 0) > 0, href: "/programs?new=1", logos: [] as string[],
       },
       {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",

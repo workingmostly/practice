@@ -15,6 +15,13 @@ export const metadata: Metadata = { title: "Clients" }
 export default function Page({ searchParams }: PageProps<"/clients">) {
   return (
     <>
+      {/* The profile panel covers the right of the page, title row included, so it comes first: its
+          zero-height anchor then starts at the very top. The opening panel shows the clicked client
+          straight away, from the row, until their full profile arrives. */}
+      <OpeningPanel />
+      <Suspense fallback={null}>
+        <Panel searchParams={searchParams} />
+      </Suspense>
       <PageHeader
         title="Clients"
         actions={
@@ -23,12 +30,6 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
           </Suspense>
         }
       />
-      {/* The profile panel sits inside the page content, over the table. The opening panel shows the
-          clicked client straight away, from the row, until their full profile arrives. */}
-      <OpeningPanel />
-      <Suspense fallback={null}>
-        <Panel searchParams={searchParams} />
-      </Suspense>
       <Suspense fallback={<ListSkeleton />}>
         <ClientsList />
       </Suspense>

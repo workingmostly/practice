@@ -20,7 +20,7 @@ const KIND = {
 
 const ACTIONS = [
   { label: "Add client", icon: UserPlus, href: "/clients?new=1", shortcut: "C" },
-  { label: "New program", icon: Plus, href: "/programs/new" },
+  { label: "New program", icon: Plus, href: "/programs?new=1" },
   { label: "Create payment link", icon: Link2, href: "/billing?new=1" },
   { label: "Add content", icon: FileText, href: "/content?new=1" },
 ]

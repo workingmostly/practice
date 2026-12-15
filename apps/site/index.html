@@ -53,6 +53,14 @@
     <symbol id="i-pin" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 14s-4.5-4-4.5-7.5a4.5 4.5 0 0 1 9 0C12.5 10 8 14 8 14z"/><circle cx="8" cy="6.5" r="1.6"/></symbol>
     <symbol id="i-send" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></symbol>
     <!-- monochrome contact glyphs for the app UI -->
+    <symbol id="i-library" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5v11M6 2.5v11"/><path d="m9 3.2 2.8-.7 2.4 10.4-2.8.7z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.8"/><path d="M6.4 6.3a1.7 1.7 0 0 1 3.3.6c0 1.1-1.7 1.5-1.7 1.5"/><path d="M8 11h0"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 6 2.5-2.5L10.5 6M5.5 10l2.5 2.5 2.5-2.5"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></symbol>
+    <symbol id="i-more" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></symbol>
+    <symbol id="i-calplus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M5.5 2v3M10.5 2v3M2.5 7h11M8 8.8v3M6.5 10.3h3"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/></symbol>
     <symbol id="i-wa" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M8 2a6 6 0 0 0-5.2 9l-.8 3 3.1-.8A6 6 0 1 0 8 2z"/><path fill="currentColor" stroke="none" d="M6.1 5c.2 0 .3 0 .4.3l.5 1.1c0 .2 0 .3-.1.4l-.4.5c.4.8 1 1.4 1.9 1.9l.5-.5c.1-.1.3-.2.4-.1l1.1.5c.2.1.3.3.2.5-.2.8-.8 1.2-1.5 1.1-2-.3-3.7-2-4-4-.1-.7.4-1.4 1-1.7z"/></symbol>
     <symbol id="i-video" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.8" y="4" width="8.7" height="8" rx="2"/><path d="m10.5 7.2 3.7-2.2v6l-3.7-2.2"/></symbol>
   </defs>
@@ -69,8 +77,8 @@
       <a href="#ai">AI</a>
     </nav>
     <div class="nav__cta">
-      <a class="btn btn--line btn--sm" href="#start">Sign in</a>
-      <a class="btn btn--sm" href="#start">Start for free</a>
+      <a class="btn btn--line btn--sm" href="https://app.ourpractice.co/login">Sign in</a>
+      <a class="btn btn--sm" href="#start">Join the waitlist</a>
     </div>
   </div>
 </header>
@@ -92,150 +100,170 @@
     <p class="lead">The modern way to run your coaching business. Your clients, check-ins, programs and billing, together in one place, so you can get back to coaching.</p>
     <div class="ctas">
       <a class="btn btn--line" href="#why">See how it works</a>
-      <a class="btn" href="#start">Start for free</a>
+      <a class="btn" href="#start">Join the waitlist</a>
     </div>
   </div>
 
   <div class="frame hero__stage">
-    <figure class="win" aria-label="Practice on a desktop: the client list, with one client open">
+    <figure class="win" aria-label="Practice on a desktop: the client list, with one client's profile open">
       <div class="win__bar" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="win__body">
         <aside class="side" aria-hidden="true">
-          <div class="side__ws"><span class="ws-logo">JC</span>Jess Carter Coaching<svg width="14" height="14"><use href="#i-chev"/></svg></div>
-          <div class="side__search"><svg width="14" height="14"><use href="#i-search"/></svg>Search<kbd>⌘K</kbd></div>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-home"/></svg>Home</span>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-inbox"/></svg>Inbox<em>3</em></span>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-cal"/></svg>Calendar</span>
-          <p class="side__label">Coaching</p>
-          <span class="side__item is-on"><svg width="15" height="15"><use href="#i-users"/></svg>Clients</span>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-dumbbell"/></svg>Programs</span>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-check-sq"/></svg>Check-ins</span>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-card"/></svg>Billing</span>
-          <span class="side__item"><svg width="15" height="15"><use href="#i-user"/></svg>Profile</span>
-          <p class="side__label">Lists</p>
-          <span class="side__item"><i class="dot" style="--d:#E8692B"></i>Online clients</span>
-          <span class="side__item"><i class="dot" style="--d:#3B82F6"></i>In-person</span>
-          <span class="side__item"><i class="dot" style="--d:#8B5CF6"></i>Comp prep</span>
+          <div class="side__ws"><span class="ws-logo">JC</span>Jess Carter Coaching<svg width="14" height="14"><use href="#i-updown"/></svg></div>
+          <div class="side__search"><svg width="15" height="15"><use href="#i-search"/></svg>Search<kbd>⌘</kbd><kbd>K</kbd></div>
+          <p class="side__label">Workspace</p>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-home"/></svg>Home</span>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-inbox"/></svg>Inbox<em>3</em></span>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-cal"/></svg>Calendar<em>Check-in 18:00</em></span>
+          <span class="side__item is-on"><svg width="16" height="16"><use href="#i-users"/></svg>Clients</span>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-check-sq"/></svg>Check-ins<em data-meta-checkins>2 to review</em></span>
+          <p class="side__label">Library</p>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-dumbbell"/></svg>Programs</span>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-library"/></svg>Content</span>
+          <p class="side__label">Business</p>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-card"/></svg>Billing<em data-meta-billing>1 unpaid</em></span>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-user"/></svg>Profile</span>
+          <div class="side__foot">
+          <span class="side__item"><svg width="16" height="16"><use href="#i-help"/></svg>Help centre</span>
+          <span class="side__item"><svg width="16" height="16"><use href="#i-panel"/></svg>Collapse</span>
+          </div>
         </aside>
 
         <div class="main">
           <div class="main__top">
-            <span class="crumb"><svg width="15" height="15" aria-hidden="true"><use href="#i-users"/></svg>Clients</span>
-            <span class="mini-btn" aria-hidden="true"><svg width="13" height="13"><use href="#i-plus"/></svg>New client</span>
+            <b class="main__title">Clients</b>
+            <span class="main__actions" aria-hidden="true"><span class="mini-btn mini-btn--line">Import CSV</span><span class="mini-btn" data-add>Add client</span></span>
           </div>
           <div class="main__bar" aria-hidden="true">
-            <span class="tabs"><span class="is-on">All clients <b>12</b></span><span>Check-in due <b>3</b></span><span>Billing <b>1</b></span></span>
-            <span class="tools"><span><svg width="13" height="13"><use href="#i-sliders"/></svg>View</span><span><svg width="13" height="13"><use href="#i-filter"/></svg>Filter</span></span>
+            <span class="field field--search"><svg width="14" height="14"><use href="#i-search"/></svg>Search clients</span>
+            <span class="field">Current<svg width="13" height="13"><use href="#i-chev"/></svg></span>
+            <span class="field">Any app<svg width="13" height="13"><use href="#i-chev"/></svg></span>
+            <span class="field field--end">Sort by name<svg width="13" height="13"><use href="#i-chev"/></svg></span>
           </div>
 
           <div class="table" role="table" aria-label="Clients">
             <div class="tr th" role="row">
-              <span role="columnheader">Client</span>
+              <span role="columnheader">Client <svg width="11" height="11" aria-hidden="true"><use href="#i-sort"/></svg></span>
+              <span role="columnheader">Next session <svg width="11" height="11" aria-hidden="true"><use href="#i-sort"/></svg></span>
               <span role="columnheader">Program</span>
-              <span role="columnheader">Training</span>
+              <span role="columnheader">Apps</span>
+              <span role="columnheader">Goal</span>
               <span role="columnheader">Nutrition</span>
-              <span role="columnheader">Check-in</span>
-              <span role="columnheader">Billing</span>
-              <span role="columnheader"><span class="sr">Contact</span></span>
+              <span role="columnheader" class="th__end">Contact</span>
             </div>
             <div class="tr" role="row" tabindex="0" data-client="0">
-              <span role="cell" class="who"><i class="av" style="--av:#F6D7C8">SM</i>Sam Moore</span>
-              <span role="cell" class="prog">Strength block 2</span>
-              <span role="cell" class="app"><img src="icons/hevy.png" alt="">Hevy</span>
-              <span role="cell" class="app"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal</span>
-              <span role="cell" data-chk><span class="tag tag--amber">Today</span></span>
-              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+              <span role="cell" class="who"><i class="av" style="--av:#E3DAF5">EB</i>Ella Brooks</span>
+              <span role="cell">Today 19:30</span>
+              <span role="cell" class="prog">Body part<small>Comp prep</small></span>
+              <span role="cell" class="apps2"><img src="icons/hevy.png" alt=""><img src="icons/macro.png" alt=""></span>
+              <span role="cell" class="goals"><span class="tag">Competition prep</span></span>
+              <span role="cell">1900 kcal<span class="none"> · 160g P</span></span>
+              <span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>
             </div>
             <div class="tr" role="row" tabindex="0" data-client="1">
-              <span role="cell" class="who"><i class="av" style="--av:#CFE0F7">PS</i>Priya Shah</span>
-              <span role="cell" class="prog">Half marathon</span>
-              <span role="cell" class="app"><img src="icons/runna.png" alt="">Runna</span>
-              <span role="cell" class="app"><span class="ph" data-app="macro">M</span>Macro</span>
-              <span role="cell" data-chk>Tue 15 Dec</span>
-              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+              <span role="cell" class="who"><i class="av" style="--av:#D5EBDD">JL</i>Jordan Lee</span>
+              <span role="cell">Wed 07:00</span>
+              <span role="cell" class="prog">Upper / lower<small>Hypertrophy</small></span>
+              <span role="cell" class="apps2"><img src="icons/strong.png" alt=""><img src="icons/myfitnesspal.png" alt=""></span>
+              <span role="cell" class="goals"><span class="tag">Build muscle</span><span class="tag">Get stronger</span></span>
+              <span role="cell">2800 kcal<span class="none"> · 190g P</span></span>
+              <span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>
             </div>
             <div class="tr" role="row" tabindex="0" data-client="2">
-              <span role="cell" class="who"><i class="av" style="--av:#D5EBDD">JL</i>Jordan Lee</span>
-              <span role="cell" class="prog">Hypertrophy</span>
-              <span role="cell" class="app"><img src="icons/strong.png" alt="">Strong</span>
-              <span role="cell" class="app"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal</span>
-              <span role="cell" data-chk>Wed 16 Dec</span>
-              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+              <span role="cell" class="who"><i class="av" style="--av:#D9E4EA">MP</i>Maya Patel</span>
+              <span role="cell"><span class="none">None booked</span></span>
+              <span role="cell" class="prog">Running<small>Base building</small></span>
+              <span role="cell" class="apps2"><img src="icons/garmin.png" alt=""></span>
+              <span role="cell" class="goals"><span class="tag">Run a 10k</span></span>
+              <span role="cell"><span class="none">Not set</span></span>
+              <span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>
             </div>
             <div class="tr" role="row" tabindex="0" data-client="3">
-              <span role="cell" class="who"><i class="av" style="--av:#E3DAF5">EB</i>Ella Brooks</span>
-              <span role="cell" class="prog">Comp prep</span>
-              <span role="cell" class="app"><img src="icons/hevy.png" alt="">Hevy</span>
-              <span role="cell" class="app"><span class="ph" data-app="macro">M</span>Macro</span>
-              <span role="cell" data-chk><span class="tag tag--amber">Today</span></span>
-              <span role="cell" data-bill-cell><span class="tag tag--red">Retrying</span></span>
-              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+              <span role="cell" class="who"><i class="av" style="--av:#CFE0F7">PS</i>Priya Shah</span>
+              <span role="cell">Tue 09:30</span>
+              <span role="cell" class="prog">Running<small>Half marathon</small></span>
+              <span role="cell" class="apps2"><img src="icons/runna.png" alt=""><img src="icons/macro.png" alt=""></span>
+              <span role="cell" class="goals"><span class="tag">Run a half marathon</span></span>
+              <span role="cell">2100 kcal<span class="none"> · 130g P</span></span>
+              <span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>
             </div>
             <div class="tr" role="row" tabindex="0" data-client="4">
-              <span role="cell" class="who"><i class="av" style="--av:#F2E6BE">TW</i>Tom Walsh</span>
-              <span role="cell" class="prog">Fat loss</span>
-              <span role="cell" class="app"><img src="icons/strong.png" alt="">Strong</span>
-              <span role="cell" class="app"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal</span>
-              <span role="cell" data-chk>Fri 18 Dec</span>
-              <span role="cell" data-bill-cell><span class="tag tag--green">Paid</span></span>
-              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+              <span role="cell" class="who"><i class="av" style="--av:#F6D7C8">SM</i>Sam Moore</span>
+              <span role="cell">Today 18:00</span>
+              <span role="cell" class="prog">Push / pull / legs<small>Strength block 2</small></span>
+              <span role="cell" class="apps2"><img src="icons/hevy.png" alt=""><img src="icons/myfitnesspal.png" alt=""></span>
+              <span role="cell" class="goals"><span class="tag">Build muscle</span></span>
+              <span role="cell">2400 kcal<span class="none"> · 180g P</span></span>
+              <span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>
             </div>
             <div class="tr" role="row" tabindex="0" data-client="5">
-              <span role="cell" class="who"><i class="av" style="--av:#D9E4EA">MP</i>Maya Patel</span>
-              <span role="cell" class="prog">Base building</span>
-              <span role="cell" class="app"><img src="icons/garmin.png" alt="">Garmin</span>
-              <span role="cell" class="none">None</span>
-              <span role="cell" data-chk>Mon 21 Dec</span>
-              <span role="cell" data-bill-cell><span class="tag tag--blue">New</span></span>
-              <span role="cell" class="contact"><i title="WhatsApp"><svg width="14" height="14"><use href="#i-wa"/></svg></i><i title="Video call"><svg width="14" height="14"><use href="#i-video"/></svg></i></span>
+              <span role="cell" class="who"><i class="av" style="--av:#F2E6BE">TW</i>Tom Walsh</span>
+              <span role="cell">Fri 12:00</span>
+              <span role="cell" class="prog">Full body<small>Fat loss</small></span>
+              <span role="cell" class="apps2"><img src="icons/strong.png" alt=""><img src="icons/myfitnesspal.png" alt=""></span>
+              <span role="cell" class="goals"><span class="tag">Lose fat</span></span>
+              <span role="cell">2000 kcal<span class="none"> · 170g P</span></span>
+              <span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>
             </div>
           </div>
+
+          <!-- the client's profile: filled in by app.js. Like the app, it covers the right of the page, title row included -->
+          <aside class="drawer" data-drawer aria-label="Client profile" aria-hidden="true">
+            <div class="drawer__head">
+              <span class="drawer__corner" aria-hidden="true"><span class="ib"><svg width="14" height="14"><use href="#i-expand"/></svg></span></span>
+              <button type="button" class="drawer__x" data-d-close aria-label="Close" tabindex="-1"><svg width="15" height="15" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              <div class="drawer__who">
+                <i class="av drawer__av" data-d-av></i>
+                <span><b><span data-d-name></span><span class="pill">Active</span></b><small data-d-goal></small></span>
+              </div>
+              <div class="drawer__actions" aria-hidden="true">
+                <span class="mini-btn mini-btn--line"><svg width="13" height="13"><use href="#i-wa"/></svg>Message on WhatsApp</span>
+                <span class="mini-btn mini-btn--line"><svg width="13" height="13"><use href="#i-calplus"/></svg>Book session</span>
+                <span class="mini-btn mini-btn--line">Request payment</span>
+                <span class="ib"><svg width="14" height="14"><use href="#i-more"/></svg></span>
+              </div>
+            </div>
+            <div class="drawer__tabs" role="tablist">
+              <button type="button" role="tab" data-tab="overview" aria-selected="true" tabindex="-1">Overview</button>
+              <button type="button" role="tab" data-tab="program" aria-selected="false" tabindex="-1">Program</button>
+              <button type="button" role="tab" data-tab="nutrition" aria-selected="false" tabindex="-1">Nutrition</button>
+              <button type="button" role="tab" data-tab="checkins" aria-selected="false" tabindex="-1">Check-ins</button>
+              <button type="button" role="tab" data-tab="billing" aria-selected="false" tabindex="-1">Billing</button>
+              <button type="button" role="tab" data-tab="notes" aria-selected="false" tabindex="-1">Notes</button>
+            </div>
+
+            <div class="pane" data-pane="overview">
+              <div class="stats" data-d-stats></div>
+              <p class="drawer__h">Upcoming</p>
+              <ul class="list" data-d-upcoming></ul>
+              <p class="drawer__h">Details</p>
+              <dl class="details" data-d-details></dl>
+            </div>
+            <div class="pane" data-pane="program" hidden>
+              <p class="drawer__h">Current program</p>
+              <div class="card" data-p-current></div>
+              <p class="drawer__h">Previous programs</p>
+              <ul class="list" data-p-history></ul>
+            </div>
+            <div class="pane" data-pane="nutrition" hidden>
+              <p class="drawer__h">Current plan</p>
+              <div class="card" data-n-current></div>
+            </div>
+            <div class="pane" data-pane="checkins" hidden>
+              <p class="drawer__h">Check-ins</p>
+              <ul class="list" data-c-list></ul>
+            </div>
+            <div class="pane" data-pane="billing" hidden>
+              <p class="drawer__h">Payments</p>
+              <ul class="list" data-b-list></ul>
+            </div>
+            <div class="pane" data-pane="notes" hidden>
+              <p class="drawer__h">Notes</p>
+              <p class="notes" data-notes></p>
+            </div>
+          </aside>
         </div>
       </div>
-
-      <!-- client drawer: filled in by app.js -->
-      <aside class="drawer" data-drawer aria-label="Client details" aria-hidden="true">
-        <div class="drawer__head">
-          <i class="av drawer__av" data-d-av></i>
-          <span><b data-d-name></b><small data-d-meta></small></span>
-          <button type="button" class="drawer__x" data-d-close aria-label="Close" tabindex="-1"><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg></button>
-        </div>
-        <div class="drawer__tabs" role="tablist">
-          <button type="button" role="tab" data-tab="overview" aria-selected="true" tabindex="-1">Overview</button>
-          <button type="button" role="tab" data-tab="program" aria-selected="false" tabindex="-1">Program</button>
-          <button type="button" role="tab" data-tab="checkins" aria-selected="false" tabindex="-1">Check-ins</button>
-          <button type="button" role="tab" data-tab="billing" aria-selected="false" tabindex="-1">Billing</button>
-        </div>
-
-        <div class="pane" data-pane="overview">
-          <div class="drawer__sec">
-            <div class="drawer__row"><p class="drawer__label">This week</p><small data-d-done></small></div>
-            <ol class="week" data-d-week></ol>
-            <p class="week__next" data-d-next></p>
-          </div>
-          <div class="drawer__sec">
-            <div class="stats" data-d-stats></div>
-          </div>
-          <div class="drawer__sec">
-            <div class="drawer__row"><p class="drawer__label" data-d-trend-label></p><small data-d-trend-delta></small></div>
-            <svg class="spark" viewBox="0 0 260 56" preserveAspectRatio="none" aria-hidden="true"><path class="spark__area" data-d-area/><path class="spark__line" data-d-line/></svg>
-          </div>
-        </div>
-
-        <div class="pane" data-pane="program" hidden>
-          <div class="drawer__sec">
-            <div class="drawer__row"><b data-p-block></b><span class="sync" data-p-sync></span></div>
-            <div class="days" data-p-days></div>
-          </div>
-          <ul class="lifts" data-p-list></ul>
-        </div>
-
-        <div class="pane" data-pane="checkins" hidden><ul class="plain" data-c-list></ul></div>
-        <div class="pane" data-pane="billing" hidden><ul class="plain" data-b-list></ul></div>
-      </aside>
 
       <div class="toast" data-toast aria-hidden="true"><span class="toast__icon" data-toast-icon></span><span><b data-toast-title></b><small data-toast-sub></small></span></div>
 
@@ -426,7 +454,7 @@
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Every integration</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Your coaching profile</li>
       </ul>
-      <a class="btn btn--line" href="#start">Start for free</a>
+      <a class="btn btn--line" href="#start">Join the waitlist</a>
     </div>
     <div class="plan plan--main">
       <p class="plan__name">Pay as you grow</p>
@@ -443,7 +471,7 @@
         <input id="clients-range" class="est__range" type="range" min="1" max="30" value="12">
         <div class="est__row est__res"><span id="calc-breakdown">2 free, then 10 × £2</span><span><b id="calc-cost">£20</b> a month</span></div>
       </div>
-      <a class="btn" href="#start">Start for free</a>
+      <a class="btn" href="#start">Join the waitlist</a>
     </div>
   </div>
 
@@ -526,14 +554,17 @@
 <section class="start" id="start" data-nav="paper" aria-labelledby="start-h">
   <div class="frame start__grid">
     <div class="start__cell">
-      <p class="start__kicker">Get started</p>
-      <h2 id="start-h">Start coaching on Practice today</h2>
-      <p class="start__p">Free for your first two clients. No card needed.</p>
+      <p class="start__kicker">Early access</p>
+      <h2 id="start-h">Be one of the first coaches on Practice</h2>
+      <p class="start__p">We’re letting coaches in a few at a time. Join the waitlist and we’ll email you when it’s your turn. Free for your first two clients.</p>
       <form class="signup" novalidate>
         <label class="sr" for="email">Your email</label>
         <input id="email" name="email" type="email" autocomplete="email" placeholder="Your email" required>
-        <button class="btn btn--light" type="submit">Start for free</button>
+        <!-- left empty by people; bots that fill it in are thanked and ignored -->
+        <input class="hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn--light" type="submit">Join the waitlist</button>
       </form>
+      <p class="signup__note">We’ll only use your email to tell you when it’s your turn. <a href="privacy.html#s2">Privacy policy</a></p>
       <p class="signup__msg" role="status" aria-live="polite"></p>
       <div class="works" aria-label="Works with Hevy, Strong, Garmin, Runna, MyFitnessPal, Notion and Google Meet">
         <span>Works with</span>

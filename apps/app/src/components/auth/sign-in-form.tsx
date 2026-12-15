@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import Link from "next/link"
 import { ArrowLeft, Loader2, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,18 +10,20 @@ import { createClient } from "@/lib/supabase/client"
 import { safeNext } from "@/lib/safe-next"
 import { AppleIcon, GoogleIcon } from "./provider-icons"
 
+export const WAITLIST_URL = "https://www.ourpractice.co/#start"
+const INVITE_ONLY = "There's no Practice account for that address yet. Practice is invite-only for now: join the waitlist and we'll email you when it's your turn."
+
 const ERRORS: Record<string, string> = {
   oauth: "That sign-in didn't go through. Please try again.",
   link: "That link has expired, was already used, or was opened in a different browser. Enter your email to get a new one.",
+  invite: INVITE_ONLY,
 }
-
-type Mode = "login" | "signup"
 
 // Apple sign-in needs an Apple Developer account and keys; the button stays hidden until
 // NEXT_PUBLIC_APPLE_SIGN_IN=1 is set (in .env.local and on Vercel) after Supabase is configured.
 const APPLE_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "1"
 
-export function SignInForm({ mode }: { mode: Mode }) {
+export function SignInForm() {
   const params = useSearchParams()
   const router = useRouter()
   const next = safeNext(params.get("next"))
@@ -114,10 +115,8 @@ export function SignInForm({ mode }: { mode: Mode }) {
 
   return (
     <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
-      <h1 className="text-xl font-semibold">{mode === "signup" ? "Create your Practice account" : "Sign in to Practice"}</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        {mode === "signup" ? "Free for your first two clients. No card needed." : "Welcome back. Pick how you'd like to sign in."}
-      </p>
+      <h1 className="text-xl font-semibold">Sign in to Practice</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">Welcome back. Pick how you’d like to sign in.</p>
 
       <div className="mt-6 grid gap-2.5">
         <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("google")} disabled={!!oauthPending}>
@@ -156,17 +155,15 @@ export function SignInForm({ mode }: { mode: Mode }) {
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        {mode === "signup" ? (
-          <>Already have an account? <Link href={`/login${next !== "/home" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground hover:underline">Sign in</Link></>
-        ) : (
-          <>New to Practice? <Link href="/signup" className="font-medium text-foreground hover:underline">Create an account</Link></>
-        )}
+        New to Practice? <a href={WAITLIST_URL} className="font-medium text-foreground hover:underline">Join the waitlist</a>
       </p>
     </div>
   )
 }
 
 function friendly(message: string) {
+  // Practice is invite-only: the database refuses new accounts that haven't been let in.
+  if (/saving new user|signups not allowed/i.test(message)) return INVITE_ONLY
   if (/rate limit/i.test(message)) return "Too many emails just now. Please wait a minute and try again."
   return message
 }

@@ -7,7 +7,7 @@ import { PageBody, PageHeader } from "@/components/page-header"
 import { BusinessForm } from "@/components/settings/business-form"
 import { PracticeImage } from "@/components/settings/practice-image"
 import { DeleteAccount, DisconnectButton } from "@/components/settings/danger-zone"
-import { AiApps } from "@/components/settings/ai-apps"
+import { McpSetup } from "@/components/settings/mcp-setup"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getScope, getUser } from "@/lib/dal"
@@ -109,8 +109,8 @@ async function Settings() {
         </ul>
       </Section>
 
-      <Section id="ai" title="AI apps" description="Let Claude and other AI assistants read your clients, check-ins, calendar, programs and billing, so you can ask about them in plain English. They can’t change anything.">
-        <AiApps url={`${env.siteUrl}/api/mcp`} apps={aiApps} />
+      <Section id="mcp" title="MCP">
+        <McpSetup url={`${env.siteUrl}/api/mcp`} apps={aiApps} />
       </Section>
 
       <Section id="data" title="Your data" description="Download everything in your practice as a JSON file: clients, programs, check-ins, messages and payments.">

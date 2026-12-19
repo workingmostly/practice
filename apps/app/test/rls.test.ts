@@ -271,6 +271,30 @@ describe("programs", () => {
     }
   })
 
+  it("save plans set by set, and duplicate every set", async () => {
+    const programId = await asUser(db, JESS, async () =>
+      (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name) values ($1, 'Sets') returning id`, [jessWs])).rows[0].id,
+    )
+    const setList = [
+      { kind: "warmup", reps: "8", weight: "40", rpe: "", time: "" },
+      { kind: "working", reps: "5", weight: "70", rpe: "8", time: "" },
+    ]
+    const payload = [{ name: "Upper", exercises: [
+      { name: "Bench Press", exercise_id: "bench-press-barbell", measure: "weight_reps", set_list: setList, sets: "1", reps: "5", load: "70 kg", rest: "150s", rest_seconds: 150, superset: "a", notes: "" },
+    ] }]
+    await asUser(db, JESS, () => db.query(`select public.save_program_days($1, $2::jsonb)`, [programId, JSON.stringify(payload)]))
+    const copy = await asUser(db, JESS, async () =>
+      (await db.query<{ id: string }>(`select public.duplicate_program($1, 'Sets 2') as id`, [programId])).rows[0].id,
+    )
+    for (const id of [programId, copy]) {
+      const { rows } = await asUser(db, JESS, () =>
+        db.query(`select e.exercise_id, e.measure, e.set_list, e.rest_seconds, e.superset, e.sets, e.load from public.program_exercises e
+                    join public.program_days d on d.id = e.day_id where d.program_id = $1`, [id]),
+      )
+      expect(rows).toEqual([{ exercise_id: "bench-press-barbell", measure: "weight_reps", set_list: setList, rest_seconds: 150, superset: "a", sets: 1, load: "70 kg" }])
+    }
+  })
+
   it("save days and exercises in one go, and duplicate them", async () => {
     const programId = await asUser(db, JESS, async () =>
       (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name) values ($1, 'Strength') returning id`, [jessWs])).rows[0].id,

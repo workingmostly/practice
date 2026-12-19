@@ -805,6 +805,11 @@ export type Database = {
           rest: string | null
           sets: number | null
           workspace_id: string
+          exercise_id: string | null
+          measure: string | null
+          rest_seconds: number | null
+          set_list: Json | null
+          superset: string | null
         }
         ComputedFields: never
         Insert: {
@@ -818,6 +823,11 @@ export type Database = {
           rest?: string | null
           sets?: number | null
           workspace_id: string
+          exercise_id?: string | null
+          measure?: string | null
+          rest_seconds?: number | null
+          set_list?: Json | null
+          superset?: string | null
         }
         Update: {
           day_id?: string
@@ -830,6 +840,11 @@ export type Database = {
           rest?: string | null
           sets?: number | null
           workspace_id?: string
+          exercise_id?: string | null
+          measure?: string | null
+          rest_seconds?: number | null
+          set_list?: Json | null
+          superset?: string | null
         }
         Relationships: [
           {

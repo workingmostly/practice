@@ -1,6 +1,7 @@
 import "server-only"
 import { getScope, getUser } from "@/lib/dal"
 import { formatWhen, periodStarts } from "@/lib/format"
+import { coachesTraining, toOffers } from "@/lib/offers"
 
 export async function getHome() {
   const [{ supabase, wsId, workspace }, user] = await Promise.all([getScope(), getUser()])
@@ -8,7 +9,7 @@ export async function getHome() {
   const p = periodStarts(now, workspace.timezone)
   const in7 = new Date(p.today.getTime() + 8 * 86_400_000)
 
-  const [active, weekCheckIns, paid, outstanding, enquiries, review, tasks, upcoming, recent, google, stripe, clientCount, programCount] = await Promise.all([
+  const [active, weekCheckIns, paid, outstanding, enquiries, review, tasks, upcoming, recent, google, stripe, clientCount, programCount, planCount] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
     supabase.from("check_ins").select("status").eq("workspace_id", wsId).gte("scheduled_at", p.week.toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
     supabase.from("invoices").select("amount_pence").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", p.month.toISOString()).lt("paid_at", p.nextMonth.toISOString()),
@@ -24,7 +25,10 @@ export async function getHome() {
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("programs").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
+    supabase.from("nutrition_plans").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
   ])
+  // Nutrition-only practices are asked for a nutrition plan instead of a training plan.
+  const training = coachesTraining(toOffers(workspace.offers))
 
   const sum = (rows: { amount_pence: number }[] | null) => (rows ?? []).reduce((t, r) => t + r.amount_pence, 0)
   const checkIns = weekCheckIns.data ?? []
@@ -69,9 +73,12 @@ export async function getHome() {
         key: "client", label: "Add your first client", description: "Bring in a client yourself, or import a list as a CSV.",
         cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients?new=1", logos: [] as string[],
       },
-      {
+      training ? {
         key: "program", label: "Build a training plan", description: "Start from a split like push, pull, legs, then make it yours.",
-        cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/plans?new=1", logos: [] as string[],
+        cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/training?new=1", logos: [] as string[],
+      } : {
+        key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets, then give the plan to clients.",
+        cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition/new", logos: [] as string[],
       },
       {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",

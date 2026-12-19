@@ -1,11 +1,13 @@
 import {
-  CalendarDays, ClipboardCheck, CreditCard, House, IdCard, Inbox, LibraryBig, NotebookText, Users,
+  CalendarDays, ClipboardCheck, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Salad, Users,
   type LucideIcon,
 } from "lucide-react"
+import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 
-export type NavKey = "home" | "inbox" | "calendar" | "clients" | "check-ins" | "programs" | "content" | "billing" | "profile"
+export type NavKey = "home" | "inbox" | "calendar" | "clients" | "check-ins" | "training" | "nutrition" | "content" | "billing" | "profile"
 
-export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon }
+/** `needs`: only shown to practices that coach it (see lib/offers). */
+export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon; needs?: "training" | "nutrition" }
 
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
@@ -21,7 +23,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Library",
     items: [
-      { key: "programs", href: "/plans", label: "Plans", icon: NotebookText },
+      { key: "training", href: "/training", label: "Training", icon: Dumbbell, needs: "training" },
+      { key: "nutrition", href: "/nutrition", label: "Nutrition", icon: Salad, needs: "nutrition" },
       { key: "content", href: "/content", label: "Content", icon: LibraryBig },
     ],
   },
@@ -35,6 +38,9 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ]
 
 export const ALL_NAV = NAV_GROUPS.flatMap((g) => g.items)
+
+export const showsItem = (item: NavItem, offers: Offers) =>
+  item.needs === "training" ? coachesTraining(offers) : item.needs === "nutrition" ? coachesNutrition(offers) : true
 
 /** Bottom tab bar on phones; everything else lives under "More". */
 export const MOBILE_TABS: NavKey[] = ["home", "inbox", "clients", "calendar"]

@@ -4,15 +4,16 @@ import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { NAV_GROUPS, type NavItem } from "@/lib/nav"
+import { NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
+import type { Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { SIDEBAR_MOTION, sidebarFade, useSidebar } from "./sidebar-frame"
 
-type Props = { meta: Promise<NavMeta>; onNavigate?: () => void; forceExpanded?: boolean }
+type Props = { meta: Promise<NavMeta>; offers: Promise<Offers>; onNavigate?: () => void; forceExpanded?: boolean }
 
 /**
- * The address is only known at request time on pages like /plans/[id], so the list
+ * The address is only known at request time on pages like /training/[id], so the list
  * first renders with nothing highlighted, then the live version marks the current page.
  */
 export function NavLinks(props: Props) {
@@ -27,7 +28,7 @@ function LiveNavLinks(props: Props) {
   return <NavList {...props} pathname={usePathname()} />
 }
 
-function NavList({ meta, onNavigate, forceExpanded = false, pathname }: Props & { pathname: string }) {
+function NavList({ meta, offers, onNavigate, forceExpanded = false, pathname }: Props & { pathname: string }) {
   const collapsed = useSidebar().collapsed && !forceExpanded
   const isActive = (item: NavItem) => Boolean(pathname) && (pathname === item.href || pathname.startsWith(item.href + "/"))
 
@@ -55,9 +56,16 @@ function NavList({ meta, onNavigate, forceExpanded = false, pathname }: Props & 
             />
           </div>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
-            {group.items.map((item) => (
-              <NavRow key={item.key} item={item} active={isActive(item)} meta={meta} collapsed={collapsed} onNavigate={onNavigate} />
-            ))}
+            {group.items.map((item) => {
+              const row = <NavRow key={item.key} item={item} active={isActive(item)} meta={meta} collapsed={collapsed} onNavigate={onNavigate} />
+              if (!item.needs) return row
+              // Shown while the practice loads (most coach both), then hidden if they don't coach it.
+              return (
+                <Suspense key={item.key} fallback={row}>
+                  <Gate offers={offers} item={item}>{row}</Gate>
+                </Suspense>
+              )
+            })}
           </ul>
         </div>
       ))}
@@ -103,6 +111,10 @@ function NavRow({
       </Tooltip>
     </li>
   )
+}
+
+function Gate({ offers, item, children }: { offers: Promise<Offers>; item: NavItem; children: React.ReactNode }) {
+  return showsItem(item, use(offers)) ? children : null
 }
 
 function Meta({ meta, k }: { meta: Promise<NavMeta>; k: NavItem["key"] }) {

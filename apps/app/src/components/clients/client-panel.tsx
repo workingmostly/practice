@@ -15,6 +15,7 @@ import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
 import { CONTACT_METHODS, NUTRITION_APPS, SPLITS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
 import type { ClientDetail } from "@/lib/data/clients"
+import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { formatDay, formatMoney } from "@/lib/format"
 import { AppIcon, ClientAvatar } from "./client-avatar"
@@ -174,7 +175,7 @@ export function OpeningPanel() {
         </div>
       </div>
       <div className="flex h-11 items-center gap-5 border-b border-hairline px-5 sm:px-7">
-        {["Overview", "Training", "Nutrition", "Check-ins", "Billing", "Notes"].map((t, i) => (
+        {tabsFor(c.offers).map(([, t], i) => (
           <span key={t} className={cn("text-sm", i === 0 ? "font-medium text-foreground" : "text-muted-foreground")}>{t}</span>
         ))}
       </div>
@@ -189,6 +190,18 @@ export function OpeningPanel() {
   )
 }
 
+/** The profile's tabs, without Training or Nutrition for a practice that doesn't coach it. */
+function tabsFor(offers: Offers): [string, string][] {
+  return [
+    ["overview", "Overview"],
+    ...(coachesTraining(offers) ? [["program", "Training"] as [string, string]] : []),
+    ...(coachesNutrition(offers) ? [["nutrition", "Nutrition"] as [string, string]] : []),
+    ["check-ins", "Check-ins"],
+    ["billing", "Billing"],
+    ["notes", "Notes"],
+  ]
+}
+
 /**
  * A client's profile: who they are, quick actions, and tabs for their program, nutrition, check-ins,
  * billing and notes. Shown in the panel over the clients table, and on its own page at /clients/[id].
@@ -201,7 +214,11 @@ export function ClientProfile({
   const { client } = detail
   // The tab is kept here and written to the address bar directly: the profile already has every tab's
   // data, so switching needs nothing from the server.
-  const [tab, setTabState] = useState(() => params.get("tab") ?? "overview")
+  const tabs = tabsFor(detail.offers)
+  const [tab, setTabState] = useState(() => {
+    const t = params.get("tab")
+    return t && tabs.some(([v]) => v === t) ? t : "overview"
+  })
   const setTab = (t: string) => {
     setTabState(t)
     const p = new URLSearchParams(window.location.search)
@@ -247,12 +264,7 @@ export function ClientProfile({
       <Tabs value={tab} onValueChange={setTab} className="gap-0">
         <div className={cn("overflow-x-auto border-b border-hairline", pad)}>
           <TabsList variant="line" className="h-11">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="program">Training</TabsTrigger>
-            <TabsTrigger value="nutrition">Nutrition</TabsTrigger>
-            <TabsTrigger value="check-ins">Check-ins</TabsTrigger>
-            <TabsTrigger value="billing">Billing</TabsTrigger>
-            <TabsTrigger value="notes">Notes</TabsTrigger>
+            {tabs.map(([v, label]) => <TabsTrigger key={v} value={v}>{label}</TabsTrigger>)}
           </TabsList>
         </div>
         <div className={cn("py-5", pad, page && "max-w-4xl")}>
@@ -325,12 +337,14 @@ function Overview({ detail }: { detail: ClientDetail }) {
   const program = detail.programHistory.find((p) => p.is_current)?.programs
   const plan = detail.nutritionHistory.find((n) => n.is_current)?.nutrition_plans
   const [editing, setEditing] = useState(false)
+  const showTraining = coachesTraining(detail.offers)
+  const showNutrition = coachesNutrition(detail.offers)
 
   return (
     <>
-      <div className="mb-7 grid gap-3 sm:grid-cols-3">
-        <Stat label="Training" value={program ? program.name : "Not set"} sub={program ? labelOf(SPLITS, program.split) : null} />
-        <Stat label="Nutrition" value={plan ? (plan.calories ? `${plan.calories} kcal` : plan.name) : "Not set"} sub={plan?.protein_g ? `${plan.protein_g}g protein` : null} />
+      <div className={cn("mb-7 grid gap-3", showTraining && showNutrition ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+        {showTraining ? <Stat label="Training" value={program ? program.name : "Not set"} sub={program ? labelOf(SPLITS, program.split) : null} /> : null}
+        {showNutrition ? <Stat label="Nutrition" value={plan ? (plan.calories ? `${plan.calories} kcal` : plan.name) : "Not set"} sub={plan?.protein_g ? `${plan.protein_g}g protein` : null} /> : null}
         <Stat label="Next session" value={detail.events[0]?.when ?? "None booked"} sub={detail.events[0]?.title ?? null} />
       </div>
 
@@ -360,6 +374,7 @@ function Overview({ detail }: { detail: ClientDetail }) {
           <ClientForm
             action={updateClient.bind(null, client.id)}
             client={client}
+            offers={detail.offers}
             submitLabel="Save"
             onDone={() => { setEditing(false); toast.success("Saved") }}
           />
@@ -369,14 +384,18 @@ function Overview({ detail }: { detail: ClientDetail }) {
             <Detail label="Phone number" value={client.phone} />
             <Detail label="Preferred contact method" value={[labelOf(CONTACT_METHODS, client.preferred_contact), client.contact_handle].filter(Boolean).join(" · ") || null} />
             <Detail label="Started" value={client.started_on ? formatDay(client.started_on) : null} />
-            <div>
-              <dt className="text-xs text-muted-foreground">Training app</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5">{training ? <><AppIcon src={training.icon} label={training.label} />{training.label}</> : "Not set"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Nutrition app</dt>
-              <dd className="mt-0.5 flex items-center gap-1.5">{nutritionApp ? <><AppIcon src={nutritionApp.icon} label={nutritionApp.label} />{nutritionApp.label}</> : "Not set"}</dd>
-            </div>
+            {showTraining ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">Training app</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5">{training ? <><AppIcon src={training.icon} label={training.label} />{training.label}</> : "Not set"}</dd>
+              </div>
+            ) : null}
+            {showNutrition ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">Nutrition app</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5">{nutritionApp ? <><AppIcon src={nutritionApp.icon} label={nutritionApp.label} />{nutritionApp.label}</> : "Not set"}</dd>
+              </div>
+            ) : null}
           </dl>
         )}
       </Section>
@@ -451,10 +470,10 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
     <>
       <Section
         title="Current training plan"
-        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="training plan" newHref="/plans?new=1" />}
+        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="training plan" newHref="/training?new=1" />}
       >
         {current?.programs ? (
-          <Link href={`/plans/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
+          <Link href={`/training/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
             <div className="font-medium">{current.programs.name}</div>
             <div className="text-sm text-muted-foreground">
               {[labelOf(SPLITS, current.programs.split), current.programs.weeks ? `${current.programs.weeks} weeks` : null, `since ${formatDay(current.starts_on)}`].filter(Boolean).join(" · ")}
@@ -479,10 +498,10 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
     <>
       <Section
         title="Current plan"
-        action={<Assign options={detail.allPlans} current={plan?.id ?? null} onAssign={(id) => assignNutrition(detail.client.id, id)} noun="nutrition plan" newHref="/plans/nutrition/new" />}
+        action={<Assign options={detail.allPlans} current={plan?.id ?? null} onAssign={(id) => assignNutrition(detail.client.id, id)} noun="nutrition plan" newHref="/nutrition/new" />}
       >
         {plan ? (
-          <Link href={`/plans/nutrition/${plan.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
+          <Link href={`/nutrition/${plan.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
             <div className="font-medium">{plan.name}</div>
             <div className="mt-2 grid grid-cols-4 gap-2 text-sm">
               <Macro label="Calories" value={plan.calories} unit="kcal" />

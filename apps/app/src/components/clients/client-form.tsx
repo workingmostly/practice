@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { NativeSelect } from "@/components/ui/native-select"
 import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
+import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import type { Tables } from "@/lib/supabase/types"
 import type { FormState } from "@/app/(app)/clients/actions"
 import { AppSelect, ContactSelect, StatusSelect } from "./app-select"
@@ -17,7 +18,7 @@ import { GoalsPicker } from "./goals-picker"
 export type Option = { id: string; name: string }
 
 export function ClientForm({
-  action, client, programs, plans, submitLabel, onDone,
+  action, client, programs, plans, submitLabel, onDone, offers = "both",
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>
   client?: Partial<Tables<"clients">>
@@ -25,7 +26,11 @@ export function ClientForm({
   plans?: Option[]
   submitLabel: string
   onDone?: (id?: string) => void
+  /** Hides the training or nutrition fields a practice doesn't use, keeping whatever was saved. */
+  offers?: Offers
 }) {
+  const training = coachesTraining(offers)
+  const nutrition = coachesNutrition(offers)
   const [state, formAction, pending] = useActionState(action, null)
   const [contact, setContact] = useState<string>(client?.preferred_contact ?? "whatsapp")
   const startedRef = useRef<HTMLInputElement>(null)
@@ -74,16 +79,20 @@ export function ClientForm({
         </Field>
       </Row>
       <Row>
-        <Field label="Training app" htmlFor="training_app">
-          <AppSelect id="training_app" name="training_app" apps={TRAINING_APPS} defaultValue={client?.training_app ?? null} />
-        </Field>
-        <Field label="Nutrition app" htmlFor="nutrition_app">
-          <AppSelect id="nutrition_app" name="nutrition_app" apps={NUTRITION_APPS} defaultValue={client?.nutrition_app ?? null} />
-        </Field>
+        {training ? (
+          <Field label="Training app" htmlFor="training_app">
+            <AppSelect id="training_app" name="training_app" apps={TRAINING_APPS} defaultValue={client?.training_app ?? null} />
+          </Field>
+        ) : <input type="hidden" name="training_app" value={client?.training_app ?? ""} />}
+        {nutrition ? (
+          <Field label="Nutrition app" htmlFor="nutrition_app">
+            <AppSelect id="nutrition_app" name="nutrition_app" apps={NUTRITION_APPS} defaultValue={client?.nutrition_app ?? null} />
+          </Field>
+        ) : <input type="hidden" name="nutrition_app" value={client?.nutrition_app ?? ""} />}
       </Row>
-      {programs || plans ? (
+      {(programs && training) || (plans && nutrition) ? (
         <Row>
-          {programs ? (
+          {programs && training ? (
             <Field label="Training plan" htmlFor="program_id">
               <NativeSelect id="program_id" name="program_id" defaultValue="">
                 <option value="">None yet</option>
@@ -91,7 +100,7 @@ export function ClientForm({
               </NativeSelect>
             </Field>
           ) : null}
-          {plans ? (
+          {plans && nutrition ? (
             <Field label="Nutrition plan" htmlFor="nutrition_plan_id">
               <NativeSelect id="nutrition_plan_id" name="nutrition_plan_id" defaultValue="">
                 <option value="">None yet</option>

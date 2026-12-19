@@ -1,35 +1,43 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { NotebookText, Plus } from "lucide-react"
+import { Dumbbell, Plus } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
-import { ProgramsTabs } from "@/components/programs/programs-tabs"
+import { ClientApps, WithoutPlan } from "@/components/programs/library-extras"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SPLITS, labelOf } from "@/lib/clients"
 import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
 import { NewProgram } from "@/components/programs/new-program"
 
-export const metadata: Metadata = { title: "Plans" }
+export const metadata: Metadata = { title: "Training" }
 
 export default function Page() {
   return (
     <>
       <PageHeader
-        title="Plans"
+        title="Training"
         actions={
           <Suspense fallback={<Button size="sm" disabled><Plus /> New training plan</Button>}>
             <NewProgramButton />
           </Suspense>
         }
-      >
-        <ProgramsTabs />
-      </PageHeader>
-      <Suspense fallback={<GridSkeleton />}>
-        <Programs />
-      </Suspense>
+      />
+      <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <Suspense fallback={<GridSkeleton />}>
+            <Programs />
+          </Suspense>
+          <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
+            <WithoutPlan kind="training" />
+          </Suspense>
+        </div>
+        <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+          <ClientApps kind="training" />
+        </Suspense>
+      </div>
     </>
   )
 }
@@ -43,7 +51,7 @@ async function Programs() {
   if (!programs.length) {
     return (
       <EmptyState
-        icon={NotebookText}
+        icon={Dumbbell}
         title="Build your first training plan"
         actions={<NewProgramButton size="default" />}
       >
@@ -59,14 +67,14 @@ async function Programs() {
   ].filter((g) => g.items.length)
 
   return (
-    <div className="grid gap-8 px-4 py-5 sm:px-6">
+    <div className="grid gap-8">
       {groups.map((g) => (
         <section key={g.label}>
           <h2 className="mb-3 text-sm font-semibold text-muted-foreground">{g.label}</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
             {g.items.map((p) => (
               <li key={p.id}>
-                <Link href={`/plans/${p.id}`} className="block h-full rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
+                <Link href={`/training/${p.id}`} className="block h-full rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
                   <div className="font-medium">{p.name}</div>
                   <div className="mt-0.5 text-sm text-muted-foreground">
                     {[labelOf(SPLITS, p.split), `${p.days} day${p.days === 1 ? "" : "s"}`, p.weeks ? `${p.weeks} weeks` : null].filter(Boolean).join(" · ")}
@@ -93,7 +101,7 @@ async function Programs() {
 
 function GridSkeleton() {
   return (
-    <div className="grid gap-3 px-4 py-5 sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
       {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
     </div>
   )

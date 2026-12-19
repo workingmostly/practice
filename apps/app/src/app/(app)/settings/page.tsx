@@ -14,6 +14,7 @@ import { getScope, getUser } from "@/lib/dal"
 import { stripeConfigured } from "@/lib/stripe"
 import { env } from "@/lib/env"
 import { formatDay } from "@/lib/format"
+import { toOffers } from "@/lib/offers"
 
 export const metadata: Metadata = { title: "Settings" }
 
@@ -57,7 +58,7 @@ async function Settings() {
       <Section id="practice" title="Practice">
         <PracticeImage owner={owner} name={workspace.name} url={workspace.logo_url} />
         <div className="h-px bg-hairline" />
-        <BusinessForm owner={owner} initial={{ name: workspace.name, handle: workspace.handle, timezone: workspace.timezone, currency: workspace.currency }} />
+        <BusinessForm owner={owner} initial={{ name: workspace.name, handle: workspace.handle, timezone: workspace.timezone, currency: workspace.currency, offers: toOffers(workspace.offers) }} />
       </Section>
 
       <Section id="members" title="People" description="Inviting a team is coming later. For now each practice has one owner.">

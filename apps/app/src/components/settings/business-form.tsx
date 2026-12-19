@@ -9,10 +9,12 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { saveBusiness } from "@/app/(app)/settings/actions"
 import { PROFILE_HOST } from "@/lib/profile"
+import type { Offers } from "@/lib/offers"
+import { OffersPicker } from "@/components/offers-picker"
 
 const CURRENCIES = [["GBP", "Pound sterling (£)"], ["EUR", "Euro (€)"], ["USD", "US dollar ($)"], ["AUD", "Australian dollar"], ["CAD", "Canadian dollar"], ["NZD", "New Zealand dollar"]]
 
-export function BusinessForm({ initial, owner }: { initial: { name: string; handle: string; timezone: string; currency: string }; owner: boolean }) {
+export function BusinessForm({ initial, owner }: { initial: { name: string; handle: string; timezone: string; currency: string; offers: Offers }; owner: boolean }) {
   const [v, setV] = useState(initial)
   const [pending, start] = useTransition()
   const zones = Intl.supportedValuesOf("timeZone")
@@ -41,6 +43,13 @@ export function BusinessForm({ initial, owner }: { initial: { name: string; hand
             <input id="s-handle" className="min-w-0 flex-1 bg-transparent py-1.5 pr-3 text-sm outline-none" value={v.handle} onChange={(e) => setV({ ...v, handle: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} maxLength={40} />
           </div>
           {v.handle !== initial.handle ? <p className="text-xs text-muted-foreground">Links to your old address will stop working.</p> : null}
+        </div>
+        <div className="grid gap-1.5">
+          <Label asChild><span>What you coach</span></Label>
+          <OffersPicker value={v.offers} onChange={(offers) => setV({ ...v, offers })} disabled={!owner} />
+          <p className="text-xs text-muted-foreground">
+            Decides whether you see Training, Nutrition or both in your Library and on clients. Nothing is deleted if you change it.
+          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">

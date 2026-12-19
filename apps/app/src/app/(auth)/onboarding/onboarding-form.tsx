@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toHandle } from "@/lib/handle"
+import type { Offers } from "@/lib/offers"
+import { OffersPicker } from "@/components/offers-picker"
 import { checkHandle, createWorkspace } from "./actions"
 
 export function OnboardingForm({ suggestedName }: { suggestedName: string }) {
   const [name, setName] = useState(suggestedName)
   const [handle, setHandle] = useState(toHandle(suggestedName))
   const [handleTouched, setHandleTouched] = useState(false)
+  const [offers, setOffers] = useState<Offers>("both")
   const [result, setResult] = useState<{ handle: string; ok: boolean; message: string | null } | null>(null)
   // Only trust a result for the handle currently typed.
   const check = handle && result?.handle === handle ? result : null
@@ -26,7 +29,7 @@ export function OnboardingForm({ suggestedName }: { suggestedName: string }) {
   return (
     <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
       <h1 className="text-xl font-semibold">Set up your practice</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">You can change both of these later in Settings.</p>
+      <p className="mt-1.5 text-sm text-muted-foreground">You can change all of these later in Settings.</p>
 
       <form action={action} className="mt-6 grid gap-5">
         <div className="grid gap-2">
@@ -68,6 +71,10 @@ export function OnboardingForm({ suggestedName }: { suggestedName: string }) {
           <p id="handle-help" className={`text-xs ${check && !check.ok ? "text-destructive" : "text-muted-foreground"}`}>
             {check?.message ?? "Where clients find your public profile and enquiry form."}
           </p>
+        </div>
+        <div className="grid gap-2">
+          <Label asChild><span>What do you coach?</span></Label>
+          <OffersPicker value={offers} onChange={setOffers} />
         </div>
         {state?.error ? <p role="alert" className="text-sm text-destructive">{state.error}</p> : null}
         <Button type="submit" size="lg" className="h-11" disabled={pending || !name.trim() || check?.ok === false}>

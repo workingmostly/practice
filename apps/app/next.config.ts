@@ -4,11 +4,15 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   transpilePackages: ["@practice/brand"],
-  // Programs were renamed to plans: keep old links and bookmarks working.
+  // Programs became Plans, then Plans split into Training and Nutrition: keep old links and bookmarks working.
   async redirects() {
     return [
-      { source: "/programs", destination: "/plans", permanent: true },
-      { source: "/programs/:path*", destination: "/plans/:path*", permanent: true },
+      { source: "/programs", destination: "/training", permanent: true },
+      { source: "/plans", destination: "/training", permanent: true },
+      { source: "/:old(plans|programs)/nutrition/:path*", destination: "/nutrition/:path*", permanent: true },
+      { source: "/:old(plans|programs)/nutrition", destination: "/nutrition", permanent: true },
+      { source: "/:old(plans|programs)/integrations", destination: "/training", permanent: true },
+      { source: "/:old(plans|programs)/:path*", destination: "/training/:path*", permanent: true },
     ]
   },
   experimental: {

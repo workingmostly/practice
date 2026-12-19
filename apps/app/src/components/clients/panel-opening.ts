@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import type { Offers } from "@/lib/offers"
 
 /**
  * Lets the client panel appear the moment a row is clicked. The row already knows the client's name,
@@ -8,7 +9,7 @@ import { useSyncExternalStore } from "react"
  *
  * `opening` is the client a click asked for; `shown` is the client whose full panel is on screen.
  */
-export type Opening = { id: string; name: string; avatarUrl: string | null; status: string; goals: string[] }
+export type Opening = { id: string; name: string; avatarUrl: string | null; status: string; goals: string[]; offers: Offers }
 type State = { opening: Opening | null; shown: string | null }
 
 let state: State = { opening: null, shown: null }

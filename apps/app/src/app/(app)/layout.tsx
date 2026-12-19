@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import { getNavMeta } from "@/lib/nav-meta"
+import { getNavMeta, getOffers } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
 import { HelpLink } from "@/components/shell/help-link"
 import { InstallGuideHost } from "@/components/install/install-guide"
@@ -17,6 +17,7 @@ import { WorkspaceMenuServer, WorkspaceMenuSkeleton } from "@/components/shell/w
  */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   const meta = getNavMeta()
+  const offers = getOffers()
 
   return (
     <PaletteProvider>
@@ -28,7 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           }
           search={<SearchButton />}
-          nav={<NavLinks meta={meta} />}
+          nav={<NavLinks meta={meta} offers={offers} />}
           bottom={<HelpLink />}
         />
 
@@ -48,8 +49,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </main>
         </div>
 
-        <MobileTabBar meta={meta} />
-        <CommandPalette />
+        <MobileTabBar meta={meta} offers={offers} />
+        <Suspense fallback={null}>
+          <CommandPalette offers={offers} />
+        </Suspense>
         <InstallGuideHost />
       </div>
     </PaletteProvider>

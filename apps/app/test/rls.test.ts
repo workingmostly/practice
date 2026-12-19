@@ -114,6 +114,18 @@ describe("migrations", () => {
   })
 })
 
+describe("what a practice coaches", () => {
+  it("starts as both, and the owner can change it to training or nutrition only", async () => {
+    await asUser(db, JESS, async () => {
+      expect((await db.query<{ offers: string }>(`select offers from public.workspaces where id = $1`, [jessWs])).rows[0].offers).toBe("both")
+      await db.query(`update public.workspaces set offers = 'nutrition' where id = $1`, [jessWs])
+      expect((await db.query<{ offers: string }>(`select offers from public.workspaces where id = $1`, [jessWs])).rows[0].offers).toBe("nutrition")
+      await expect(db.query(`update public.workspaces set offers = 'physio' where id = $1`, [jessWs])).rejects.toThrow(/check/)
+      await db.query(`update public.workspaces set offers = 'both' where id = $1`, [jessWs])
+    })
+  })
+})
+
 describe("reserved handles", () => {
   it("can't be taken or reported as available", async () => {
     await expect(

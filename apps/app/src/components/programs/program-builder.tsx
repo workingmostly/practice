@@ -12,7 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
 import {
   archiveProgram, assignProgramTo, deleteProgram, duplicateProgram, saveProgram, unassignProgram, type DayInput,
-} from "@/app/(app)/plans/actions"
+} from "@/app/(app)/training/actions"
 import { SPLITS } from "@/lib/clients"
 import type { Tables } from "@/lib/supabase/types"
 import { AssignClients } from "./assign-clients"

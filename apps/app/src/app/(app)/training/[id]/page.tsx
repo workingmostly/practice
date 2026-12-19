@@ -8,9 +8,9 @@ import { getProgram } from "@/lib/data/programs"
 
 export const metadata: Metadata = { title: "Training plan" }
 
-const CRUMBS = [{ label: "Plans", href: "/plans" }]
+const CRUMBS = [{ label: "Training", href: "/training" }]
 
-export default function Page({ params }: PageProps<"/plans/[id]">) {
+export default function Page({ params }: PageProps<"/training/[id]">) {
   return (
     <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
       <Builder params={params} />
@@ -18,7 +18,7 @@ export default function Page({ params }: PageProps<"/plans/[id]">) {
   )
 }
 
-async function Builder({ params }: { params: PageProps<"/plans/[id]">["params"] }) {
+async function Builder({ params }: { params: PageProps<"/training/[id]">["params"] }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const data = await getProgram(id)

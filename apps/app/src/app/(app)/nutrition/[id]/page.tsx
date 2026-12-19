@@ -6,13 +6,13 @@ import { PlanClients } from "@/components/programs/plan-clients"
 import { PlanForm } from "@/components/programs/plan-form"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getPlan } from "@/lib/data/programs"
-import { updatePlan } from "../../actions"
+import { updatePlan } from "../actions"
 
 export const metadata: Metadata = { title: "Nutrition plan" }
 
-const CRUMBS = [{ label: "Plans", href: "/plans" }, { label: "Nutrition plans", href: "/plans/nutrition" }]
+const CRUMBS = [{ label: "Nutrition", href: "/nutrition" }]
 
-export default function Page({ params }: PageProps<"/plans/nutrition/[id]">) {
+export default function Page({ params }: PageProps<"/nutrition/[id]">) {
   return (
     <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
       <Plan params={params} />
@@ -20,7 +20,7 @@ export default function Page({ params }: PageProps<"/plans/nutrition/[id]">) {
   )
 }
 
-async function Plan({ params }: { params: PageProps<"/plans/nutrition/[id]">["params"] }) {
+async function Plan({ params }: { params: PageProps<"/nutrition/[id]">["params"] }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const data = await getPlan(id)

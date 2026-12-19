@@ -1,5 +1,6 @@
 import "server-only"
 import { getScope } from "@/lib/dal"
+import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
 import type { Tables } from "@/lib/supabase/types"
 
@@ -112,6 +113,7 @@ export async function getClientDetail(id: string) {
     client,
     timezone: workspace.timezone,
     currency: workspace.currency,
+    offers: toOffers(workspace.offers),
     programHistory: programs.data ?? [],
     nutritionHistory: nutrition.data ?? [],
     checkIns: checkIns.data ?? [],

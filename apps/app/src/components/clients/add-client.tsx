@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { addClient, importClients } from "@/app/(app)/clients/actions"
 import { ClientForm, type Option } from "./client-form"
+import type { Offers } from "@/lib/offers"
 
 /** "Add client" opens from the button, or from ?new=1 (the command palette and Home use that). */
-export function AddClient({ programs, plans, withImport = true }: { programs: Option[]; plans: Option[]; withImport?: boolean }) {
+export function AddClient({ programs, plans, offers, withImport = true }: { programs: Option[]; plans: Option[]; offers?: Offers; withImport?: boolean }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -42,6 +43,7 @@ export function AddClient({ programs, plans, withImport = true }: { programs: Op
             action={addClient}
             programs={programs}
             plans={plans}
+            offers={offers}
             submitLabel="Add client"
             onDone={(id) => {
               setManual(false)

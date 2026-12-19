@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getClientDetail, listAssignables, listClients } from "@/lib/data/clients"
+import { getWorkspace } from "@/lib/dal"
+import { toOffers } from "@/lib/offers"
 
 export const metadata: Metadata = { title: "Clients" }
 
@@ -38,12 +40,12 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
 }
 
 async function AddClientButton() {
-  const { programs, plans } = await listAssignables()
-  return <AddClient programs={programs} plans={plans} />
+  const [{ programs, plans }, workspace] = await Promise.all([listAssignables(), getWorkspace()])
+  return <AddClient programs={programs} plans={plans} offers={toOffers(workspace.offers)} />
 }
 
 async function ClientsList() {
-  const rows = await listClients()
+  const [rows, workspace] = await Promise.all([listClients(), getWorkspace()])
   if (!rows.length) {
     return (
       <EmptyState icon={Users} title="Add your first client">
@@ -52,7 +54,7 @@ async function ClientsList() {
       </EmptyState>
     )
   }
-  return <ClientsTable rows={rows} />
+  return <ClientsTable rows={rows} offers={toOffers(workspace.offers)} />
 }
 
 async function Panel({ searchParams }: { searchParams: PageProps<"/clients">["searchParams"] }) {

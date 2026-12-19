@@ -14,6 +14,7 @@ const Business = z.object({
   handle: z.string().trim().toLowerCase(),
   timezone: z.string().refine((tz) => Intl.supportedValuesOf("timeZone").includes(tz) || tz === "UTC", "Choose a time zone."),
   currency: z.enum(["GBP", "EUR", "USD", "AUD", "CAD", "NZD"]),
+  offers: z.enum(["training", "nutrition", "both"]),
 })
 
 export async function saveBusiness(input: z.input<typeof Business>): Promise<{ error?: string }> {

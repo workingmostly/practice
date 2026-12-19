@@ -1,7 +1,8 @@
 import "server-only"
-import { getScope } from "@/lib/dal"
+import { getScope, getWorkspace } from "@/lib/dal"
 import { formatTime } from "@/lib/format"
 import type { NavKey } from "@/lib/nav"
+import { toOffers, type Offers } from "@/lib/offers"
 
 export type NavMeta = Partial<Record<NavKey, string>>
 
@@ -33,4 +34,9 @@ export async function getNavMeta(): Promise<NavMeta> {
   if (review.count) meta["check-ins"] = `${review.count} to review`
   if (unpaid.count) meta.billing = `${unpaid.count} unpaid`
   return meta
+}
+
+/** What the practice coaches, which decides whether Training and Nutrition are in the sidebar. */
+export async function getOffers(): Promise<Offers> {
+  return toOffers((await getWorkspace()).offers)
 }

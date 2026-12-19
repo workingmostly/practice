@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, CalendarPlus, Check, Globe, NotebookText, Plus, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { TaskList } from "@/components/home/task-list"
 import { InstallNudge } from "@/components/install/install-guide"
@@ -154,7 +154,7 @@ function CardEmpty({ icon: Icon, title, children, action }: { icon: LucideIcon; 
   )
 }
 
-const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: NotebookText, profile: Globe }
+const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
   const done = items.filter((i) => i.done).length

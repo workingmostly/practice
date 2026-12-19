@@ -7,6 +7,7 @@ import { LifeBuoy, Menu, Search } from "lucide-react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { ALL_NAV, HELP_URL, MOBILE_TABS } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
+import type { Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { NavLinks } from "./nav-links"
 import { usePalette } from "./palette-context"
@@ -29,19 +30,21 @@ export function MobileTopBar({ menu }: { menu: React.ReactNode }) {
   )
 }
 
-export function MobileTabBar({ meta }: { meta: Promise<NavMeta> }) {
+type BarProps = { meta: Promise<NavMeta>; offers: Promise<Offers> }
+
+export function MobileTabBar(props: BarProps) {
   return (
-    <Suspense fallback={<TabBar meta={meta} pathname="" />}>
-      <LiveTabBar meta={meta} />
+    <Suspense fallback={<TabBar {...props} pathname="" />}>
+      <LiveTabBar {...props} />
     </Suspense>
   )
 }
 
-function LiveTabBar({ meta }: { meta: Promise<NavMeta> }) {
-  return <TabBar meta={meta} pathname={usePathname()} />
+function LiveTabBar(props: BarProps) {
+  return <TabBar {...props} pathname={usePathname()} />
 }
 
-function TabBar({ meta, pathname }: { meta: Promise<NavMeta>; pathname: string }) {
+function TabBar({ meta, offers, pathname }: BarProps & { pathname: string }) {
   const [more, setMore] = useState(false)
   const tabs = ALL_NAV.filter((i) => MOBILE_TABS.includes(i.key))
   const inMore = Boolean(pathname) && !tabs.some((t) => pathname.startsWith(t.href))
@@ -88,7 +91,7 @@ function TabBar({ meta, pathname }: { meta: Promise<NavMeta>; pathname: string }
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <div className="px-4">
-            <NavLinks meta={meta} forceExpanded onNavigate={() => setMore(false)} />
+            <NavLinks meta={meta} offers={offers} forceExpanded onNavigate={() => setMore(false)} />
             <a href={HELP_URL} target="_blank" rel="noreferrer" className="mt-4 flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground">
               <LifeBuoy className="size-[17px]" /> Help centre
             </a>

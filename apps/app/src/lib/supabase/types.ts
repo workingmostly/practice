@@ -1075,6 +1075,7 @@ export type Database = {
           location: string | null
           logo_url: string | null
           name: string
+          offers: string
           profile_published: boolean
           specialisms: string[]
           timezone: string
@@ -1093,6 +1094,7 @@ export type Database = {
           location?: string | null
           logo_url?: string | null
           name: string
+          offers?: string
           profile_published?: boolean
           specialisms?: string[]
           timezone?: string
@@ -1110,6 +1112,7 @@ export type Database = {
           location?: string | null
           logo_url?: string | null
           name?: string
+          offers?: string
           profile_published?: boolean
           specialisms?: string[]
           timezone?: string

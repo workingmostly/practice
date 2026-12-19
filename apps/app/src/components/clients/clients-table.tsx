@@ -11,13 +11,16 @@ import { AppFilter, StatusFilter } from "./app-select"
 import { StatusPill } from "./status-pill"
 import { NUTRITION_APPS, SPLITS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
 import type { ClientRow } from "@/lib/data/clients"
+import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { getPanelState, setOpening } from "./panel-opening"
 
 type Sort = "name" | "next" | "recent"
 
-export function ClientsTable({ rows }: { rows: ClientRow[] }) {
+export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offers }) {
+  const training = coachesTraining(offers)
+  const nutrition = coachesNutrition(offers)
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -43,13 +46,13 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
 
   const open = (id: string) => {
     const r = rows.find((x) => x.id === id)
-    if (r && getPanelState().shown !== id) setOpening({ id, name: r.name, avatarUrl: r.avatarUrl, status: r.status, goals: r.goals })
+    if (r && getPanelState().shown !== id) setOpening({ id, name: r.name, avatarUrl: r.avatarUrl, status: r.status, goals: r.goals, offers })
     const next = new URLSearchParams(params)
     next.set("client", id)
     router.push(`${pathname}?${next}`, { scroll: false })
   }
 
-  const apps = [...TRAINING_APPS, ...NUTRITION_APPS].filter((a) => !["other", "none"].includes(a.value) && rows.some((r) => r.trainingApp === a.value || r.nutritionApp === a.value))
+  const apps = [...(training ? TRAINING_APPS : []), ...(nutrition ? NUTRITION_APPS : [])].filter((a) => !["other", "none"].includes(a.value) && rows.some((r) => r.trainingApp === a.value || r.nutritionApp === a.value))
 
   return (
     <div>
@@ -84,10 +87,10 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
                   <Th>
                     <button className="inline-flex items-center gap-1" onClick={() => setSort("next")}>Next session <ArrowUpDown className="size-3" /></button>
                   </Th>
-                  <Th>Training</Th>
+                  {training ? <Th>Training</Th> : null}
                   <Th>Apps</Th>
                   <Th>Goal</Th>
-                  <Th>Nutrition</Th>
+                  {nutrition ? <Th>Nutrition</Th> : null}
                   <Th className="pr-6 text-right">Contact</Th>
                 </tr>
               </thead>
@@ -104,21 +107,25 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
                       </div>
                     </td>
                     <td className="px-3 whitespace-nowrap">{r.nextSession?.label ?? <Muted>None booked</Muted>}</td>
-                    <td className="max-w-48 px-3">
-                      {r.program ? (
-                        <div className="truncate">{labelOf(SPLITS, r.program.split) ?? r.program.name}<div className="truncate text-xs text-muted-foreground">{r.program.name}</div></div>
-                      ) : <Muted>Not set</Muted>}
-                    </td>
-                    <td className="px-3"><Apps r={r} /></td>
+                    {training ? (
+                      <td className="max-w-48 px-3">
+                        {r.program ? (
+                          <div className="truncate">{labelOf(SPLITS, r.program.split) ?? r.program.name}<div className="truncate text-xs text-muted-foreground">{r.program.name}</div></div>
+                        ) : <Muted>Not set</Muted>}
+                      </td>
+                    ) : null}
+                    <td className="px-3"><Apps r={r} offers={offers} /></td>
                     <td className="max-w-64 px-3">{r.goals.length ? <GoalChips goals={r.goals} /> : <Muted>No goals yet</Muted>}</td>
-                    <td className="px-3 whitespace-nowrap">
-                      {r.nutrition ? (
-                        <Link href={`/plans/nutrition/${r.nutrition.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
-                          {r.nutrition.calories ? `${r.nutrition.calories} kcal` : r.nutrition.name}
-                          {r.nutrition.protein ? <span className="text-muted-foreground"> · {r.nutrition.protein}g P</span> : null}
-                        </Link>
-                      ) : <Muted>Not set</Muted>}
-                    </td>
+                    {nutrition ? (
+                      <td className="px-3 whitespace-nowrap">
+                        {r.nutrition ? (
+                          <Link href={`/nutrition/${r.nutrition.id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+                            {r.nutrition.calories ? `${r.nutrition.calories} kcal` : r.nutrition.name}
+                            {r.nutrition.protein ? <span className="text-muted-foreground"> · {r.nutrition.protein}g P</span> : null}
+                          </Link>
+                        ) : <Muted>Not set</Muted>}
+                      </td>
+                    ) : null}
                     <td className="pr-6 pl-3 text-right"><Contact r={r} /></td>
                   </tr>
                 ))}
@@ -136,12 +143,13 @@ export function ClientsTable({ rows }: { rows: ClientRow[] }) {
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{r.name}</span>
                       {r.status !== "active" ? <StatusPill status={r.status} /> : null}
-                      <Apps r={r} />
+                      <Apps r={r} offers={offers} />
                     </div>
                     <div className="truncate text-sm text-muted-foreground">{r.goals.join(", ") || "No goals yet"}</div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       {r.nextSession ? `Next: ${r.nextSession.label}` : "No session booked"}
-                      {r.program ? ` · ${r.program.name}` : ""}
+                      {training && r.program ? ` · ${r.program.name}` : ""}
+                      {!training && nutrition && r.nutrition ? ` · ${r.nutrition.name}` : ""}
                     </div>
                   </div>
                 </button>
@@ -162,9 +170,9 @@ function Muted({ children }: { children: React.ReactNode }) {
   return <span className="text-muted-foreground">{children}</span>
 }
 
-function Apps({ r }: { r: ClientRow }) {
-  const t = appOf(TRAINING_APPS, r.trainingApp)
-  const n = appOf(NUTRITION_APPS, r.nutritionApp)
+function Apps({ r, offers }: { r: ClientRow; offers: Offers }) {
+  const t = coachesTraining(offers) ? appOf(TRAINING_APPS, r.trainingApp) : null
+  const n = coachesNutrition(offers) ? appOf(NUTRITION_APPS, r.nutritionApp) : null
   const list = [t, n].filter((a) => a && a.value !== "none")
   if (!list.length) return <Muted>–</Muted>
   return (

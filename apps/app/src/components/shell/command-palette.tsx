@@ -1,31 +1,36 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { use, useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, CornerDownLeft, FileText, Link2, Loader2, NotebookText, Plus, Salad, User, UserPlus } from "lucide-react"
+import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus } from "lucide-react"
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from "@/components/ui/command"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
-import { ALL_NAV } from "@/lib/nav"
+import { ALL_NAV, showsItem } from "@/lib/nav"
+import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { searchWorkspace, type SearchResult } from "./actions"
 import { usePalette } from "./palette-context"
 
 const KIND = {
   client: { icon: User, href: (id: string) => `/clients?client=${id}` },
-  program: { icon: NotebookText, href: (id: string) => `/plans/${id}` },
-  nutrition: { icon: Salad, href: (id: string) => `/plans/nutrition/${id}` },
+  program: { icon: Dumbbell, href: (id: string) => `/training/${id}` },
+  nutrition: { icon: Salad, href: (id: string) => `/nutrition/${id}` },
   content: { icon: FileText, href: () => `/content` },
 } as const
 
-const ACTIONS = [
+const ACTIONS: { label: string; icon: typeof Plus; href: string; shortcut?: string; needs?: "training" | "nutrition" }[] = [
   { label: "Add client", icon: UserPlus, href: "/clients?new=1", shortcut: "C" },
-  { label: "New training plan", icon: Plus, href: "/plans?new=1" },
+  { label: "New training plan", icon: Plus, href: "/training?new=1", needs: "training" },
+  { label: "New nutrition plan", icon: Plus, href: "/nutrition/new", needs: "nutrition" },
   { label: "Create payment link", icon: Link2, href: "/billing?new=1" },
   { label: "Add content", icon: FileText, href: "/content?new=1" },
 ]
 
-export function CommandPalette() {
+export function CommandPalette({ offers: offersPromise }: { offers: Promise<Offers> }) {
+  const offers = use(offersPromise)
+  const actions = ACTIONS.filter((a) => (a.needs === "training" ? coachesTraining(offers) : a.needs === "nutrition" ? coachesNutrition(offers) : true))
+  const pages = ALL_NAV.filter((n) => showsItem(n, offers))
   const { open, setOpen } = usePalette()
   const router = useRouter()
   const [query, setQuery] = useState("")
@@ -74,7 +79,7 @@ export function CommandPalette() {
             </CommandGroup>
           ) : null}
           <CommandGroup heading="Actions">
-            {ACTIONS.map((a) => (
+            {actions.map((a) => (
               <CommandItem key={a.label} value={`action ${a.label}`} onSelect={() => go(a.href)}>
                 <a.icon />
                 {a.label}
@@ -84,7 +89,7 @@ export function CommandPalette() {
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Go to">
-            {[...ALL_NAV, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
+            {[...pages, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
               <CommandItem key={n.key} value={`page ${n.label}`} onSelect={() => go(n.href)}>
                 <n.icon />
                 {n.label}

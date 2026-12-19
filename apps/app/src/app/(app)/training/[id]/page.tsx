@@ -2,7 +2,9 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
-import { ProgramBuilder } from "@/components/programs/program-builder"
+import { ProgramEditor } from "@/components/training/program-editor"
+import { toPlanDays } from "@/lib/exercises/convert"
+import { EXERCISES } from "@/lib/exercises/library"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getProgram } from "@/lib/data/programs"
 
@@ -23,11 +25,12 @@ async function Builder({ params }: { params: PageProps<"/training/[id]">["params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const data = await getProgram(id)
   if (!data) notFound()
+  const { days, customs } = toPlanDays(data.days, EXERCISES)
   return (
     <>
       <PageHeader crumbs={CRUMBS} title={data.program.name} />
       <PageBody>
-        <ProgramBuilder key={data.program.updated_at} program={data.program} days={data.days} onProgram={data.onProgram} clients={data.clients} />
+        <ProgramEditor key={data.program.updated_at} program={data.program} days={days} customs={customs} onProgram={data.onProgram} clients={data.clients} />
       </PageBody>
     </>
   )

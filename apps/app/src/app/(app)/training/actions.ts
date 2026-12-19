@@ -56,18 +56,35 @@ const ProgramMeta = z.object({
   is_template: z.boolean(),
 })
 
-export type DayInput = { name: string; exercises: { name: string; sets: string; reps: string; load: string; rest: string; notes: string }[] }
+const short = (n: number) => z.string().max(n)
+const SaveSet = z.object({ kind: z.enum(["warmup", "working", "drop", "failure"]), reps: short(20), weight: short(10), rpe: short(4), time: short(20) })
+const SaveExercise = z.object({
+  name: z.string().trim().min(1).max(120),
+  exercise_id: z.string().max(80).nullable(),
+  measure: z.enum(["weight_reps", "reps_only", "bodyweight_reps", "duration", "distance_duration", "weight_duration"]),
+  set_list: z.array(SaveSet).max(30),
+  sets: z.string().regex(/^\d{0,2}$/),
+  reps: short(40),
+  load: short(40),
+  rest: short(40),
+  rest_seconds: z.number().int().min(0).max(900).nullable(),
+  superset: z.string().max(40).nullable(),
+  notes: short(500),
+})
+const SaveDays = z.array(z.object({ name: short(80), exercises: z.array(SaveExercise).max(40) })).max(14)
+export type SaveDaysInput = z.input<typeof SaveDays>
 
-/** Saves the program's details and its whole day-by-day plan. */
-export async function saveProgram(id: string, meta: z.input<typeof ProgramMeta>, days: DayInput[]): Promise<{ error?: string }> {
+/** Saves the program's details and its whole day-by-day plan, set by set. */
+export async function saveProgram(id: string, meta: z.input<typeof ProgramMeta>, input: SaveDaysInput): Promise<{ error?: string }> {
   const parsed = ProgramMeta.safeParse(meta)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
-  const bad = days.flatMap((d) => d.exercises).find((e) => e.sets && !/^\d{1,2}$/.test(e.sets.trim()))
-  if (bad) return { error: `Sets for "${bad.name || "an exercise"}" should be a number.` }
+  const daysParsed = SaveDays.safeParse(input)
+  if (!daysParsed.success) return { error: "Something in the plan couldn't be saved. Check the sets and try again." }
+  const days = daysParsed.data
   const { supabase, wsId } = await getScope()
   const { error } = await supabase.from("programs").update(parsed.data).eq("id", id).eq("workspace_id", wsId)
   if (error) return { error: "Couldn't save. Please try again." }
-  const { error: daysError } = await supabase.rpc("save_program_days", { p_program: id, p_days: days.slice(0, 14) })
+  const { error: daysError } = await supabase.rpc("save_program_days", { p_program: id, p_days: days })
   if (daysError) return { error: "Couldn't save the days. Please try again." }
   revalidatePath("/training")
   revalidatePath(`/training/${id}`)

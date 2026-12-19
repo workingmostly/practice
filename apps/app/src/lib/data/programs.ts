@@ -1,5 +1,6 @@
 import "server-only"
 import { getScope } from "@/lib/dal"
+import type { SavedDay } from "@/lib/exercises/convert"
 
 type Person = { id: string; name: string; avatar_url: string | null }
 
@@ -26,7 +27,7 @@ export async function getProgram(id: string) {
   const { supabase, wsId } = await getScope()
   const { data: program } = await supabase
     .from("programs")
-    .select("*, program_days(id, position, name, program_exercises(id, position, name, sets, reps, load, rest, notes))")
+    .select("*, program_days(id, position, name, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset))")
     .eq("workspace_id", wsId)
     .eq("id", id)
     .maybeSingle()
@@ -35,17 +36,9 @@ export async function getProgram(id: string) {
     supabase.from("client_programs").select("starts_on, clients(id, name, avatar_url)").eq("program_id", id).eq("is_current", true),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
   ])
-  const days = [...program.program_days]
-    .sort((a, b) => a.position - b.position)
-    .map((d) => ({
-      name: d.name,
-      exercises: [...d.program_exercises]
-        .sort((a, b) => a.position - b.position)
-        .map((e) => ({ name: e.name, sets: e.sets?.toString() ?? "", reps: e.reps ?? "", load: e.load ?? "", rest: e.rest ?? "", notes: e.notes ?? "" })),
-    }))
   return {
     program,
-    days,
+    days: program.program_days as SavedDay[],
     onProgram: (on ?? []).filter((o) => o.clients).map((o) => ({ ...(o.clients as Person), since: o.starts_on })),
     clients: clients ?? [],
   }

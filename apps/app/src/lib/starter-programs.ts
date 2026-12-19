@@ -4,6 +4,9 @@
  *
  * Each exercise is [name, sets, reps, rest, notes?].
  */
+import { toPlanDays, toSavePayload, type SavedDay } from "@/lib/exercises/convert"
+import { EXERCISES } from "@/lib/exercises/library"
+
 type Row = [name: string, sets: number, reps: string, rest: string, notes?: string]
 type Day = { name: string; exercises: Row[] }
 
@@ -61,7 +64,7 @@ export const STARTER_PROGRAMS: Record<string, Day[]> = {
         ["Seated dumbbell shoulder press", 3, "8–10", "90 s"],
         ["Incline dumbbell press", 3, "8–12", "90 s"],
         ["Cable lateral raise", 3, "12–15", "60 s"],
-        ["Overhead triceps extension", 3, "10–12", "60 s"],
+        ["Overhead Cable Triceps Extension", 3, "10–12", "60 s"],
       ],
     },
     {
@@ -93,7 +96,7 @@ export const STARTER_PROGRAMS: Record<string, Day[]> = {
         ["Pull-up", 4, "6–10", "2 min", "Assisted or weighted as needed"],
         ["Incline dumbbell press", 3, "8–12", "90 s"],
         ["Seated cable row", 3, "10–12", "90 s"],
-        ["Cable fly", 3, "12–15", "60 s"],
+        ["Cable Crossover", 3, "12–15", "60 s"],
       ],
     },
     {
@@ -110,8 +113,8 @@ export const STARTER_PROGRAMS: Record<string, Day[]> = {
       name: "Shoulders and arms",
       exercises: [
         ["Overhead press", 4, "6–8", "2 min"],
-        ["Dumbbell lateral raise", 3, "12–15", "60 s"],
-        ["Rear delt fly", 3, "12–15", "60 s"],
+        ["Lateral Raise", 3, "12–15", "60 s"],
+        ["Reverse Dumbbell Fly", 3, "12–15", "60 s"],
         ["EZ-bar curl", 3, "8–12", "60 s"],
         ["Close-grip bench press", 3, "8–10", "90 s"],
       ],
@@ -130,7 +133,7 @@ export const STARTER_PROGRAMS: Record<string, Day[]> = {
     {
       name: "Conditioning",
       exercises: [
-        ["Rower intervals", 8, "250 m", "90 s", "Hard effort, easy recovery"],
+        ["Rowing Machine", 8, "250 m", "90 s", "Hard effort, easy recovery"],
         ["Kettlebell swing", 4, "15", "60 s"],
         ["Sled push", 4, "20 m", "90 s"],
         ["Farmer's carry", 3, "40 m", "60 s"],
@@ -158,10 +161,23 @@ export const STARTER_PROGRAMS: Record<string, Day[]> = {
   custom: [{ name: "Day 1", exercises: [] }],
 }
 
-/** The days and exercises to save for a new program with this split. */
-export function starterDays(split: string) {
-  return (STARTER_PROGRAMS[split] ?? STARTER_PROGRAMS.custom).map((d) => ({
+/** A starting point as saved days, before plans were set by set: names, sets, reps and rest. */
+export function starterSaved(split: string): SavedDay[] {
+  return (STARTER_PROGRAMS[split] ?? STARTER_PROGRAMS.custom).map((d, position) => ({
+    position,
     name: d.name,
-    exercises: d.exercises.map(([name, sets, reps, rest, notes]) => ({ name, sets: String(sets), reps, load: "", rest, notes: notes ?? "" })),
+    program_exercises: d.exercises.map(([name, sets, reps, rest, notes], i) => ({
+      position: i, name, sets, reps, load: null, rest: rest || null, notes: notes ?? null,
+      exercise_id: null, measure: null, set_list: null, rest_seconds: null, superset: null,
+    })),
   }))
+}
+
+/**
+ * The days to save for a new program with this split, set by set, with each exercise matched to
+ * the library where it's there (so it reaches Strong and Hevy) and kept by name where it isn't.
+ */
+export function starterDays(split: string) {
+  const { days, customs } = toPlanDays(starterSaved(split), EXERCISES)
+  return toSavePayload(days, new Map([...EXERCISES, ...customs].map((e) => [e.id, e])))
 }

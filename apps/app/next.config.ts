@@ -20,8 +20,8 @@ const nextConfig: NextConfig = {
     // page, say) shows it at once. Any change saved in the app clears this, so nothing goes stale.
     staleTimes: { dynamic: 30 },
     // Coach profiles are served at ourpractice.co/<handle> through a rewrite on the website,
-    // so their enquiry form posts from that origin.
-    serverActions: { allowedOrigins: ["ourpractice.co", "www.ourpractice.co"], bodySizeLimit: "3mb" },
+    // so their enquiry form posts from that origin. 5 MB leaves room for a 4 MB certificate upload.
+    serverActions: { allowedOrigins: ["ourpractice.co", "www.ourpractice.co"], bodySizeLimit: "5mb" },
   },
   turbopack: {
     rules: {

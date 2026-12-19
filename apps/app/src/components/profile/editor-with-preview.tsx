@@ -31,7 +31,7 @@ export function EditorWithPreview({ editor, preview, url }: { editor: React.Reac
         ))}
       </div>
       <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className={cn("min-w-0 content-start", mode === "preview" ? "hidden @4xl:grid" : "grid")}>{editor}</div>
+        <div className={cn("min-w-0 grid-cols-1 content-start @container", mode === "preview" ? "hidden @4xl:grid" : "grid")}>{editor}</div>
         <div className={cn("min-w-0", mode === "edit" ? "hidden @4xl:block" : "block")}>
           <PreviewFrame url={url}>{preview}</PreviewFrame>
         </div>

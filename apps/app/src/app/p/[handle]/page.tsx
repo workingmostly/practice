@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[handle]">): Pr
 
 export default function Page({ params }: PageProps<"/p/[handle]">) {
   return (
-    <main className="min-h-dvh bg-sidebar">
+    <main className="grid min-h-dvh bg-sidebar">
       <Suspense fallback={<div className="mx-auto grid max-w-2xl gap-4 px-5 py-10"><Skeleton className="mx-auto size-24 rounded-full" /><Skeleton className="h-40" /></div>}>
         <Profile params={params} />
       </Suspense>

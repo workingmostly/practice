@@ -1,10 +1,11 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { ClientAvatar } from "@/components/clients/client-avatar"
+import { QualificationReviews } from "@/components/admin/qualifications"
 import { InviteForm, WaitlistRows } from "@/components/admin/waitlist"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getAdmin, type Account } from "@/lib/data/admin"
+import { getAdmin, getQualificationReviews, type Account } from "@/lib/data/admin"
 import { formatDay, formatWhen } from "@/lib/format"
 import { PROFILE_HOST } from "@/lib/profile"
 
@@ -25,7 +26,8 @@ export default function Page() {
 }
 
 async function Admin() {
-  const { waitlist, accounts, activeThisWeek: active } = await getAdmin()
+  const [{ waitlist, accounts, activeThisWeek: active }, qualifications] = await Promise.all([getAdmin(), getQualificationReviews()])
+  const toCheck = qualifications.filter((q) => q.status === "pending").length
   const waiting = waitlist.filter((w) => !w.invitedAt && !w.signedUpAt).length
   const invited = waitlist.filter((w) => w.invitedAt && !w.signedUpAt).length
 
@@ -37,6 +39,13 @@ async function Admin() {
         <Stat label="Invited" value={invited} sub="Not signed up yet" />
         <Stat label="Waitlist" value={waitlist.length} sub="Everyone who’s joined" />
       </div>
+
+      <Card
+        title={toCheck ? `Qualifications to verify (${toCheck})` : "Qualifications to verify"}
+        description="Coaches ask for these from their profile. Check each one by hand; your name and the date are recorded and shown to the coach, and the profile says how it was checked."
+      >
+        <QualificationReviews list={qualifications} />
+      </Card>
 
       <Card title="Invite someone" description="They can sign up with Google or email straight away. Practice doesn’t email them, so send them the invite message.">
         <InviteForm />

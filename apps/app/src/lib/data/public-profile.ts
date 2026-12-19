@@ -2,6 +2,7 @@ import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 import { createClient as createSupabase } from "@supabase/supabase-js"
 import type { PublicProfile } from "@/lib/profile"
+import { normaliseTheme } from "@/lib/profile-theme"
 import type { Database } from "@/lib/supabase/types"
 import { env } from "@/lib/env"
 
@@ -15,5 +16,6 @@ export async function getPublicProfile(handle: string): Promise<PublicProfile | 
   if (!/^[a-z0-9-]{3,40}$/i.test(handle)) return null
   const supabase = createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
   const { data } = await supabase.rpc("get_public_profile", { p_handle: handle })
-  return (data as PublicProfile | null) ?? null
+  const p = data as (Omit<PublicProfile, "theme" | "qualifications"> & { theme?: Partial<PublicProfile["theme"]>; qualifications?: PublicProfile["qualifications"] }) | null
+  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [] } : null
 }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Check, Copy, ExternalLink, ImagePlus, Loader2, Plus, X } from "lucide-react"
+import { ImagePlus, Loader2, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,8 +9,13 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { saveProfile, saveServices, setPublished, uploadImage, type ServiceInput } from "@/app/(app)/profile/actions"
-import { PROFILE_HOST, type PublicProfile } from "@/lib/profile"
+import { requestVerification, saveProfile, saveQualifications, saveServices, setPublished, uploadImage, type ServiceInput } from "@/app/(app)/profile/actions"
+import type { SavedQualification } from "@/lib/data/profile"
+import { PROFILE_HOST, type ProfileAddress, type PublicProfile } from "@/lib/profile"
+import type { ProfileTheme } from "@/lib/profile-theme"
+import { BrandingEditor } from "./branding-editor"
+import { ProfileAddresses } from "./profile-addresses"
+import { QualificationsEditor, stillVerified, toDraft, type QualificationDraft } from "./qualifications-editor"
 import { EditorWithPreview } from "./editor-with-preview"
 import { PublicProfileView } from "./public-profile"
 
@@ -21,6 +26,7 @@ type Basics = {
 
 export function ProfileEditor({
   handle, currency, published: initialPublished, basics: initialBasics, services: initialServices, form,
+  theme: initialTheme, qualifications: initialQualifications, addresses,
 }: {
   handle: string
   currency: string
@@ -28,6 +34,9 @@ export function ProfileEditor({
   basics: Basics
   services: (ServiceInput & { id: string })[]
   form: PublicProfile["form"]
+  theme: ProfileTheme
+  qualifications: SavedQualification[]
+  addresses: ProfileAddress[]
 }) {
   const [b, setB] = useState(initialBasics)
   const [services, setServices] = useState<ServiceInput[]>(initialServices)
@@ -37,10 +46,21 @@ export function ProfileEditor({
   const [saving, startSave] = useTransition()
   const [publishing, startPublish] = useTransition()
   const [uploading, startUpload] = useTransition()
-  const [copied, setCopied] = useState(false)
-  const url = `https://${PROFILE_HOST}/${handle}`
+  const [theme, setTheme] = useState(initialTheme)
+  const [quals, setQuals] = useState<QualificationDraft[]>(() => initialQualifications.map(toDraft))
+  const [requesting, setRequesting] = useState<string | null>(null)
 
   const edit = (patch: Partial<Basics>) => { setB((x) => ({ ...x, ...patch })); setDirty(true) }
+  const editTheme = (patch: Partial<ProfileTheme>) => { setTheme((t) => ({ ...t, ...patch })); setDirty(true) }
+  const editQuals = (list: QualificationDraft[]) => { setQuals(list); setDirty(true) }
+  const ask = async (id: string, yes: boolean) => {
+    setRequesting(id)
+    const res = await requestVerification(id, yes)
+    setRequesting(null)
+    if (res.error) return void toast.error(res.error)
+    setQuals(res.list!.map(toDraft))
+    toast.success(yes ? "Sent to Practice to verify" : "Request withdrawn")
+  }
   const editService = (i: number, patch: Partial<ServiceInput>) => { setServices((s) => s.map((x, j) => (j === i ? { ...x, ...patch } : x))); setDirty(true) }
   const opt = (s: string) => (s.trim() ? s.trim() : null)
 
@@ -48,10 +68,18 @@ export function ProfileEditor({
     const res = await saveProfile({
       name: b.name, headline: opt(b.headline), bio: opt(b.bio), location: opt(b.location), specialisms: b.specialisms,
       links: b.links.filter((l) => l.label.trim() || l.url.trim()), booking_url: opt(b.booking_url), logo_url: opt(b.logo_url),
+      profile_accent: theme.accent, profile_background: theme.background, profile_button_shape: theme.button_shape,
+      profile_button_fill: theme.button_fill, profile_font: theme.font,
     })
     if (res.error) return void toast.error(res.error)
     const res2 = await saveServices(services)
     if (res2.error) return void toast.error(res2.error)
+    const res3 = await saveQualifications(quals.filter((q) => q.title.trim() || q.awarding_body.trim()).map((q) => ({
+      id: q.id, title: q.title, awarding_body: q.awarding_body, year: q.year ? Number(q.year) : null,
+      certificate_number: opt(q.certificate_number), register_url: opt(q.register_url), certificate_path: q.certificate_path, published: q.published,
+    })))
+    if (res3.error) return void toast.error(res3.error)
+    setQuals(res3.list!.map(toDraft))
     setDirty(false)
     toast.success("Profile saved")
   })
@@ -59,7 +87,14 @@ export function ProfileEditor({
   const preview: PublicProfile = {
     name: b.name || "Your name", handle, logo_url: b.logo_url || null, headline: b.headline || null, bio: b.bio || null,
     location: b.location || null, specialisms: b.specialisms, links: b.links.filter((l) => l.label && l.url),
-    booking_url: b.booking_url || null, currency,
+    booking_url: b.booking_url || null, currency, theme,
+    qualifications: quals.filter((q) => q.published && q.title.trim()).map((q) => {
+      const verified = stillVerified(q)
+      return {
+        title: q.title, awarding_body: q.awarding_body, year: q.year ? Number(q.year) : null, register_url: q.register_url.trim() || null,
+        verified, verified_method: verified ? (q.verified_method as "register" | "certificate") : null, verified_at: verified ? q.reviewed_at : null,
+      }
+    }),
     services: services.filter((s) => s.published && s.name).map((s) => ({ name: s.name, description: s.description ?? null, price_pence: s.price_pence, billing_interval: s.billing_interval ?? "month" })),
     form,
   }
@@ -69,31 +104,29 @@ export function ProfileEditor({
       url={`${PROFILE_HOST}/${handle}`}
       preview={<PublicProfileView p={preview} preview />}
       editor={
-      <div className="grid content-start gap-8">
-        {/* Publish */}
-        <section className="flex flex-wrap items-center gap-3 rounded-xl border border-hairline p-4">
-          <div className="min-w-0 flex-1">
-            <div className="font-medium">{published ? "Your profile is live" : "Your profile is hidden"}</div>
-            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 truncate text-sm text-muted-foreground hover:text-foreground">
-              {PROFILE_HOST}/{handle} <ExternalLink className="size-3" />
-            </a>
+      <div className="grid grid-cols-1 content-start gap-8">
+        {/* Publish and addresses */}
+        <section className="grid grid-cols-1 gap-3 rounded-xl border border-hairline p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{published ? "Your profile is live" : "Your profile is hidden"}</div>
+              <p className="text-sm text-muted-foreground">{published ? "Anyone with one of these links can see it." : "Publish it when you’re happy with how it looks."}</p>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              {publishing ? <Loader2 className="size-4 animate-spin" /> : null}
+              <Switch
+                checked={published}
+                disabled={publishing}
+                onCheckedChange={(v) => startPublish(async () => {
+                  const res = await setPublished(v)
+                  if (res.error) toast.error(res.error)
+                  else { setPub(v); toast.success(v ? "Profile published" : "Profile hidden") }
+                })}
+              />
+              Published
+            </label>
           </div>
-          <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>
-            {copied ? <Check /> : <Copy />} Copy link
-          </Button>
-          <label className="flex items-center gap-2 text-sm">
-            {publishing ? <Loader2 className="size-4 animate-spin" /> : null}
-            <Switch
-              checked={published}
-              disabled={publishing}
-              onCheckedChange={(v) => startPublish(async () => {
-                const res = await setPublished(v)
-                if (res.error) toast.error(res.error)
-                else { setPub(v); toast.success(v ? "Profile published" : "Profile hidden") }
-              })}
-            />
-            Published
-          </label>
+          <ProfileAddresses addresses={addresses} published={published} />
         </section>
 
         {/* Basics */}
@@ -149,6 +182,15 @@ export function ProfileEditor({
               placeholder="Type one and press Enter: strength, running, postnatal…"
             />
           </Field>
+        </section>
+
+        {/* Look */}
+        <section className="grid gap-4">
+          <div>
+            <h2 className="text-sm font-semibold">Look</h2>
+            <p className="text-sm text-muted-foreground">A few choices, so your page feels like yours.</p>
+          </div>
+          <BrandingEditor theme={theme} onChange={editTheme} />
         </section>
 
         {/* Services */}
@@ -207,6 +249,8 @@ export function ProfileEditor({
             </div>
           ))}
         </section>
+
+        <QualificationsEditor list={quals} onChange={editQuals} dirty={dirty} requesting={requesting} onRequest={ask} />
 
         <div className="sticky bottom-3 z-10 flex items-center gap-3 rounded-xl border border-hairline bg-background p-3 shadow-card">
           <span className="flex-1 text-sm text-muted-foreground">{saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}</span>

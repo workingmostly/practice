@@ -1,0 +1,148 @@
+"use client"
+
+import { Check } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { ACCENTS, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, type ProfileTheme } from "@/lib/profile-theme"
+import { cn } from "@/lib/utils"
+import { profileFontVars } from "./profile-fonts"
+
+const SWATCH: Record<ProfileTheme["background"], React.CSSProperties> = {
+  paper: { background: "#f4f2ee" },
+  dots: { background: "#f4f2ee", backgroundImage: "radial-gradient(#cfcac2 1px, transparent 1px)", backgroundSize: "7px 7px" },
+  grid: { background: "#f4f2ee", backgroundImage: "linear-gradient(#ddd8d0 1px, transparent 1px), linear-gradient(90deg, #ddd8d0 1px, transparent 1px)", backgroundSize: "9px 9px" },
+  tint: { background: "color-mix(in oklab, var(--swatch-accent) 14%, #faf9f7)" },
+  night: { background: "#121110" },
+}
+
+const FONT_FAMILY: Record<ProfileTheme["font"], string> = {
+  modern: "var(--font-geist-sans)",
+  classic: "var(--font-profile-classic)",
+  friendly: "var(--font-profile-friendly)",
+}
+
+/** The few branding choices: accent colour, background, buttons and font. */
+export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const custom = !ACCENTS.some((a) => a.value === theme.accent)
+  // Typed colour codes apply when you leave the field or press Enter; anything that isn't one is put back.
+  const commitHex = (el: HTMLInputElement) => {
+    const v = el.value.trim().toLowerCase().replace(/^([0-9a-f]{6})$/, "#$1")
+    if (/^#[0-9a-f]{6}$/.test(v)) onChange({ accent: v })
+    else el.value = theme.accent
+  }
+  return (
+    <div className={cn(profileFontVars, "grid gap-5")} style={{ "--swatch-accent": theme.accent } as React.CSSProperties}>
+      <Row label="Accent colour" hint="Your main button and the cover.">
+        <div className="flex flex-wrap items-center gap-2">
+          {ACCENTS.map((a) => (
+            <button
+              key={a.value}
+              type="button"
+              aria-label={a.name}
+              aria-pressed={theme.accent === a.value}
+              title={a.name}
+              onClick={() => onChange({ accent: a.value })}
+              className="grid size-8 place-items-center rounded-full ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
+              style={{ background: a.value }}
+            >
+              {theme.accent === a.value ? <Check className="size-4 text-white mix-blend-difference" /> : null}
+            </button>
+          ))}
+          <label className={cn("relative flex h-8 items-center gap-2 rounded-full border border-input pr-1 pl-1", custom && "ring-2 ring-foreground ring-offset-2 ring-offset-background")}>
+            <input
+              type="color"
+              aria-label="Custom colour"
+              value={theme.accent}
+              onChange={(e) => onChange({ accent: e.target.value.toLowerCase() })}
+              className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
+            />
+            <Input
+              key={theme.accent}
+              aria-label="Accent colour code"
+              defaultValue={theme.accent}
+              onBlur={(e) => commitHex(e.currentTarget)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitHex(e.currentTarget) } }}
+              className="h-6 w-[74px] border-0 px-0 font-mono text-xs shadow-none focus-visible:ring-0"
+              maxLength={7}
+            />
+          </label>
+        </div>
+      </Row>
+
+      <Row label="Background">
+        <div className="grid grid-cols-5 gap-2">
+          {BACKGROUNDS.map((b) => (
+            <button
+              key={b}
+              type="button"
+              aria-pressed={theme.background === b}
+              onClick={() => onChange({ background: b })}
+              className="group grid gap-1.5 text-center text-xs outline-none"
+            >
+              <span
+                className="block h-12 rounded-lg border border-hairline ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-ring group-aria-pressed:ring-2 group-aria-pressed:ring-foreground"
+                style={SWATCH[b]}
+              >
+                <span className={cn("mx-auto mt-3 block h-6 w-2/3 rounded-t-md", b === "night" ? "bg-[#1c1b19]" : "bg-white")} />
+              </span>
+              <span className={theme.background === b ? "font-medium" : "text-muted-foreground"}>{BACKGROUND_LABEL[b]}</span>
+            </button>
+          ))}
+        </div>
+      </Row>
+
+      <div className="grid gap-5 @md:grid-cols-2">
+        <Row label="Button corners">
+          <Segmented value={theme.button_shape} onChange={(v) => onChange({ button_shape: v })} options={[["rounded", "Rounded"], ["square", "Square"]]} />
+        </Row>
+        <Row label="Button style">
+          <Segmented value={theme.button_fill} onChange={(v) => onChange({ button_fill: v })} options={[["filled", "Filled"], ["outline", "Outline"]]} />
+        </Row>
+      </div>
+
+      <Row label="Font">
+        <div className="grid grid-cols-3 gap-2">
+          {FONTS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={theme.font === f}
+              onClick={() => onChange({ font: f })}
+              className="grid gap-0.5 rounded-lg border border-hairline px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground"
+            >
+              <span className="text-xl leading-none font-semibold" style={{ fontFamily: FONT_FAMILY[f] }}>Aa</span>
+              <span className="text-xs text-muted-foreground">{FONT_LABEL[f]}</span>
+            </button>
+          ))}
+        </div>
+      </Row>
+    </div>
+  )
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-2">
+      <div className="text-sm font-medium">{label}{hint ? <span className="font-normal text-muted-foreground"> · {hint}</span> : null}</div>
+      {children}
+    </div>
+  )
+}
+
+function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div className="flex rounded-lg border border-hairline p-0.5" role="radiogroup">
+      {options.map(([v, l]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className={cn("flex-1 rounded-md py-1.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", value === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+}

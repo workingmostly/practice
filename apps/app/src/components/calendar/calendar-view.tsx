@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import Link from "next/link"
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { CalEvent, CalView } from "@/lib/data/calendar"
 import { formatTime, zonedParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { EventDialog, type EventDraft } from "./event-dialog"
 import { EmptyState } from "@/components/empty-state"
+import { GoogleResult } from "@/components/integrations/google-result"
 
 const HOURS_FROM = 6
 const HOURS_TO = 22
@@ -40,7 +40,7 @@ const KIND_STYLE: Record<string, string> = {
 }
 
 export function CalendarView({
-  view, date, today, timezone, events, clients, googleConnected,
+  view, date, today, timezone, events, clients, googleConnected, googleConnect,
 }: {
   view: CalView
   date: string
@@ -49,6 +49,8 @@ export function CalendarView({
   events: CalEvent[]
   clients: { id: string; name: string }[]
   googleConnected: boolean
+  /** Whether this person can connect Google: it needs setting up, and only the owner can. */
+  googleConnect: "ready" | "unavailable" | "owner"
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -132,7 +134,8 @@ export function CalendarView({
           <Plus /> New event
         </Button>
       </div>
-      {!googleConnected ? <ConnectGoogle /> : null}
+      <GoogleResult />
+      {!googleConnected ? <ConnectGoogle state={googleConnect} /> : null}
 
       {/* Phone: agenda */}
       <div className="px-4 pb-6 md:hidden">
@@ -271,8 +274,8 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
   )
 }
 
-/* Shown until Google is connected: a nudge to connect it in Settings. */
-function ConnectGoogle() {
+/* Shown until Google is connected: connect it right here, off to Google and straight back. */
+function ConnectGoogle({ state }: { state: "ready" | "unavailable" | "owner" }) {
   return (
     <div className="mx-4 mb-4 sm:mx-6">
       <div className="relative overflow-hidden rounded-2xl border border-[#DCE6F5] bg-gradient-to-br from-[#EEF4FE] via-[#F7F9FE] to-[#EEF7F1] p-5 sm:p-6">
@@ -288,7 +291,10 @@ function ConnectGoogle() {
             </svg>
             <span className="relative">
               <img src="/icons/googlecalendar.png" alt="" className="size-12 rounded-xl bg-white shadow-sm ring-1 ring-black/5" />
-              <img src="/icons/googlemeet.png" alt="" className="absolute -right-2 -bottom-2 size-6 rounded-md bg-white shadow-sm ring-2 ring-white" />
+              {/* One fine grey edge, so it stands off the Calendar icon behind it. */}
+              <span className="absolute -right-2 -bottom-2 size-6 overflow-hidden rounded-md bg-white after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/15 after:ring-inset">
+                <img src="/icons/googlemeet.png" alt="" className="size-full scale-[1.03] object-cover" />
+              </span>
             </span>
           </div>
           <div className="min-w-0 flex-1">
@@ -302,11 +308,23 @@ function ConnectGoogle() {
               ))}
             </ul>
           </div>
-          <Button className="self-start md:self-center" asChild>
-            <Link href="/settings#connections">Connect in Settings <ArrowRight /></Link>
-          </Button>
+          {state === "ready" ? (
+            <Button className="self-start md:self-center" asChild>
+              {/* A plain link, not client navigation: the route sends the browser on to Google. */}
+              <a href="/api/google/connect?next=/calendar"><GoogleG /> Connect Google</a>
+            </Button>
+          ) : (
+            <div className="self-start text-sm text-muted-foreground md:self-center">
+              {state === "owner" ? "Ask the practice owner to connect Google." : "Coming soon"}
+            </div>
+          )}
         </div>
       </div>
     </div>
   )
+}
+
+/** Google's "G" on its white tile, so it reads on the dark button. */
+function GoogleG() {
+  return <img src="/icons/google.svg" alt="" className="size-[18px]" />
 }

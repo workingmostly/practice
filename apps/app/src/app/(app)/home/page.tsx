@@ -1,15 +1,20 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Sparkline } from "@/components/home/sparkline"
-import { TaskList } from "@/components/home/task-list"
+import { ClientsTable } from "@/components/clients/clients-table"
+import { CopyProfileLink } from "@/components/home/copy-profile-link"
 import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { listClients } from "@/lib/data/clients"
 import { getHome, type HomeData } from "@/lib/data/home"
+import { getWorkspace } from "@/lib/dal"
+import { toOffers } from "@/lib/offers"
+import { PROFILE_HOST } from "@/lib/profile"
 import { formatMoney } from "@/lib/format"
 import type { Trend } from "@/lib/trends"
 import { cn } from "@/lib/utils"
@@ -26,7 +31,7 @@ export default function Page() {
 }
 
 async function Home() {
-  const data = await getHome()
+  const [data, clients, workspace] = await Promise.all([getHome(), listClients(), getWorkspace()])
   const s = data.stats
   const t = data.trends
   const setupLeft = data.setup.filter((x) => !x.done)
@@ -60,7 +65,7 @@ async function Home() {
         {setupLeft.length ? <Setup items={data.setup} /> : null}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <Card title="Coming up" action={<Link href="/calendar" className="text-sm text-muted-foreground hover:text-foreground">Calendar</Link>}>
+          <Card title="Coming up" action={<Link href="/calendar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Calendar <ArrowRight className="size-3.5" /></Link>}>
             {data.upcoming.length ? (
               <ul className="divide-y divide-hairline">
                 {data.upcoming.map((e) => (
@@ -90,8 +95,8 @@ async function Home() {
             )}
           </Card>
 
-          <Card title="To do">
-            <TaskList tasks={data.tasks} toReview={data.toReview} />
+          <Card title="Enquiries" action={<Link href="/inbox" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Inbox <ArrowRight className="size-3.5" /></Link>}>
+            <Requests list={data.requests} profile={{ url: `${PROFILE_HOST}/${workspace.handle}`, published: workspace.profile_published }} />
           </Card>
         </div>
 
@@ -99,19 +104,9 @@ async function Home() {
           title="Recent clients"
           action={<Link href="/clients" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">All clients <ArrowRight className="size-3.5" /></Link>}
         >
-          {data.recent.length ? (
-            <ul className="grid gap-x-8 sm:grid-cols-2 [&>li]:border-b [&>li]:border-hairline [&>li:last-child]:border-0 sm:[&>li:nth-last-child(2):nth-child(odd)]:border-0">
-              {data.recent.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 py-2.5">
-                  <ClientAvatar name={c.name} src={c.avatar_url} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{c.name}</div>
-                    <div className="truncate text-xs text-muted-foreground">{c.goals.join(", ") || (c.status === "lead" ? "Lead" : "No goals yet")}</div>
-                  </div>
-                  <Button size="sm" variant="ghost" asChild><Link href={`/clients?client=${c.id}`}>View profile</Link></Button>
-                </li>
-              ))}
-            </ul>
+          {clients.length ? (
+            // The clients table in small: the newest few, each row full width, no toolbar.
+            <ClientsTable rows={clients} offers={toOffers(workspace.offers)} mini={{ limit: 5 }} />
           ) : (
             <EmptyState
                 size="compact"
@@ -144,6 +139,42 @@ function Stat({ label, value, sub, href, highlight, trend, trendLabel, partial }
       </div>
       <div className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</div>
     </Link>
+  )
+}
+
+/** Enquiries from the profile's form, newest first; each opens in the Inbox. Unread ones are marked. */
+function Requests({ list, profile }: { list: HomeData["requests"]; profile: { url: string; published: boolean } }) {
+  if (!list.length) {
+    return (
+      <EmptyState
+        size="compact"
+        className="flex-1 justify-center"
+        icon={Inbox}
+        title="No enquiries yet"
+        actions={<CopyProfileLink {...profile} />}
+      >
+        Share your profile, and when someone fills in its enquiry form, it shows up here.
+      </EmptyState>
+    )
+  }
+  return (
+    <ul className="divide-y divide-hairline">
+      {list.map((r) => (
+        <li key={r.id}>
+          <Link href={`/inbox?item=${r.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/50">
+            <ClientAvatar name={r.name} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className={cn("truncate text-sm", r.unread ? "font-semibold" : "font-medium")}>{r.name}</span>
+                {r.unread ? <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-label="New" /> : null}
+              </div>
+              {r.preview ? <div className="truncate text-xs text-muted-foreground">{r.preview}</div> : null}
+            </div>
+            <span className="shrink-0 text-xs text-muted-foreground">{r.when}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -188,11 +219,12 @@ function Setup({ items }: { items: HomeData["setup"] }) {
               >
                 <div className="flex items-start justify-between">
                   {i.logos.length ? (
-                    <div className="flex gap-1.5">
+                    <div className="flex -space-x-0.5">
                       {/* Each logo as an app icon: one tile shape and one fine edge, so white logos don't melt into
-                          the card. The icons bring a faint edge of their own; it's trimmed off so there's only ours. */}
+                          the card. The icons bring a faint edge of their own; it's trimmed off so there's only ours.
+                          Overlapping, each is ringed in the card's colour so the one behind reads as tucked under. */}
                       {i.logos.map((src) => (
-                        <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
+                        <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_var(--background)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
                           <img src={src} alt="" className="size-full scale-[1.03] object-cover" />
                         </span>
                       ))}

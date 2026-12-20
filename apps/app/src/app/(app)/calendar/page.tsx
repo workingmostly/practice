@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getCalendar, type CalView } from "@/lib/data/calendar"
 import { getWorkspace } from "@/lib/dal"
+import { googleConfigured } from "@/lib/google"
 import { zonedParts } from "@/lib/format"
 
 export const metadata: Metadata = { title: "Calendar" }
@@ -29,6 +30,7 @@ async function Calendar({ searchParams }: { searchParams: PageProps<"/calendar">
     const t = zonedParts(new Date(), ws.timezone)
     date = `${t.year}-${String(t.month).padStart(2, "0")}-${String(t.day).padStart(2, "0")}`
   }
-  const data = await getCalendar(view, date)
-  return <CalendarView key={`${view}-${date}`} view={view} date={date} {...data} />
+  const [data, ws] = await Promise.all([getCalendar(view, date), getWorkspace()])
+  const canConnect = !googleConfigured() ? "unavailable" : ws.role === "owner" ? "ready" : "owner"
+  return <CalendarView key={`${view}-${date}`} view={view} date={date} googleConnect={canConnect} {...data} />
 }

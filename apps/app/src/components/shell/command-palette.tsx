@@ -2,10 +2,11 @@
 
 import { use, useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus } from "lucide-react"
+import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus, X } from "lucide-react"
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from "@/components/ui/command"
+import { DialogClose } from "@/components/ui/dialog"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { ALL_NAV, showsItem } from "@/lib/nav"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
@@ -67,7 +68,7 @@ export function CommandPalette({ offers: offersPromise }: { offers: Promise<Offe
       // Like Spotlight or Raycast: wide, high up the screen, with a big search field and room for results.
       className={cn(
         "top-[14vh] sm:max-w-[640px]",
-        "[&_[data-slot=command-input-wrapper]]:p-2 [&_[data-slot=input-group]]:h-11! [&_[data-slot=input-group]]:bg-transparent! [&_[data-slot=input-group]]:border-0!",
+        "[&_[data-slot=command-input-wrapper]]:p-2 [&_[data-slot=command-input-wrapper]]:pr-12 [&_[data-slot=input-group]]:h-11! [&_[data-slot=input-group]]:bg-transparent! [&_[data-slot=input-group]]:border-0!",
         "[&_[data-slot=command-input]]:text-base [&_[data-slot=input-group]_svg]:size-5",
         "[&_[data-slot=command-list]]:max-h-[min(26rem,60vh)] [&_[data-slot=command-list]]:border-t [&_[data-slot=command-list]]:border-hairline [&_[data-slot=command-list]]:p-1",
       )}
@@ -120,6 +121,14 @@ export function CommandPalette({ offers: offersPromise }: { offers: Promise<Offe
           <span className="ml-auto flex items-center gap-1.5"><Kbd>esc</Kbd> to close</span>
         </div>
       </Command>
+      {/* Close with the cursor too, not just Esc: in line with the search field, on the right.
+          After the search in the page order, so the search field still gets focus when it opens. */}
+      <DialogClose
+        aria-label="Close"
+        className="absolute top-3.5 right-3 z-10 grid size-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        <X className="size-4" />
+      </DialogClose>
     </CommandDialog>
   )
 }

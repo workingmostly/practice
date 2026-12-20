@@ -19,35 +19,42 @@ import { EmptyState } from "@/components/empty-state"
 
 type Sort = "name" | "next" | "recent"
 
-export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offers }) {
+/**
+ * Every client, with search, filters and sorting. `mini`: the newest few, as on Home, without the
+ * toolbar; a row opens the client on the Clients page.
+ */
+export function ClientsTable({ rows, offers, mini }: { rows: ClientRow[]; offers: Offers; mini?: { limit: number } }) {
   const training = coachesTraining(offers)
   const nutrition = coachesNutrition(offers)
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const [q, setQ] = useState("")
-  const [status, setStatus] = useState("current")
+  // Home's newest few include leads, as anyone just added might be one; only archived clients are left out.
+  const [status, setStatus] = useState(mini ? "unarchived" : "current")
   const [app, setApp] = useState("")
-  const [sort, setSort] = useState<Sort>("name")
+  const [sort, setSort] = useState<Sort>(mini ? "recent" : "name")
 
   const shown = useMemo(() => {
     const term = q.trim().toLowerCase()
     const list = rows.filter((r) => {
-      if (status === "current" ? !["active", "paused"].includes(r.status) : status !== "all" && r.status !== status) return false
+      if (status === "unarchived" ? r.status === "archived" : status === "current" ? !["active", "paused"].includes(r.status) : status !== "all" && r.status !== status) return false
       if (app && r.trainingApp !== app && r.nutritionApp !== app) return false
       if (term && ![r.name, r.email, ...r.goals, r.program?.name].some((v) => v?.toLowerCase().includes(term))) return false
       return true
     })
-    return list.sort((a, b) => {
+    list.sort((a, b) => {
       if (sort === "next") return (a.nextSession?.at ?? "9").localeCompare(b.nextSession?.at ?? "9")
       if (sort === "recent") return b.createdAt.localeCompare(a.createdAt)
       return a.name.localeCompare(b.name)
     })
-  }, [rows, q, status, app, sort])
+    return mini ? list.slice(0, mini.limit) : list
+  }, [rows, q, status, app, sort, mini])
 
   const open = (id: string) => {
     const r = rows.find((x) => x.id === id)
     if (r && getPanelState().shown !== id) setOpening({ id, name: r.name, avatarUrl: r.avatarUrl, status: r.status, goals: r.goals, offers })
+    if (mini) return router.push(`/clients?client=${id}`)
     const next = new URLSearchParams(params)
     next.set("client", id)
     router.push(`${pathname}?${next}`, { scroll: false })
@@ -55,9 +62,13 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
 
   const apps = [...(training ? TRAINING_APPS : []), ...(nutrition ? NUTRITION_APPS : [])].filter((a) => !["other", "none"].includes(a.value) && rows.some((r) => r.trainingApp === a.value || r.nutritionApp === a.value))
 
+  // In a Home card the table runs to the card's edges, its first and last columns inset like the card.
+  const first = mini ? "pl-4" : "pl-6"
+  const last = mini ? "pr-4" : "pr-6"
+
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+      {mini ? null : <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
         <div className="relative min-w-48 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="pl-8" aria-label="Search clients" />
@@ -71,18 +82,18 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
           <option value="next">Sort by next session</option>
           <option value="recent">Newest first</option>
         </NativeSelect>
-      </div>
+      </div>}
 
       {shown.length === 0 ? (
         <EmptyState icon={SearchX} title="No clients match" size="compact">Try another search or filter.</EmptyState>
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden overflow-x-auto md:block">
+          <div className={cn("hidden overflow-x-auto md:block", mini && "-mx-4")}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-y border-hairline text-left text-xs text-muted-foreground">
-                  <Th className="pl-6">
+                  <Th className={first}>
                     <button className="inline-flex items-center gap-1" onClick={() => setSort("name")}>Client <ArrowUpDown className="size-3" /></button>
                   </Th>
                   <Th>
@@ -92,13 +103,13 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
                   <Th>Apps</Th>
                   <Th>Goal</Th>
                   {nutrition ? <Th>Nutrition</Th> : null}
-                  <Th className="pr-6 text-right">Contact</Th>
+                  <Th className={cn(last, "text-right")}>Contact</Th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <tr key={r.id} data-client-open onClick={() => open(r.id)} className="cursor-pointer border-b border-hairline transition-colors hover:bg-muted/50">
-                    <td className="py-2.5 pr-3 pl-6">
+                  <tr key={r.id} data-client-open onClick={() => open(r.id)} className={cn("cursor-pointer border-b border-hairline transition-colors hover:bg-muted/50", mini && "last:border-b-0")}>
+                    <td className={cn("py-2.5 pr-3", first)}>
                       <div className="flex items-center gap-2.5">
                         <ClientAvatar name={r.name} src={r.avatarUrl} />
                         <div className="min-w-0">
@@ -127,7 +138,7 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
                         ) : <Muted>Not set</Muted>}
                       </td>
                     ) : null}
-                    <td className="pr-6 pl-3 text-right"><Contact r={r} /></td>
+                    <td className={cn("pl-3 text-right", last)}><Contact r={r} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -135,7 +146,7 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
           </div>
 
           {/* Phone cards */}
-          <ul className="grid gap-2 px-4 pb-4 md:hidden">
+          <ul className={cn("grid gap-2 md:hidden", !mini && "px-4 pb-4")}>
             {shown.map((r) => (
               <li key={r.id}>
                 <button data-client-open onClick={() => open(r.id)} className="flex w-full items-start gap-3 rounded-xl border border-hairline p-3 text-left">

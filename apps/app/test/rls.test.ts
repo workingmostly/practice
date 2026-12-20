@@ -165,7 +165,7 @@ describe("row level security", () => {
   it("applies to every workspace table", async () => {
     const tables = [
       "programs", "nutrition_plans", "events", "check_ins", "content_items",
-      "intake_forms", "inbox_items", "tasks", "services", "invoices", "integrations", "stripe_accounts",
+      "intake_forms", "inbox_items", "services", "invoices", "integrations", "stripe_accounts",
     ]
     for (const t of tables) {
       const { rows } = await asUser(db, MARK, () =>

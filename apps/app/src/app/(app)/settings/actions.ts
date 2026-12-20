@@ -8,6 +8,7 @@ import { handleProblem } from "@/lib/handle"
 import { profileTag } from "@/lib/data/public-profile"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 import { env } from "@/lib/env"
+import { revokeGoogle } from "@/lib/google"
 
 const Business = z.object({
   name: z.string().trim().min(1, "Add your practice name.").max(80),
@@ -53,7 +54,15 @@ export async function setPracticeImage(url: string | null): Promise<{ error?: st
 export async function disconnect(provider: string) {
   const { supabase, wsId, workspace } = await getScope()
   if (workspace.role !== "owner") return
-  await supabase.from("integrations").update({ status: "disconnected", secret_id: null }).eq("workspace_id", wsId).eq("provider", provider)
+  if (provider === "google" && env.supabaseSecretKey) {
+    // Delete the tokens from Vault, and tell Google, so Practice leaves their account's connected apps too.
+    const { data } = await createServiceClient().rpc("drop_integration_secret", { p_workspace: wsId, p_provider: "google" })
+    let token: string | undefined
+    try { token = data ? JSON.parse(data).refresh_token : undefined } catch {}
+    if (token) await revokeGoogle(token)
+  } else {
+    await supabase.from("integrations").update({ status: "disconnected", secret_id: null }).eq("workspace_id", wsId).eq("provider", provider)
+  }
   revalidatePath("/", "layout")
 }
 

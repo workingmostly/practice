@@ -1384,6 +1384,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      drop_integration_secret: {
+        Args: { p_workspace: string; p_provider: string }
+        Returns: string
+      }
+      read_integration_secret: {
+        Args: { p_workspace: string; p_provider: string }
+        Returns: string
+      }
+      store_integration_secret: {
+        Args: { p_workspace: string; p_provider: string; p_secret: string; p_label: string; p_scopes: string[] }
+        Returns: undefined
+      }
       admin_accounts: {
         Args: never
         Returns: {

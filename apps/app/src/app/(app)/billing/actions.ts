@@ -121,7 +121,6 @@ export async function setInvoiceStatus(id: string, status: "paid" | "void" | "op
     const { data: acct } = await supabase.from("stripe_accounts").select("account_id").eq("workspace_id", wsId).maybeSingle()
     if (acct) await stripe("POST", `payment_links/${inv.stripe_object_id}`, { active: false }, acct.account_id).catch(() => {})
   }
-  if (status === "paid") await supabase.from("tasks").update({ done_at: new Date().toISOString() }).eq("workspace_id", wsId).eq("system_key", `invoice_failed:${id}`)
   revalidatePath("/", "layout")
 }
 

@@ -37,3 +37,41 @@ export async function getAdmin() {
     })),
   }
 }
+
+export type QualificationReview = {
+  id: string; practice: string; handle: string; title: string; awardingBody: string; year: number | null
+  certificateNumber: string | null; registerUrl: string | null; certificatePath: string | null; status: string
+  requestedAt: string | null; verifiedMethod: string | null; reviewedAt: string | null; reviewer: string | null; note: string | null
+}
+
+/** Qualifications waiting for a check, then recent decisions. Admins only. */
+export async function getQualificationReviews(): Promise<QualificationReview[]> {
+  if (!(await isPlatformAdmin())) notFound()
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("admin_qualifications")
+  if (error) throw error
+  return data.map((q) => ({
+    id: q.id, practice: q.practice, handle: q.handle, title: q.title, awardingBody: q.awarding_body, year: q.year,
+    certificateNumber: q.certificate_number, registerUrl: q.register_url, certificatePath: q.certificate_path, status: q.status,
+    requestedAt: q.requested_at, verifiedMethod: q.verified_method, reviewedAt: q.reviewed_at, reviewer: q.reviewer, note: q.review_note,
+  }))
+}
+
+export type IdentityReview = {
+  workspaceId: string; practice: string; handle: string; ownerName: string | null; ownerEmail: string | null; joinedAt: string
+  evidence: string | null; verifiedQualifications: number; links: { label: string; url: string }[]; status: string
+  requestedAt: string | null; reviewedAt: string | null; reviewer: string | null; note: string | null
+}
+
+/** Practices asking to be verified as real, oldest first, then recent decisions. Admins only. */
+export async function getIdentityReviews(): Promise<IdentityReview[]> {
+  if (!(await isPlatformAdmin())) notFound()
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("admin_identity_checks")
+  if (error) throw error
+  return data.map((c) => ({
+    workspaceId: c.workspace_id, practice: c.practice, handle: c.handle, ownerName: c.owner_name, ownerEmail: c.owner_email, joinedAt: c.joined_at,
+    evidence: c.evidence, verifiedQualifications: c.verified_qualifications, links: Array.isArray(c.links) ? (c.links as IdentityReview["links"]) : [],
+    status: c.status, requestedAt: c.requested_at, reviewedAt: c.reviewed_at, reviewer: c.reviewer, note: c.review_note,
+  }))
+}

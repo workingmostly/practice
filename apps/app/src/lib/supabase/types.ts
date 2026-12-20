@@ -504,6 +504,21 @@ export type Database = {
           },
         ]
       }
+      identity_checks: {
+        Row: {
+          workspace_id: string
+          status: string
+          evidence: string | null
+          requested_at: string | null
+          checked_name: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          review_note: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       intake_forms: {
         Row: {
           fields: NonNullable<Json>
@@ -911,6 +926,78 @@ export type Database = {
           },
         ]
       }
+      qualifications: {
+        Row: {
+          awarding_body: string
+          certificate_number: string | null
+          certificate_path: string | null
+          created_at: string
+          id: string
+          position: number
+          published: boolean
+          register_url: string | null
+          requested_at: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          title: string
+          updated_at: string
+          verified_method: string | null
+          workspace_id: string
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          awarding_body: string
+          certificate_number?: string | null
+          certificate_path?: string | null
+          created_at?: string
+          id?: string
+          position?: number
+          published?: boolean
+          register_url?: string | null
+          requested_at?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          verified_method?: string | null
+          workspace_id: string
+          year?: number | null
+        }
+        Update: {
+          awarding_body?: string
+          certificate_number?: string | null
+          certificate_path?: string | null
+          created_at?: string
+          id?: string
+          position?: number
+          published?: boolean
+          register_url?: string | null
+          requested_at?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          verified_method?: string | null
+          workspace_id?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qualifications_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           billing_interval: string
@@ -1090,7 +1177,13 @@ export type Database = {
           location: string | null
           logo_url: string | null
           name: string
+          offers_online: boolean
           offers: string
+          profile_accent: string
+          profile_background: string
+          profile_button_fill: string
+          profile_button_shape: string
+          profile_font: string
           profile_published: boolean
           specialisms: string[]
           timezone: string
@@ -1110,6 +1203,11 @@ export type Database = {
           logo_url?: string | null
           name: string
           offers?: string
+          profile_accent?: string
+          profile_background?: string
+          profile_button_fill?: string
+          profile_button_shape?: string
+          profile_font?: string
           profile_published?: boolean
           specialisms?: string[]
           timezone?: string
@@ -1127,7 +1225,13 @@ export type Database = {
           location?: string | null
           logo_url?: string | null
           name?: string
+          offers_online?: boolean
           offers?: string
+          profile_accent?: string
+          profile_background?: string
+          profile_button_fill?: string
+          profile_button_shape?: string
+          profile_font?: string
           profile_published?: boolean
           specialisms?: string[]
           timezone?: string
@@ -1156,6 +1260,55 @@ export type Database = {
       admin_invite: { Args: { p_email: string }; Returns: undefined }
       admin_remove_from_waitlist: { Args: { p_email: string }; Returns: undefined }
       admin_uninvite: { Args: { p_email: string }; Returns: undefined }
+      admin_qualifications: {
+        Args: never
+        Returns: {
+          id: string
+          practice: string
+          handle: string
+          title: string
+          awarding_body: string
+          year: number | null
+          certificate_number: string | null
+          register_url: string | null
+          certificate_path: string | null
+          status: string
+          requested_at: string | null
+          verified_method: string | null
+          reviewed_at: string | null
+          reviewer: string | null
+          review_note: string | null
+        }[]
+      }
+      admin_review_qualification: {
+        Args: { p_decision: string; p_id: string; p_method: string | null; p_note: string | null }
+        Returns: undefined
+      }
+      admin_identity_checks: {
+        Args: never
+        Returns: {
+          workspace_id: string
+          practice: string
+          handle: string
+          owner_name: string | null
+          owner_email: string | null
+          joined_at: string
+          evidence: string | null
+          verified_qualifications: number
+          links: Json
+          status: string
+          requested_at: string | null
+          reviewed_at: string | null
+          reviewer: string | null
+          review_note: string | null
+        }[]
+      }
+      admin_review_identity: {
+        Args: { p_decision: string; p_note: string | null; p_workspace: string }
+        Returns: undefined
+      }
+      request_identity_check: { Args: { p_evidence: string; p_workspace: string }; Returns: undefined }
+      withdraw_identity_check: { Args: { p_workspace: string }; Returns: undefined }
       admin_waitlist: {
         Args: never
         Returns: {

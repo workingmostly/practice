@@ -4,6 +4,9 @@ import { revalidatePath, updateTag } from "next/cache"
 import { profileTag } from "@/lib/data/public-profile"
 import { z } from "zod"
 import { getScope, type CurrentWorkspace } from "@/lib/dal"
+import { handleProblem } from "@/lib/handle"
+import { listQualifications } from "@/lib/data/profile"
+import { BACKGROUNDS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
 
 const refresh = (ws: CurrentWorkspace) => {
   updateTag(profileTag(ws.handle))
@@ -17,10 +20,16 @@ const Profile = z.object({
   headline: z.string().trim().max(140).nullable(),
   bio: z.string().trim().max(4000).nullable(),
   location: z.string().trim().max(120).nullable(),
+  offers_online: z.boolean(),
   specialisms: z.array(z.string().trim().min(1).max(40)).max(12),
   links: z.array(z.object({ label: z.string().trim().min(1, "Give each link a label.").max(40), url })).max(8),
   booking_url: url.nullable(),
   logo_url: url.nullable(),
+  profile_accent: z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Pick an accent colour like #2f6b4f."),
+  profile_background: z.enum(BACKGROUNDS),
+  profile_button_shape: z.enum(BUTTON_SHAPES),
+  profile_button_fill: z.enum(BUTTON_FILLS),
+  profile_font: z.enum(FONTS),
 })
 
 export type ProfileInput = z.input<typeof Profile>
@@ -118,4 +127,131 @@ export async function uploadImage(form: FormData): Promise<{ url?: string; error
   const { error } = await supabase.storage.from("public-images").upload(path, file, { contentType: file.type, cacheControl: "31536000" })
   if (error) return { error: "Couldn't upload the image." }
   return { url: supabase.storage.from("public-images").getPublicUrl(path).data.publicUrl }
+}
+
+const Qualification = z.object({
+  id: z.uuid().optional(),
+  title: z.string().trim().min(1, "Give each qualification a title.").max(120),
+  awarding_body: z.string().trim().min(1, "Add who awarded each qualification.").max(120),
+  year: z.number().int().min(1950, "Check the year.").max(new Date().getFullYear() + 1, "Check the year.").nullable(),
+  certificate_number: z.string().trim().max(80).nullable(),
+  register_url: z.url({ protocol: /^https$/, error: "Register links should start with https://" }).max(500).nullable(),
+  certificate_path: z.string().max(300).nullable(),
+  published: z.boolean(),
+})
+
+export type QualificationInput = z.input<typeof Qualification>
+
+
+/**
+ * Saves the list of qualifications in order and returns them as stored. Removed ones are deleted,
+ * with their certificates. Verification is the database's business: a coach can't set it, and
+ * changing what was checked sends a verified qualification back to unverified.
+ */
+export async function saveQualifications(list: QualificationInput[]) {
+  const parsed = z.array(Qualification).max(20).safeParse(list)
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+  const { supabase, wsId, workspace } = await getScope()
+  if (parsed.data.some((q) => q.certificate_path && !q.certificate_path.startsWith(`${wsId}/`))) return { error: "That certificate belongs to another practice." }
+
+  const { data: before } = await supabase.from("qualifications").select("id, certificate_path").eq("workspace_id", wsId)
+  const keep = new Set(parsed.data.filter((q) => q.id).map((q) => q.id!))
+  const gone = (before ?? []).filter((q) => !keep.has(q.id))
+  if (gone.length) {
+    const { error } = await supabase.from("qualifications").delete().eq("workspace_id", wsId).in("id", gone.map((q) => q.id))
+    if (error) return { error: "Couldn't save the qualifications." }
+  }
+  for (const [position, { id, ...q }] of parsed.data.entries()) {
+    const row = { ...q, position, workspace_id: wsId }
+    const { error } = id
+      ? await supabase.from("qualifications").update(row).eq("id", id).eq("workspace_id", wsId)
+      : await supabase.from("qualifications").insert(row)
+    if (error) return { error: "Couldn't save the qualifications." }
+  }
+  // Certificates no longer used by any qualification: the removed ones and any that were replaced.
+  const used = new Set(parsed.data.map((q) => q.certificate_path).filter(Boolean))
+  const orphans = (before ?? []).map((q) => q.certificate_path).filter((p): p is string => Boolean(p) && !used.has(p))
+  if (orphans.length) await supabase.storage.from("certificates").remove(orphans)
+
+  refresh(workspace)
+  return { list: await listQualifications() }
+}
+
+/** Ask Practice to check a saved qualification, or withdraw the request. */
+export async function requestVerification(id: string, ask: boolean) {
+  if (!z.uuid().safeParse(id).success) return { error: "Something went wrong." }
+  const { supabase, wsId, workspace } = await getScope()
+  const { data: q } = await supabase.from("qualifications").select("register_url, certificate_path, status").eq("id", id).eq("workspace_id", wsId).maybeSingle()
+  if (!q) return { error: "Save the qualification first." }
+  if (ask && !q.register_url && !q.certificate_path) return { error: "Add a register link or upload the certificate first, so Practice has something to check." }
+  const { error } = await supabase.from("qualifications").update({ status: ask ? "pending" : "unverified" }).eq("id", id).eq("workspace_id", wsId)
+  if (error) return { error: "Couldn't send that. Only the owner can change the profile." }
+  refresh(workspace)
+  return { list: await listQualifications() }
+}
+
+/** Uploads a certificate to the private bucket and returns where it's stored. Only the practice and Practice's admins can open it. */
+export async function uploadCertificate(form: FormData): Promise<{ path?: string; error?: string }> {
+  const file = form.get("file")
+  if (!(file instanceof File) || !file.size) return { error: "Choose a file." }
+  const ext = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[file.type]
+  if (!ext) return { error: "Use a PDF, PNG, JPEG or WebP." }
+  if (file.size > 4 * 1024 * 1024) return { error: "Certificates can be up to 4 MB." }
+  const { supabase, wsId } = await getScope()
+  const path = `${wsId}/certificate-${crypto.randomUUID()}.${ext}`
+  const { error } = await supabase.storage.from("certificates").upload(path, file, { contentType: file.type })
+  if (error) return { error: "Couldn't upload the certificate. Only the owner can add one." }
+  return { path }
+}
+
+/** A short-lived link to open one of the practice's own certificates. */
+export async function certificateLink(path: string): Promise<{ url?: string; error?: string }> {
+  const { supabase, wsId } = await getScope()
+  if (!path.startsWith(`${wsId}/`)) return { error: "Couldn't open that certificate." }
+  const { data, error } = await supabase.storage.from("certificates").createSignedUrl(path, 120)
+  if (error || !data) return { error: "Couldn't open that certificate." }
+  return { url: data.signedUrl }
+}
+
+/** Changes the profile's address, ourpractice.co/<handle>. The old address stops working. */
+export async function setHandle(input: string): Promise<{ error?: string; handle?: string }> {
+  const handle = input.trim().toLowerCase()
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the owner can change your address." }
+  if (handle === workspace.handle) return { handle }
+  const problem = handleProblem(handle)
+  if (problem) return { error: problem }
+  const { data: free } = await supabase.rpc("handle_available", { p_handle: handle })
+  if (!free) return { error: "That address is taken. Try another." }
+  const { error } = await supabase.from("workspaces").update({ handle }).eq("id", wsId)
+  if (error) return { error: error.code === "23505" ? "That address is taken. Try another." : "Couldn't change your address. Please try again." }
+  updateTag(profileTag(workspace.handle))
+  updateTag(profileTag(handle))
+  revalidatePath("/", "layout")
+  return { handle }
+}
+
+/** Asks Practice to check the practice is real, saying how we can (links, a register entry). */
+export async function requestIdentityCheck(evidence: string): Promise<{ error?: string }> {
+  const text = evidence.trim()
+  if (!text) return { error: "Tell us how we can check it’s you." }
+  if (text.length > 1000) return { error: "Keep it under 1,000 characters." }
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the owner can ask for this." }
+  const { error } = await supabase.rpc("request_identity_check", { p_workspace: wsId, p_evidence: text })
+  if (error) return { error: error.message.includes("already verified") ? "Your practice is already verified." : "Couldn't send that. Please try again." }
+  revalidatePath("/profile")
+  revalidatePath("/admin")
+  return {}
+}
+
+/** Withdraws a request that hasn't been looked at yet. */
+export async function withdrawIdentityCheck(): Promise<{ error?: string }> {
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the owner can do this." }
+  const { error } = await supabase.rpc("withdraw_identity_check", { p_workspace: wsId })
+  if (error) return { error: "Couldn't withdraw it. Please try again." }
+  revalidatePath("/profile")
+  revalidatePath("/admin")
+  return {}
 }

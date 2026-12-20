@@ -41,7 +41,7 @@ export function IntakeFormEditor({ handle, initial }: { handle: string; initial:
 
   return (
     <EditorWithPreview
-      url={`${PROFILE_HOST}/${handle}#enquire`}
+      url={`${PROFILE_HOST}/${handle}`}
       preview={
         <div className="min-h-full bg-sidebar px-4 py-8" style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 1px)", backgroundSize: "16px 16px" }}>
           <section className="mx-auto max-w-[560px] rounded-2xl border border-border bg-background p-5 shadow-[0_1px_3px_rgba(17,17,17,.05)] sm:p-7">

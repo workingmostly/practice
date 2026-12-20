@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
-// A bright, live green for the dot; the pill and its text are mixed from it.
-const GREEN = "#16b34a"
+// The same green as the editor's "Your profile is live" dot (Tailwind's emerald-500).
+const GREEN = "var(--color-emerald-500, #00bc7d)"
 
 /**
  * A green dot with a ring that pulses out from it, like a "live" light. Still when it's off, and
@@ -10,7 +10,7 @@ const GREEN = "#16b34a"
 export function AcceptingDot({ on = true, className }: { on?: boolean; className?: string }) {
   return (
     <span className={cn("relative grid size-4 shrink-0 place-items-center", className)} aria-hidden>
-      {on ? <span className="absolute size-2 animate-ping rounded-full opacity-70 [animation-duration:1.6s] motion-reduce:hidden" style={{ background: GREEN }} /> : null}
+      {on ? <span className="absolute size-2 animate-ping rounded-full opacity-60 [animation-duration:1.6s] motion-reduce:hidden" style={{ background: GREEN }} /> : null}
       <span className="relative size-2 rounded-full transition-colors" style={{ background: on ? GREEN : "var(--muted-foreground)" }} />
     </span>
   )

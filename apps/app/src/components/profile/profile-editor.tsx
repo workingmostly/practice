@@ -238,7 +238,7 @@ export function ProfileEditor({
           <span className="block text-sm font-medium">{published ? "Your profile is live" : "Your profile is hidden"}</span>
           <span className="block text-xs text-muted-foreground">{published ? "Anyone with your link can see it." : "Only you can see it. Switch on to publish."}</span>
         </span>
-        <Switch checked={published} onCheckedChange={publish} aria-label="Published" />
+        <Switch checked={published} onCheckedChange={publish} aria-label="Published" className="data-checked:bg-emerald-500" />
       </label>
       <h2 className="mt-2 px-1 text-sm font-medium">Preview</h2>
       <div className="-mt-1 min-h-0 flex-1">{phone}</div>

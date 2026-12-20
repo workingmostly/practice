@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { PublicProfileView } from "@/components/profile/public-profile"
+import { ProfileQr } from "@/components/profile/profile-qr"
 import { Skeleton } from "@/components/ui/skeleton"
 import Link from "next/link"
 import { getOwnHiddenProfile, getPublicProfile as load } from "@/lib/data/public-profile"
@@ -35,7 +36,7 @@ export default function Page({ params }: PageProps<"/p/[handle]">) {
 async function Profile({ params }: { params: PageProps<"/p/[handle]">["params"] }) {
   const { handle } = await params
   const p = await load(handle)
-  if (p) return <PublicProfileView p={p} />
+  if (p) return <PublicProfileView p={p} corner={<ProfileQr handle={p.handle} />} />
   // Not published: its own practice can still look at it.
   const own = await getOwnHiddenProfile(handle)
   if (!own) notFound()
@@ -45,7 +46,7 @@ async function Profile({ params }: { params: PageProps<"/p/[handle]">["params"] 
         Only you can see this: your profile is hidden.
         <Link href="/profile" className="font-medium underline underline-offset-2">Publish it</Link>
       </div>
-      <PublicProfileView p={own} />
+      <PublicProfileView p={own} corner={<ProfileQr handle={own.handle} />} />
     </>
   )
 }

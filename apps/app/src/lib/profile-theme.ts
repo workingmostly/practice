@@ -17,9 +17,13 @@ export type ProfileTheme = {
   button_shape: (typeof BUTTON_SHAPES)[number]
   button_fill: (typeof BUTTON_FILLS)[number]
   font: (typeof FONTS)[number]
+  /** A photo for the cover, in place of the pattern. The background still sets the page's colours (Night stays dark). */
+  cover_url: string | null
+  /** The page behind the card, in place of the background's own colour. Null: the background's. */
+  page_color: string | null
 }
 
-export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern" }
+export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null }
 
 export const ACCENTS = [
   { name: "Ink", value: "#111111" },
@@ -30,6 +34,17 @@ export const ACCENTS = [
   { name: "Berry", value: "#b8325a" },
   { name: "Sand", value: "#a9824f" },
   { name: "Slate", value: "#475569" },
+] as const
+
+/** Page colours to pick from, soft enough to sit behind the card; or any colour. */
+export const PAGE_COLORS = [
+  { name: "Stone", value: "#e9e5de" },
+  { name: "Sage", value: "#dfe6dc" },
+  { name: "Mist", value: "#dde6ee" },
+  { name: "Blush", value: "#f2e2de" },
+  { name: "Butter", value: "#f3ecd3" },
+  { name: "Lilac", value: "#e6e0ee" },
+  { name: "Charcoal", value: "#2b2a28" },
 ] as const
 
 export const BACKGROUND_LABEL: Record<ProfileTheme["background"], string> = { paper: "Plain", dots: "Dots", grid: "Grid", tint: "Tint", night: "Night" }
@@ -47,6 +62,8 @@ export function normaliseTheme(t: Partial<Record<keyof ProfileTheme, unknown>> |
     button_shape: pick(BUTTON_SHAPES, t?.button_shape, DEFAULT_THEME.button_shape),
     button_fill: pick(BUTTON_FILLS, t?.button_fill, DEFAULT_THEME.button_fill),
     font: pick(FONTS, t?.font, DEFAULT_THEME.font),
+    cover_url: typeof t?.cover_url === "string" && t.cover_url.startsWith("https://") ? t.cover_url : null,
+    page_color: typeof t?.page_color === "string" && HEX.test(t.page_color.toLowerCase()) ? t.page_color.toLowerCase() : null,
   }
 }
 
@@ -85,9 +102,13 @@ export function themeStyle(theme: ProfileTheme): CSSProperties {
   const accent = contrast(theme.accent, p.card) < 2.5 ? p.ink : theme.accent
   const onAccent = textOn(accent)
   const radius = theme.button_shape === "square" ? "3px" : "9px" // 9px: .profile__cta on the website
-  const page = p.page
+  const page = theme.page_color ?? p.page
+  // Text sitting straight on the page (the footer) follows the page's own lightness, not the card's.
+  const darkPage = textOn(page) === "#ffffff"
   return {
     "--pp-page": page,
+    "--pp-page-ink": darkPage ? "#f4f2ee" : "#111111",
+    "--pp-page-muted": darkPage ? "rgb(244 242 238 / .68)" : "rgb(17 17 17 / .58)",
     "--pp-card": p.card,
     "--pp-strip": p.strip,
     "--pp-dot": p.dot,

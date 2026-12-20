@@ -12,8 +12,9 @@ import { WorkspaceMenuServer, WorkspaceMenuSkeleton } from "@/components/shell/w
 
 /**
  * The app frame: the sidebar sits on the paper background and each page lives in a
- * white pane laid over it. Only the business name and the sidebar counts wait on the
- * session; the frame itself renders straight away.
+ * white pane laid over it, its corners rounded like a macOS window's (16px). Only the
+ * business name and the sidebar counts wait on the session; the frame itself renders
+ * straight away.
  */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   const meta = getNavMeta()
@@ -43,7 +44,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           />
           <main
             id="main"
-            className="relative min-h-0 flex-1 overflow-y-auto bg-background pb-[calc(64px+env(safe-area-inset-bottom))] md:rounded-[14px] md:pb-0 md:shadow-pane"
+            className="relative min-h-0 flex-1 overflow-y-auto bg-background pb-[calc(64px+env(safe-area-inset-bottom))] md:rounded-[16px] md:pb-0 md:shadow-pane"
           >
             {children}
           </main>

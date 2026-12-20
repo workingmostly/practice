@@ -1207,61 +1207,6 @@ export type Database = {
           },
         ]
       }
-      tasks: {
-        Row: {
-          client_id: string | null
-          created_at: string
-          done_at: string | null
-          due_at: string | null
-          id: string
-          kind: string
-          snoozed_until: string | null
-          system_key: string | null
-          title: string
-          workspace_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          client_id?: string | null
-          created_at?: string
-          done_at?: string | null
-          due_at?: string | null
-          id?: string
-          kind?: string
-          snoozed_until?: string | null
-          system_key?: string | null
-          title: string
-          workspace_id: string
-        }
-        Update: {
-          client_id?: string | null
-          created_at?: string
-          done_at?: string | null
-          due_at?: string | null
-          id?: string
-          kind?: string
-          snoozed_until?: string | null
-          system_key?: string | null
-          title?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "tasks_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "tasks_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       workspace_members: {
         Row: {
           created_at: string

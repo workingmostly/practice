@@ -39,10 +39,25 @@ export type PublicProfile = {
   form: { title: string; intro: string | null; fields: FormField[]; success_message: string } | null
 }
 
-/** Instagram as a username, YouTube as a channel address, and an email address. Each optional. */
-export type Socials = { instagram?: string; youtube?: string; email?: string }
+/**
+ * Instagram as a username, YouTube as a channel address, an email address, a phone number, and a
+ * WhatsApp number (in international form, so wa.me can open the chat). Each optional.
+ */
+export type Socials = { instagram?: string; youtube?: string; email?: string; phone?: string; whatsapp?: string }
 
-export const SOCIALS = ["instagram", "youtube", "email"] as const
+export const SOCIALS = ["instagram", "youtube", "email", "phone", "whatsapp"] as const
+
+/** A phone number as people write it: digits, spaces, brackets and dashes, with an optional leading +. */
+export const PHONE = /^\+?[\d\s().-]{6,24}$/
+
+/** "+44 7700 900123" → "tel:+447700900123". */
+export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`
+
+/** A WhatsApp number must say its country: it starts with + (or 00), like +44 7700 900123. */
+export const WHATSAPP = /^(\+|00)[1-9][\d\s().-]{6,22}$/
+
+/** "+44 7700 900123" → "https://wa.me/447700900123", which opens a chat with that number. */
+export const whatsappHref = (number: string) => `https://wa.me/${number.replace(/^00/, "").replace(/\D/g, "")}`
 
 /** "@sam.lifts", "instagram.com/sam.lifts/" or a full link → "sam.lifts". */
 export function instagramUsername(input: string) {
@@ -65,10 +80,12 @@ export function socialLinks(s: Socials) {
     s.instagram ? { kind: "instagram" as const, label: "Instagram", href: `https://www.instagram.com/${s.instagram}/` } : null,
     s.youtube ? { kind: "youtube" as const, label: "YouTube", href: s.youtube } : null,
     s.email ? { kind: "email" as const, label: "Email", href: `mailto:${s.email}` } : null,
+    s.phone ? { kind: "phone" as const, label: `Call ${s.phone}`, href: telHref(s.phone) } : null,
+    s.whatsapp ? { kind: "whatsapp" as const, label: "WhatsApp", href: whatsappHref(s.whatsapp) } : null,
   ].filter((x) => x !== null)
 }
 
-/** Keeps only the three known keys with string values, so an odd stored value never breaks the page. */
+/** Keeps only the known keys with string values, so an odd stored value never breaks the page. */
 export function normaliseSocials(v: unknown): Socials {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {}
   const out: Socials = {}

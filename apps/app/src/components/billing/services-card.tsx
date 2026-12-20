@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { Globe, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { Globe, Loader2, Pencil, Plus, Tag, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { deleteService, saveService, type ServiceInput } from "@/app/(app)/billing/actions"
 import { formatMoney } from "@/lib/format"
 import { INTERVAL_LABEL } from "@/lib/profile"
+import { EmptyState } from "@/components/empty-state"
 
 export type BillingService = {
   id: string; name: string; description: string | null; price_pence: number
@@ -45,12 +46,10 @@ export function ServicesList({ services, currency }: { services: BillingService[
           {services.map((s) => <ServiceRow key={s.id} service={s} currency={currency} onEdit={() => setEditing(s)} />)}
         </ul>
       ) : (
-        <div className="grid justify-items-center gap-3 border-t border-hairline px-6 py-14 text-center">
-          <div>
-            <p className="font-medium">Add your first service</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Your coaching packages and their prices, like “1:1 online coaching, £120 a month”. Then request payments for them in a click.</p>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => setEditing("new")}><Plus /> Add service</Button>
+        <div className="border-t border-hairline">
+          <EmptyState icon={Tag} title="Add your first service" actions={<Button size="sm" variant="outline" onClick={() => setEditing("new")}><Plus /> Add service</Button>}>
+            Your coaching packages and their prices, like “1:1 online coaching, £120 a month”. Then request payments for them in a click.
+          </EmptyState>
         </div>
       )}
       {editing ? <ServiceDialog initial={editing === "new" ? null : editing} currency={currency} onClose={() => setEditing(null)} /> : null}

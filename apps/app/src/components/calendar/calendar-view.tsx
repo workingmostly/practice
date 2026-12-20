@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { ArrowRight, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { CalEvent, CalView } from "@/lib/data/calendar"
 import { formatTime, zonedParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { EventDialog, type EventDraft } from "./event-dialog"
+import { EmptyState } from "@/components/empty-state"
 
 const HOURS_FROM = 6
 const HOURS_TO = 22
@@ -245,7 +246,7 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
 
 function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<string, Placed[]>; today: string; onOpen: (e: CalEvent) => void }) {
   const withEvents = days.filter((d) => byDay.get(d)?.length)
-  if (!withEvents.length) return <p className="py-10 text-center text-sm text-muted-foreground">Nothing booked.</p>
+  if (!withEvents.length) return <EmptyState icon={CalendarDays} title="Nothing booked" size="compact">Sessions and check-ins you book show up here.</EmptyState>
   return (
     <div className="grid gap-4">
       {withEvents.map((d) => (

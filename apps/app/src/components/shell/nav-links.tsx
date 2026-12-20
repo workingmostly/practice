@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
 import type { Offers } from "@/lib/offers"
+import { FilledNavIcon, hasFilledIcon } from "./filled-nav-icon"
 import { cn } from "@/lib/utils"
 import { SIDEBAR_MOTION, sidebarFade, useSidebar } from "./sidebar-frame"
 
@@ -92,7 +93,12 @@ function NavRow({
         accent && "text-brand hover:text-brand",
       )}
     >
-      <Icon className={cn("size-[18px] shrink-0", !active && !accent && "text-muted-foreground group-hover:text-foreground")} />
+      {/* The page you're on gets the filled icon. */}
+      {active && hasFilledIcon(item.key) ? (
+        <FilledNavIcon navKey={item.key} className="size-[18px] shrink-0" />
+      ) : (
+        <Icon className={cn("size-[18px] shrink-0", !active && !accent && "text-muted-foreground group-hover:text-foreground")} />
+      )}
       <span className={cn("flex min-w-0 flex-1 items-center gap-2", sidebarFade(collapsed))}>
         <span className="flex-1 truncate">{item.label}</span>
         <Suspense fallback={null}>

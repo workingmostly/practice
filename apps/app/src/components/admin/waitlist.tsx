@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Check, Copy, Loader2, Mail, MoreHorizontal, Send, Trash2, Undo2, UserPlus } from "lucide-react"
+import { Check, Copy, Loader2, Mail, MoreHorizontal, Send, Trash2, Undo2, UserPlus, Users } from "lucide-react"
 import { toast } from "sonner"
 import { invite, removeFromWaitlist, uninvite } from "@/app/(app)/admin/actions"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import type { WaitlistEntry } from "@/lib/data/admin"
 import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "@/components/empty-state"
 
 const SIGN_IN_URL = "https://app.ourpractice.co/login"
 const SUBJECT = "You’re in: welcome to Practice"
@@ -72,7 +73,7 @@ const STATUS = {
 
 export function WaitlistRows({ entries }: { entries: WaitlistEntry[] }) {
   if (!entries.length) {
-    return <p className="py-10 text-center text-sm text-muted-foreground">Nobody on the waitlist yet.</p>
+    return <EmptyState icon={Users} title="Nobody on the waitlist yet" size="compact" />
   }
   return (
     <ul className="divide-y divide-hairline">

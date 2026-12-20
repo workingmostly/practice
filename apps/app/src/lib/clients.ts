@@ -55,16 +55,6 @@ export const CONTACT_METHODS = [
   { value: "instagram", label: "Instagram", placeholder: "@handle" },
 ] as const
 
-export const SPLITS = [
-  { value: "full_body", label: "Full body" },
-  { value: "upper_lower", label: "Upper / lower" },
-  { value: "push_pull_legs", label: "Push / pull / legs" },
-  { value: "body_part", label: "Body part" },
-  { value: "hybrid", label: "Hybrid" },
-  { value: "running", label: "Running" },
-  { value: "custom", label: "Custom" },
-] as const
-
 export function labelOf(list: readonly { value: string; label: string }[], value: string | null | undefined) {
   return list.find((o) => o.value === value)?.label ?? null
 }

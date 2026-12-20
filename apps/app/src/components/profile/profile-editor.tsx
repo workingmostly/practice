@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
-import { Check, Copy, Eye, Globe, ImagePlus, Loader2, Mail, Pencil, Plus, Trash2 } from "lucide-react"
+import { Check, Copy, Eye, Globe, ImagePlus, Loader2, Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,17 +24,18 @@ import { cn } from "@/lib/utils"
 import { BrandingEditor } from "./branding-editor"
 import { AcceptingDot } from "./accepting-badge"
 import { TagPicker } from "./tag-picker"
-import { InstagramIcon, YouTubeIcon } from "./social-icons"
+import { InstagramIcon, WhatsAppIcon, YouTubeIcon } from "./social-icons"
 import { IdentityCheckCard } from "./identity-check"
 import { LocationPicker } from "./location-picker"
+import { PhonePreview } from "./editor-with-preview"
 import { QualificationsEditor, stillVerified, toDraft, type QualificationDraft } from "./qualifications-editor"
 import { PublicProfileView } from "./public-profile"
 
 type Basics = {
   name: string; headline: string; bio: string; location: string; online: boolean; accepting: boolean; specialisms: string[]
   links: { label: string; url: string }[]; booking_url: string; logo_url: string
-  /** As typed: tidied into a username, a channel address and an email when saved. */
-  socials: { instagram: string; youtube: string; email: string }
+  /** As typed: tidied into a username, a channel address, an email and a phone number when saved. */
+  socials: { instagram: string; youtube: string; email: string; phone: string; whatsapp: string }
 }
 
 /** The socials as saved and shown: Instagram as a username, YouTube as a link, empty ones left out. */
@@ -43,9 +44,13 @@ function tidySocials(s: Basics["socials"]): Socials {
   const ig = instagramUsername(s.instagram)
   const yt = youtubeUrl(s.youtube)
   const email = s.email.trim()
+  const phone = s.phone.trim().replace(/\s+/g, " ")
   if (ig) out.instagram = ig
   if (yt) out.youtube = yt
   if (email) out.email = email
+  if (phone) out.phone = phone
+  const whatsapp = s.whatsapp.trim().replace(/\s+/g, " ")
+  if (whatsapp) out.whatsapp = whatsapp
   return out
 }
 
@@ -427,10 +432,12 @@ export function ProfileEditor({
 
               {/* Socials: icons on the profile, not rows */}
               <Card title="Socials">
-                <p className="-mt-1 text-xs text-muted-foreground">Shown as icons under your bio. Leave any you don’t use empty.</p>
+                <p className="-mt-1 text-xs text-muted-foreground">Shown as icons under your bio. Leave any you don’t use empty. Give WhatsApp with your country code.</p>
                 <SocialField id="sc-instagram" label="Instagram" icon={<InstagramIcon />} value={b.socials.instagram} onChange={(v) => edit({ socials: { ...b.socials, instagram: v } })} placeholder="@yourname" />
                 <SocialField id="sc-youtube" label="YouTube" icon={<YouTubeIcon />} value={b.socials.youtube} onChange={(v) => edit({ socials: { ...b.socials, youtube: v } })} placeholder="@yourchannel or youtube.com/…" />
                 <SocialField id="sc-email" label="Email" icon={<Mail />} type="email" value={b.socials.email} onChange={(v) => edit({ socials: { ...b.socials, email: v } })} placeholder="you@example.com" />
+                <SocialField id="sc-phone" label="Phone" icon={<Phone />} type="tel" value={b.socials.phone} onChange={(v) => edit({ socials: { ...b.socials, phone: v } })} placeholder="+44 7700 900123" />
+                <SocialField id="sc-whatsapp" label="WhatsApp" icon={<WhatsAppIcon />} type="tel" value={b.socials.whatsapp} onChange={(v) => edit({ socials: { ...b.socials, whatsapp: v } })} placeholder="+44 7700 900123" />
               </Card>
 
               {/* Links, Linktree-style */}
@@ -482,16 +489,6 @@ export function ProfileEditor({
           {panel(phone, "min-h-0 flex-1")}
         </SheetContent>
       </Sheet>
-    </div>
-  )
-}
-
-/** The website's profile mockup (apps/site, `.profile`): a phone-sized window with its address bar on top. */
-function PhonePreview({ bar, children }: { bar: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className="mx-auto flex h-full max-h-[calc(100dvh-17rem)] w-full max-w-[320px] flex-col overflow-hidden rounded-2xl border border-[#e2ded7] bg-white shadow-[0_1px_3px_rgba(17,17,17,.05),0_30px_70px_-28px_rgba(17,17,17,.28)]">
-      {bar}
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </div>
   )
 }

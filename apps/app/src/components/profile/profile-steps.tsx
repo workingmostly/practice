@@ -26,8 +26,9 @@ const EXIT_MS = 120
  * Changing step is animated (StepArea): the old step fades out, then the new one fades in while the
  * card eases to its new height.
  */
-export function ProfileSteps({ preview, children }: { preview: boolean; children: React.ReactNode }) {
-  const [step, setStep] = useState<Step>("profile")
+/** `initial`: the step to open on; the enquiry form editor's preview opens on the form. */
+export function ProfileSteps({ preview, initial = "profile", children }: { preview: boolean; initial?: Step; children: React.ReactNode }) {
+  const [step, setStep] = useState<Step>(initial)
   const [leaving, setLeaving] = useState(false)
   const [moved, setMoved] = useState(false)
   // Whether a step has come in yet: only then does a step play its entrance, never the page on load

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowUpRight, BadgeCheck, FileText, Loader2, TriangleAlert } from "lucide-react"
+import { ArrowUpRight, BadgeCheck, CircleCheck, FileText, Loader2, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { openLater } from "@/lib/open-later"
 import { adminCertificateLink, reviewQualification } from "@/app/(app)/admin/actions"
@@ -11,6 +11,7 @@ import type { QualificationReview } from "@/lib/data/admin"
 import { formatDay } from "@/lib/format"
 import { PROFILE_HOST } from "@/lib/profile"
 import { registerFor } from "@/lib/qualifications"
+import { EmptyState } from "@/components/empty-state"
 
 /** Requests to verify a qualification, oldest first, then recent decisions. */
 export function QualificationReviews({ list }: { list: QualificationReview[] }) {
@@ -21,7 +22,7 @@ export function QualificationReviews({ list }: { list: QualificationReview[] }) 
       {pending.length ? (
         <ul className="grid gap-3">{pending.map((q) => <PendingRow key={q.id} q={q} />)}</ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Nothing waiting to be checked.</p>
+        <EmptyState icon={CircleCheck} title="Nothing waiting to be checked" size="compact" className="rounded-lg border border-dashed border-hairline" />
       )}
       {done.length ? (
         <div>

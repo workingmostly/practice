@@ -1,13 +1,14 @@
 "use client"
 
 import { useMemo, useRef, useState } from "react"
-import { Check, Plus, Search, X } from "lucide-react"
+import { Check, Plus, Search, SearchX, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { searchExercises } from "@/lib/exercises/search"
 import { EQUIPMENT, MUSCLES, type Equipment, type Exercise, type Muscle } from "@/lib/exercises/types"
 import { cn } from "@/lib/utils"
 import { AppMarks, ExerciseTile } from "./exercise-bits"
+import { EmptyState } from "@/components/empty-state"
 
 const MUSCLE_FILTERS: Muscle[] = ["chest", "shoulders", "triceps", "lats", "upper_back", "biceps", "quadriceps", "hamstrings", "glutes", "calves", "abdominals", "cardio"]
 const SHOWN = 80
@@ -145,7 +146,7 @@ export function ExercisePicker({
             </li>
           ) : null}
           {!results.length && !canCreate ? (
-            <li className="px-4 py-12 text-center text-sm text-muted-foreground">No exercises match.</li>
+            <li><EmptyState icon={SearchX} title="No exercises match" size="compact">Try another name, or a muscle or piece of equipment.</EmptyState></li>
           ) : null}
         </ul>
 

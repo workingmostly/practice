@@ -97,7 +97,7 @@ export async function getHome() {
         cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients?new=1", logos: [] as string[],
       },
       training ? {
-        key: "program", label: "Build a training plan", description: "Start from a split like push, pull, legs, then make it yours.",
+        key: "program", label: "Build a training plan", description: "Start from a template like push / pull / legs, then make it yours.",
         cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/training?new=1", logos: [] as string[],
       } : {
         key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets, then give the plan to clients.",

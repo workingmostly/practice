@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import Link from "next/link"
-import { Loader2, UserPlus, X } from "lucide-react"
+import { Loader2, UserPlus, Users, X } from "lucide-react"
 import { toast } from "sonner"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Button } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { formatDay } from "@/lib/format"
+import { EmptyState } from "@/components/empty-state"
 
 type Person = { id: string; name: string; avatar_url: string | null; since: string }
 
@@ -56,7 +57,7 @@ export function AssignClients({
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-center text-sm text-muted-foreground">Nobody yet.</p>
+        <EmptyState icon={Users} title="No clients on this plan yet" size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6" />
       )}
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setPicked([]); setQ("") } }}>
@@ -80,7 +81,7 @@ export function AssignClients({
                     </label>
                   </li>
                 ))}
-                {!options.length ? <li className="px-2 py-4 text-center text-sm text-muted-foreground">No other clients.</li> : null}
+                {!options.length ? <li><EmptyState icon={Users} title="No other clients" size="compact" className="py-5" /></li> : null}
               </ul>
             </>
           ) : (

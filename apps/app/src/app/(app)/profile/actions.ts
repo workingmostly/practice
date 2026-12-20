@@ -7,6 +7,7 @@ import { getScope, type CurrentWorkspace } from "@/lib/dal"
 import { handleProblem } from "@/lib/handle"
 import { listQualifications } from "@/lib/data/profile"
 import { BACKGROUNDS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
+import { PHONE, WHATSAPP } from "@/lib/profile"
 
 const refresh = (ws: CurrentWorkspace) => {
   updateTag(profileTag(ws.handle))
@@ -28,6 +29,8 @@ const Profile = z.object({
     instagram: z.string().trim().regex(/^[A-Za-z0-9._]{1,30}$/, "That doesn't look like an Instagram username.").optional(),
     youtube: z.url({ protocol: /^https$/, hostname: /^((www|m)\.)?(youtube\.com|youtu\.be)$/, error: "Use your YouTube channel address, like youtube.com/@yourname." }).max(300).optional(),
     email: z.email("That doesn't look like an email address.").max(200).optional(),
+    phone: z.string().trim().regex(PHONE, "That doesn't look like a phone number.").refine((p) => p.replace(/\D/g, "").length >= 6, "That doesn't look like a phone number.").optional(),
+    whatsapp: z.string().trim().regex(WHATSAPP, "Give your WhatsApp number with its country code, like +44 7700 900123.").optional(),
   }),
   booking_url: url.nullable(),
   logo_url: url.nullable(),

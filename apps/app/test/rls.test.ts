@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
-import { STARTER_PROGRAMS, starterDays } from "@/lib/starter-programs"
+import { PRACTICE_TEMPLATES, starterDays } from "@/lib/starter-programs"
 
 const JESS = "11111111-1111-4111-8111-111111111111"
 const MARK = "22222222-2222-4222-8222-222222222222"
@@ -252,10 +252,10 @@ describe("programs", () => {
   ])
 
   it("save every built-in starting point in full", async () => {
-    for (const split of Object.keys(STARTER_PROGRAMS)) {
-      const starter = starterDays(split)
+    for (const { key } of PRACTICE_TEMPLATES) {
+      const starter = starterDays(key)
       const programId = await asUser(db, JESS, async () =>
-        (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name, split) values ($1, $2, $3) returning id`, [jessWs, split, split])).rows[0].id,
+        (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name) values ($1, $2) returning id`, [jessWs, key])).rows[0].id,
       )
       await asUser(db, JESS, () => db.query(`select public.save_program_days($1, $2::jsonb)`, [programId, JSON.stringify(starter)]))
       const { rows } = await asUser(db, JESS, () =>

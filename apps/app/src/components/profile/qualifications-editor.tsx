@@ -1,7 +1,7 @@
 "use client"
 
 import { useTransition } from "react"
-import { BadgeCheck, Clock, FileText, Loader2, Paperclip, Plus, ShieldQuestion, X } from "lucide-react"
+import { Award, BadgeCheck, Clock, FileText, Loader2, Paperclip, Plus, ShieldQuestion, X } from "lucide-react"
 import { toast } from "sonner"
 import { openLater } from "@/lib/open-later"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { certificateLink, uploadCertificate } from "@/app/(app)/profile/actions"
 import type { SavedQualification } from "@/lib/data/profile"
 import { formatDay } from "@/lib/format"
 import { registerFor, REGISTERS, verifiedLabel } from "@/lib/qualifications"
+import { EmptyState } from "@/components/empty-state"
 
 /** A qualification being edited. `checked` is a fingerprint of what Practice last saw, to tell when an edit undoes verification. */
 export type QualificationDraft = {
@@ -83,9 +84,9 @@ export function QualificationsEditor({
           onRequest={(ask) => q.id && onRequest(q.id, ask)}
         />
       )) : (
-        <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-center text-sm text-muted-foreground">
+        <EmptyState icon={Award} title="No qualifications yet" size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6">
           Add your certificates and registrations: Level 3 Personal Trainer, Registered Nutritionist, and so on.
-        </p>
+        </EmptyState>
       )}
 
       <details className="rounded-lg bg-muted/50 px-3 py-2 text-sm text-muted-foreground">

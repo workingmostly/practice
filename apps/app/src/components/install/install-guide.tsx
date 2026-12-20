@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { ArrowLeft, ArrowRight, Check, Copy, EllipsisVertical, Menu, PlusSquare, RotateCw, Share, Smartphone, X } from "lucide-react"
+import QRCode from "qrcode"
+import { ArrowLeft, ArrowRight, Camera, Check, Compass, Copy, EllipsisVertical, LogIn, Menu, PlusSquare, RotateCw, Share, Smartphone, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -11,20 +12,29 @@ import { cn } from "@/lib/utils"
 /*
  * "Add to Home Screen": a guided walk-through, opened from the practice menu or the nudge on Home.
  * One host (in the app layout) owns the dialog; anything can open it with openInstallGuide().
+ *
+ * It fits where it's opened. On a computer it's "Add to your phone": a QR code that opens Practice
+ * on the phone (?install=1, kept through sign-in) and starts the guide there. On a phone it shows
+ * that phone's and browser's steps only, or, inside an app's own browser (Instagram, Gmail…) that
+ * can't add to the Home Screen, how to open it in the real browser first.
  */
 
 const OPEN = "practice:install-guide"
 const PROMPT = "practice:install-prompt"
 const DISMISSED = "practice:install-nudge-dismissed"
+/** The query that opens the guide on arrival: what the QR code on a computer links to. */
+const INSTALL_PARAM = "install"
 
 export const openInstallGuide = () => window.dispatchEvent(new Event(OPEN))
 
 type Platform = "ios" | "android" | "desktop"
-type Env = { platform: Platform; standalone: boolean; iosChrome: boolean }
+/** Which browser on a phone: Safari (or Chrome on Android), another browser, or an app's built-in one. */
+type Browser = "safari" | "chrome" | "other" | "in-app"
+type Env = { platform: Platform; standalone: boolean; browser: Browser }
 
 /* ---------- where are we? ---------- */
 
-const SERVER_ENV: Env = { platform: "desktop", standalone: false, iosChrome: false }
+const SERVER_ENV: Env = { platform: "desktop", standalone: false, browser: "chrome" }
 let cachedEnv: Env | null = null
 function readEnv(): Env {
   if (cachedEnv) return cachedEnv
@@ -33,7 +43,13 @@ function readEnv(): Env {
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
   const android = /Android/.test(ua)
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true
-  cachedEnv = { platform: ios ? "ios" : android ? "android" : "desktop", standalone, iosChrome: ios && /CriOS/.test(ua) }
+  // Apps that open links in their own browser, where Add to Home Screen isn't offered.
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Line\/|Snapchat|TikTok|musical_ly|Twitter|GSA\/|; wv\)/.test(ua)
+  const browser: Browser = inApp ? "in-app"
+    : ios ? (/CriOS/.test(ua) ? "chrome" : /FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua) ? "other" : "safari")
+    : android ? (/SamsungBrowser|Firefox|EdgA|OPR\//.test(ua) ? "other" : "chrome")
+    : "chrome"
+  cachedEnv = { platform: ios ? "ios" : android ? "android" : "desktop", standalone, browser }
   return cachedEnv
 }
 const noSubscribe = () => () => {}
@@ -63,13 +79,16 @@ const usePrompt = () => useSyncExternalStore(subscribePrompt, () => deferredProm
 
 /* ---------- entry points ---------- */
 
-/** "Add to Home Screen" in the practice menu. Hidden once Practice is opened from the home screen. */
+/**
+ * In the practice menu: "Add to your phone" on a computer, "Add to Home Screen" on a phone. Hidden
+ * once Practice is opened from the Home Screen.
+ */
 export function InstallMenuItem() {
   const env = useInstallEnv()
   if (env.standalone) return null
   return (
     <DropdownMenuItem onSelect={() => openInstallGuide()}>
-      <Smartphone /> Add to Home Screen
+      <Smartphone /> {env.platform === "desktop" ? "Add to your phone" : "Add to Home Screen"}
     </DropdownMenuItem>
   )
 }
@@ -109,17 +128,26 @@ export function InstallNudge() {
 
 /** Lives once in the app layout and shows the guide whenever something asks for it. */
 export function InstallGuideHost() {
+  const env = useInstallEnv()
   const [open, setOpen] = useState(false)
   // Each opening starts the guide again from step one.
   const [opens, setOpens] = useState(0)
   useEffect(() => {
     const show = () => { setOpen(true); setOpens((n) => n + 1) }
     window.addEventListener(OPEN, show)
+    // Arrived from the QR code on a computer: open the guide, and tidy the address.
+    const url = new URL(window.location.href)
+    if (url.searchParams.has(INSTALL_PARAM)) {
+      url.searchParams.delete(INSTALL_PARAM)
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+      if (!readEnv().standalone) show()
+    }
     return () => window.removeEventListener(OPEN, show)
   }, [])
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[440px]">
+      {/* Wider on a computer, for the QR code beside its steps. */}
+      <DialogContent className={cn("gap-0 overflow-hidden p-0", env.platform === "desktop" && !env.standalone ? "sm:max-w-[540px]" : "sm:max-w-[440px]")}>
         {open ? <Guide key={opens} onDone={() => setOpen(false)} /> : null}
       </DialogContent>
     </Dialog>
@@ -128,7 +156,6 @@ export function InstallGuideHost() {
 
 function Guide({ onDone }: { onDone: () => void }) {
   const env = useInstallEnv()
-  const [tab, setTab] = useState<"ios" | "android">(env.platform === "android" ? "android" : "ios")
 
   if (env.standalone) {
     return (
@@ -140,59 +167,123 @@ function Guide({ onDone }: { onDone: () => void }) {
       </div>
     )
   }
+  if (env.platform === "desktop") return <OnComputer onDone={onDone} />
+  if (env.browser === "in-app") return <InAppBrowser platform={env.platform} onDone={onDone} />
 
   return (
     <>
-      <div className="flex items-start gap-3.5 px-6 pt-6 pb-4">
-        <img src="/apple-icon.png" alt="" className="size-12 shrink-0 rounded-[12px] shadow-sm ring-1 ring-black/5" />
-        <div className="min-w-0 pr-6">
-          <DialogTitle className="text-base">Add Practice to your Home Screen</DialogTitle>
-          <DialogDescription className="mt-0.5">Open it in one tap, full screen, like any other app. It takes about 20 seconds.</DialogDescription>
-        </div>
-      </div>
-
-      {env.platform === "desktop" ? <OnYourPhone /> : null}
-
-      {env.platform === "desktop" ? (
-        <div className="mx-6 mb-3 grid grid-cols-2 rounded-lg bg-muted p-0.5 text-sm">
-          {(["ios", "android"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={cn("rounded-md py-1.5 font-medium transition-colors", tab === t ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}
-            >
-              {t === "ios" ? "iPhone" : "Android"}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {tab === "ios" ? <Steps key="ios" steps={iosSteps(env.iosChrome)} onDone={onDone} /> : <AndroidGuide onDone={onDone} />}
+      <Header title="Add Practice to your Home Screen" detail="Open it in one tap, full screen, like any other app. It takes about 20 seconds." />
+      {env.platform === "ios" ? <Steps key="ios" steps={iosSteps(env.browser)} onDone={onDone} /> : <AndroidGuide browser={env.browser} onDone={onDone} />}
     </>
   )
 }
 
-function OnYourPhone() {
-  const url = typeof window === "undefined" ? "app.ourpractice.co" : window.location.host
+function Header({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="mx-6 mb-4 flex items-center gap-3 rounded-xl border border-hairline bg-muted/40 p-3">
-      <Smartphone className="size-5 shrink-0 text-muted-foreground" />
-      <p className="min-w-0 flex-1 text-sm">
-        Do this on your phone. Open <b className="font-medium">{url}</b> and sign in, then follow these steps.
-      </p>
-      <Button
-        size="icon-sm"
-        variant="outline"
-        aria-label="Copy link"
-        onClick={() => navigator.clipboard.writeText(`https://${url}`).then(() => toast.success("Link copied"))}
-      >
-        <Copy />
-      </Button>
+    <div className="flex items-start gap-3.5 px-6 pt-6 pb-4">
+      <img src="/apple-icon.png" alt="" className="size-12 shrink-0 rounded-[12px] shadow-sm ring-1 ring-black/5" />
+      <div className="min-w-0 pr-6">
+        <DialogTitle className="text-base">{title}</DialogTitle>
+        <DialogDescription className="mt-0.5">{detail}</DialogDescription>
+      </div>
     </div>
   )
 }
 
-function AndroidGuide({ onDone }: { onDone: () => void }) {
+/** The address the QR code opens: this app, on the phone, with the guide waiting. */
+const phoneLink = () => `${window.location.origin}/home?${INSTALL_PARAM}=1`
+
+/**
+ * On a computer: scan the code to carry on on the phone, where the guide opens by itself. The steps
+ * are still here for anyone who'd rather read them first.
+ */
+function OnComputer({ onDone }: { onDone: () => void }) {
+  const [svg, setSvg] = useState<string | null>(null)
+  const [steps, setSteps] = useState<"ios" | "android" | null>(null)
+  const host = window.location.host
+  useEffect(() => {
+    QRCode.toString(phoneLink(), { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } }).then(setSvg)
+  }, [])
+
+  if (steps) {
+    return (
+      <>
+        <Header title="Add Practice to your Home Screen" detail={`On your phone, open ${host} and sign in, then:`} />
+        <div className="mx-6 mb-3 grid grid-cols-2 rounded-lg bg-muted p-0.5 text-sm">
+          {(["ios", "android"] as const).map((t) => (
+            <button key={t} onClick={() => setSteps(t)}
+              className={cn("rounded-md py-1.5 font-medium transition-colors", steps === t ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              {t === "ios" ? "iPhone" : "Android"}
+            </button>
+          ))}
+        </div>
+        {steps === "ios" ? <Steps key="ios" steps={iosSteps("safari")} onDone={onDone} /> : <Steps key="android" steps={androidSteps("chrome")} onDone={onDone} />}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Header title="Put Practice on your phone" detail="Have it on your Home Screen, one tap away, like any other app." />
+      <div className="flex flex-col items-center gap-5 px-6 pb-2 sm:flex-row sm:items-start">
+        <div className="shrink-0 rounded-xl bg-white p-3 ring-1 ring-black/10">
+          {svg ? (
+            <div className="size-36 [&_svg]:block [&_svg]:size-full" role="img" aria-label="QR code that opens Practice on your phone" dangerouslySetInnerHTML={{ __html: svg }} />
+          ) : <div className="size-36 animate-pulse rounded bg-muted" />}
+        </div>
+        <ol className="grid gap-3.5 text-sm">
+          <PhoneStep icon={Camera} title="Scan with your phone’s camera">Point it at the code and tap the link that appears.</PhoneStep>
+          <PhoneStep icon={LogIn} title="Sign in">The same way you sign in here.</PhoneStep>
+          <PhoneStep icon={PlusSquare} title="Add it to your Home Screen">Practice shows you how, step by step, for your phone.</PhoneStep>
+        </ol>
+      </div>
+      <div className="mx-6 mt-4 mb-4 flex items-center gap-2 rounded-lg bg-muted/60 py-1.5 pr-1.5 pl-3 text-sm">
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">Or open <b className="font-medium text-foreground">{host}</b> on your phone</span>
+        <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(phoneLink()).then(() => toast.success("Link copied"))}><Copy /> Copy link</Button>
+      </div>
+      <div className="flex items-center gap-2 border-t border-hairline px-6 py-3">
+        <Button variant="link" size="sm" className="-ml-3 text-muted-foreground" onClick={() => setSteps("ios")}>See the steps here</Button>
+        <Button size="sm" className="ml-auto" onClick={onDone}>Done</Button>
+      </div>
+    </>
+  )
+}
+
+function PhoneStep({ icon: Icon, title, children }: { icon: typeof Camera; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-hairline bg-muted text-muted-foreground"><Icon className="size-4" /></span>
+      <div>
+        <div className="font-medium">{title}</div>
+        <div className="text-muted-foreground">{children}</div>
+      </div>
+    </li>
+  )
+}
+
+/** Inside an app's own browser, where Add to Home Screen isn't offered: open it in the real one first. */
+function InAppBrowser({ platform, onDone }: { platform: Platform; onDone: () => void }) {
+  const real = platform === "ios" ? "Safari" : "Chrome"
+  return (
+    <>
+      <Header title={`Open Practice in ${real} first`} detail={`You’re in another app’s browser, which can’t add Practice to your Home Screen. ${real} can.`} />
+      <div className="grid gap-4 px-6 pb-6">
+        <ol className="grid gap-3.5 text-sm">
+          <PhoneStep icon={EllipsisVertical} title={`Open this page in ${real}`}>
+            Tap the app’s <b className="font-medium">⋯</b> or share menu and choose <b className="font-medium">Open in {platform === "ios" ? "Safari" : "browser"}</b>. Or copy the link and paste it into {real}.
+          </PhoneStep>
+          <PhoneStep icon={Compass} title="Come back here">Open the practice menu and tap Add to Home Screen. You’ll see the steps for {real}.</PhoneStep>
+        </ol>
+        <div className="flex gap-2">
+          <Button variant="outline" className="flex-1" onClick={() => navigator.clipboard.writeText(phoneLink()).then(() => toast.success("Link copied. Paste it into " + real))}><Copy /> Copy link</Button>
+          <Button className="flex-1" onClick={onDone}>Done</Button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function AndroidGuide({ browser, onDone }: { browser: Browser; onDone: () => void }) {
   const prompt = usePrompt()
   if (prompt) {
     return (
@@ -211,17 +302,19 @@ function AndroidGuide({ onDone }: { onDone: () => void }) {
       </div>
     )
   }
-  return <Steps key="android" steps={ANDROID_STEPS} onDone={onDone} />
+  return <Steps key="android" steps={androidSteps(browser)} onDone={onDone} />
 }
 
 /* ---------- steps ---------- */
 
 type Step = { title: string; body: React.ReactNode; art: React.ReactNode }
 
-function iosSteps(chrome: boolean): Step[] {
+function iosSteps(browser: Browser): Step[] {
   return [
-    chrome
+    browser === "chrome"
       ? { title: "Tap Share", body: <>In Chrome, tap <Share className="inline size-3.5 -translate-y-px" /> Share in the address bar at the top.</>, art: <ChromeBar /> }
+      : browser === "other"
+      ? { title: "Tap Share", body: <>Tap <Share className="inline size-3.5 -translate-y-px" /> Share in your browser’s toolbar. If you can’t find Add to Home Screen next, open this page in Safari instead.</>, art: <ChromeBar /> }
       : {
           title: "Open the menu, then tap Share",
           body: <>Tap <Menu className="inline size-3.5 -translate-y-px" /> at the left of the address bar, then <b className="font-medium">Share</b>. On older iPhones, Share sits at the bottom of the screen.</>,
@@ -233,11 +326,15 @@ function iosSteps(chrome: boolean): Step[] {
   ]
 }
 
-const ANDROID_STEPS: Step[] = [
-  { title: "Open Chrome’s menu", body: <>Tap <EllipsisVertical className="inline size-3.5 -translate-y-px" /> at the top right of Chrome.</>, art: <AndroidBar /> },
-  { title: "Tap Add to Home screen", body: <>Some phones call it <b className="font-medium">Install app</b>. Then tap <b className="font-medium">Install</b>.</>, art: <AndroidMenu /> },
-  { title: "That’s it", body: "Practice is on your Home Screen. Open it from there from now on, and you’ll stay signed in.", art: <HomeScreen /> },
-]
+function androidSteps(browser: Browser): Step[] {
+  return [
+    browser === "chrome"
+      ? { title: "Open Chrome’s menu", body: <>Tap <EllipsisVertical className="inline size-3.5 -translate-y-px" /> at the top right of Chrome.</>, art: <AndroidBar /> }
+      : { title: "Open your browser’s menu", body: <>Tap <EllipsisVertical className="inline size-3.5 -translate-y-px" /> or <Menu className="inline size-3.5 -translate-y-px" />. In Samsung Internet it’s at the bottom right.</>, art: <AndroidBar /> },
+    { title: "Tap Add to Home screen", body: <>Some phones call it <b className="font-medium">Install app</b> or <b className="font-medium">Add page to</b>. Then tap <b className="font-medium">Install</b> or <b className="font-medium">Add</b>.</>, art: <AndroidMenu /> },
+    { title: "That’s it", body: "Practice is on your Home Screen. Open it from there from now on, and you’ll stay signed in.", art: <HomeScreen /> },
+  ]
+}
 
 function Steps({ steps, onDone }: { steps: Step[]; onDone: () => void }) {
   const [i, setI] = useState(0)

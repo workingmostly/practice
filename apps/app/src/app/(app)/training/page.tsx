@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/page-header"
 import { ClientApps, WithoutPlan } from "@/components/programs/library-extras"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { SPLITS, labelOf } from "@/lib/clients"
 import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
 import { NewProgram } from "@/components/programs/new-program"
 
@@ -77,7 +76,7 @@ async function Programs() {
                 <Link href={`/training/${p.id}`} className="block h-full rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
                   <div className="font-medium">{p.name}</div>
                   <div className="mt-0.5 text-sm text-muted-foreground">
-                    {[labelOf(SPLITS, p.split), `${p.days} day${p.days === 1 ? "" : "s"}`, p.weeks ? `${p.weeks} weeks` : null].filter(Boolean).join(" · ")}
+                    {[`${p.days} day${p.days === 1 ? "" : "s"}`, p.weeks ? `${p.weeks} weeks` : null].filter(Boolean).join(" · ")}
                   </div>
                   <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
                     {p.clients.length ? (

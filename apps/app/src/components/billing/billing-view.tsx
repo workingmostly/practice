@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Check, Copy, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react"
+import { Check, Copy, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -18,6 +18,7 @@ import { ContactIcon } from "@/components/clients/contact-icon"
 import { bankDetailsLines, type BankDetails } from "@/lib/banks"
 import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "@/components/empty-state"
 
 export type Invoice = {
   id: string; description: string; amount_pence: number; currency: string; status: string; kind: string
@@ -53,8 +54,10 @@ const STATUS: Record<string, { label: string; className: string }> = {
   draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
 }
 
-export function BillingView({ invoices, clients, services, currency, stripeReady, bank, practice }: {
+export function BillingView({ invoices, clients, services, currency, stripeReady, bank, practice, notice }: {
   invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: string
+  /** Shown under the toolbar, above the list: ways to get paid still to set up. */
+  notice?: React.ReactNode
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -79,6 +82,7 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
         </div>
         <Button size="sm" className="ml-auto" onClick={() => setCreating(true)}><Plus /> Request payment</Button>
       </div>
+      {notice}
 
       {shown.length ? (
         <ul className="divide-y divide-hairline border-t border-hairline">
@@ -127,9 +131,13 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
           })}
         </ul>
       ) : (
-        <p className="border-t border-hairline px-6 py-12 text-center text-sm text-muted-foreground">
-          {invoices.length ? "Nothing here." : "No payment requests yet. Request a payment and send the link to your client."}
-        </p>
+        <div className="border-t border-hairline">
+          {invoices.length ? (
+            <EmptyState icon={SearchX} title="No payments here" size="compact">Try another filter.</EmptyState>
+          ) : (
+            <EmptyState icon={Receipt} title="No payments yet">Request a payment and send the link to your client. It shows here, and is marked paid when they pay.</EmptyState>
+          )}
+        </div>
       )}
 
       {creating ? <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} practice={practice} defaultClient={params.get("client")} onClose={close} /> : null}

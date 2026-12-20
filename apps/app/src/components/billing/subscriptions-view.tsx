@@ -12,6 +12,8 @@ import { formatMoney } from "@/lib/format"
 import { INTERVAL_NOUN, monthlyPence, type Interval, type SubscriptionStatus } from "@/lib/subscriptions"
 import { cn } from "@/lib/utils"
 import { RequestDialog, type Client, type Service } from "./billing-view"
+import { StatRow, StatTile } from "./stat-tile"
+import { EmptyState } from "@/components/empty-state"
 
 export type Subscription = {
   id: string; description: string; amount_pence: number; currency: string
@@ -44,11 +46,11 @@ export function SubscriptionsView({ subscriptions, clients, services, currency, 
 
   return (
     <div>
-      <div className="grid gap-3 px-4 pt-5 sm:grid-cols-3 sm:px-6">
-        <Stat label="Active subscriptions" value={String(running.length)} />
-        <Stat label="Coming in each month" value={formatMoney(monthly, currency)} hint="On average, from active subscriptions" />
-        <Stat label="Payments failing" value={String(attention)} warn={attention > 0} />
-      </div>
+      <StatRow>
+        <StatTile label="Active subscriptions" value={String(running.length)} />
+        <StatTile label="Coming in each month" value={formatMoney(monthly, currency)} hint="On average, from active subscriptions" />
+        <StatTile label="Payments failing" value={String(attention)} warn={attention > 0} />
+      </StatRow>
 
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
         <div className="flex rounded-lg border border-hairline p-0.5">
@@ -64,18 +66,15 @@ export function SubscriptionsView({ subscriptions, clients, services, currency, 
           {shown.map((s) => <Row key={s.id} sub={s} />)}
         </ul>
       ) : filter === "current" ? (
-        <div className="grid justify-items-center gap-3 border-t border-hairline px-6 py-14 text-center">
-          <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground"><Repeat className="size-5" /></span>
-          <div>
-            <p className="font-medium">No subscriptions yet</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              Have a client pay every week, 4 weeks or month: by card through Stripe, which takes each payment, or by bank transfer, with each request added on its due date.
-            </p>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => setCreating(true)}><Plus /> New subscription</Button>
+        <div className="border-t border-hairline">
+          <EmptyState icon={Repeat} title="No subscriptions yet" actions={<Button size="sm" variant="outline" onClick={() => setCreating(true)}><Plus /> New subscription</Button>}>
+            Have a client pay every week, 4 weeks or month: by card through Stripe, which takes each payment, or by bank transfer, with each request added on its due date.
+          </EmptyState>
         </div>
       ) : (
-        <p className="border-t border-hairline px-6 py-12 text-center text-sm text-muted-foreground">No cancelled subscriptions.</p>
+        <div className="border-t border-hairline">
+          <EmptyState icon={Repeat} title="No cancelled subscriptions" size="compact" />
+        </div>
       )}
 
       {creating ? (
@@ -131,14 +130,5 @@ function Row({ sub: s }: { sub: Subscription }) {
         </DropdownMenu>
       ) : <span className="size-8" aria-hidden />}
     </li>
-  )
-}
-
-function Stat({ label, value, hint, warn }: { label: string; value: string; hint?: string; warn?: boolean }) {
-  return (
-    <div className="rounded-xl border border-hairline px-4 py-3" title={hint}>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={warn ? "mt-1 text-xl font-semibold text-destructive" : "mt-1 text-xl font-semibold tabular-nums"}>{value}</div>
-    </div>
   )
 }

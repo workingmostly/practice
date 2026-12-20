@@ -11,14 +11,20 @@ export const profileTag = (handle: string) => `profile:${handle.toLowerCase()}`
 
 /** A published coach profile. Cached: nobody's session is involved, and saving the profile clears it. */
 export async function getPublicProfile(handle: string): Promise<PublicProfile | null> {
+  // The cache keeps what the database said; tidying happens after, so a change to the tidying
+  // (a new social link, say) shows at once rather than when the cached copy expires.
+  const p = (await cachedProfile(handle)) as (Omit<PublicProfile, "theme" | "qualifications"> & { theme?: Partial<PublicProfile["theme"]>; qualifications?: PublicProfile["qualifications"] }) | null
+  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [], verified_at: p.verified_at ?? null, online: p.online ?? false, accepting_clients: p.accepting_clients ?? false, socials: normaliseSocials(p.socials) } : null
+}
+
+async function cachedProfile(handle: string) {
   "use cache"
   cacheLife("hours")
   cacheTag(profileTag(handle))
   if (!/^[a-z0-9-]{3,40}$/i.test(handle)) return null
   const supabase = createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
   const { data } = await supabase.rpc("get_public_profile", { p_handle: handle })
-  const p = data as (Omit<PublicProfile, "theme" | "qualifications"> & { theme?: Partial<PublicProfile["theme"]>; qualifications?: PublicProfile["qualifications"] }) | null
-  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [], verified_at: p.verified_at ?? null, online: p.online ?? false, accepting_clients: p.accepting_clients ?? false, socials: normaliseSocials(p.socials) } : null
+  return data
 }
 
 /**

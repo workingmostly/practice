@@ -11,9 +11,9 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { saveIntakeForm, type IntakeFormInput } from "@/app/(app)/profile/actions"
-import { PROFILE_HOST, type FormField } from "@/lib/profile"
-import { EditorWithPreview } from "./editor-with-preview"
-import { EnquiryForm } from "./enquiry-form"
+import { PROFILE_HOST, type FormField, type PublicProfile } from "@/lib/profile"
+import { EditorWithPreview, PhoneBar, PhonePreview } from "./editor-with-preview"
+import { PublicProfileView } from "./public-profile"
 
 const TYPES: { value: FormField["type"]; label: string }[] = [
   { value: "short", label: "Short answer" },
@@ -25,7 +25,8 @@ const TYPES: { value: FormField["type"]; label: string }[] = [
 const LOCKED = new Set(["name", "email"])
 
 /** The questions on the coach's enquiry form. Answers arrive in the Inbox. */
-export function IntakeFormEditor({ handle, initial }: { handle: string; initial: IntakeFormInput }) {
+/** `profile`: the saved public page, for the preview. */
+export function IntakeFormEditor({ handle, initial, profile }: { handle: string; initial: IntakeFormInput; profile: PublicProfile }) {
   const [f, setF] = useState(initial)
   const [dirty, setDirty] = useState(false)
   const [saving, start] = useTransition()
@@ -41,17 +42,13 @@ export function IntakeFormEditor({ handle, initial }: { handle: string; initial:
 
   return (
     <EditorWithPreview
-      url={`${PROFILE_HOST}/${handle}`}
+      raised
       preview={
-        <div className="min-h-full bg-sidebar px-4 py-8" style={{ backgroundImage: "radial-gradient(var(--border) 1px, transparent 1px)", backgroundSize: "16px 16px" }}>
-          <section className="mx-auto max-w-[560px] rounded-2xl border border-border bg-background p-5 shadow-[0_1px_3px_rgba(17,17,17,.05)] sm:p-7">
-            <h3 className="text-lg font-semibold tracking-[-0.01em]">{f.title}</h3>
-            {f.intro ? <p className="mt-1 text-sm text-muted-foreground">{f.intro}</p> : null}
-            <div className="mt-5">
-              <EnquiryForm handle={handle} preview form={{ title: f.title, intro: f.intro ?? null, success_message: f.success_message, fields: f.fields.filter((x) => x.label) as FormField[] }} />
-            </div>
-          </section>
-        </div>
+        // The real profile, opened on the form step, as someone who taps the button sees it. With no
+        // status card above it (the profile has one), the phone can run nearly to the window's foot.
+        <PhonePreview bar={<PhoneBar url={`${PROFILE_HOST}/${handle}`} />} className="h-[calc(100dvh-11rem)] max-h-[760px]">
+          <PublicProfileView preview step="form" p={{ ...profile, form: { title: f.title, intro: f.intro ?? null, success_message: f.success_message, fields: f.fields.filter((x) => x.label) as FormField[] } }} />
+        </PhonePreview>
       }
       editor={
       <div className="grid content-start gap-5">

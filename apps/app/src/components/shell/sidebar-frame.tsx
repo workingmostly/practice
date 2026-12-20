@@ -50,7 +50,7 @@ export function SidebarFrame({ menu, search, nav }: { menu: React.ReactNode; sea
         className={cn(
           "hidden shrink-0 flex-col gap-4 overflow-hidden px-3 pt-3 pb-3 transition-[width] md:flex",
           SIDEBAR_MOTION,
-          collapsed ? "w-[64px]" : "w-[260px]",
+          collapsed ? "w-[64px]" : "w-[232px]",
         )}
       >
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">

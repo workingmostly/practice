@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Copy, ExternalLink, FileText, Link2, Loader2, MoreHorizontal, Pencil, Plus, Search, Share2, Trash2, Video, X } from "lucide-react"
+import { Copy, ExternalLink, FileText, Library, Link2, Loader2, MoreHorizontal, Pencil, Plus, Search, SearchX, Share2, Trash2, Users, Video, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { deleteContent, fetchPreview, saveContent, shareContent, unshareContent } from "@/app/(app)/content/actions"
+import { EmptyState } from "@/components/empty-state"
 
 export type ContentItem = {
   id: string; url: string; title: string; description: string | null; thumbnail_url: string | null
@@ -70,16 +71,12 @@ export function ContentLibrary({ items, clients }: { items: ContentItem[]; clien
       </div>
 
       {items.length === 0 ? (
-        <div className="mx-auto max-w-md px-6 py-16 text-center">
-          <h2 className="font-semibold">Your content library</h2>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Paste a link to a YouTube video, Loom, Notion page or Google Doc. Practice fetches the title and thumbnail, and you can share it with clients.
-            Files stay where they are, so nothing uses up storage.
-          </p>
-          <Button className="mt-6" onClick={() => setAdding(true)}><Plus /> Add content</Button>
-        </div>
+        <EmptyState icon={Library} title="Your content library" actions={<Button onClick={() => setAdding(true)}><Plus /> Add content</Button>}>
+          Paste a link to a YouTube video, Loom, Notion page or Google Doc. Practice fetches the title and thumbnail, and you can share it with clients.
+          Files stay where they are, so nothing uses up storage.
+        </EmptyState>
       ) : shown.length === 0 ? (
-        <p className="px-6 py-12 text-center text-sm text-muted-foreground">Nothing matches.</p>
+        <EmptyState icon={SearchX} title="Nothing matches" size="compact">Try another search or tag.</EmptyState>
       ) : (
         <ul className="grid gap-4 px-4 pb-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 2xl:grid-cols-4">
           {shown.map((i) => {
@@ -230,7 +227,7 @@ function ShareDialog({ item, clients, onClose }: { item: ContentItem; clients: {
               </label>
             </li>
           ))}
-          {!clients.length ? <li className="py-4 text-center text-sm text-muted-foreground">Add clients first.</li> : null}
+          {!clients.length ? <li><EmptyState icon={Users} title="No clients yet" size="compact" className="py-5">Add clients first, then share this with them.</EmptyState></li> : null}
         </ul>
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => { navigator.clipboard.writeText(item.url); toast.success("Link copied") }}><Copy /> Copy link</Button>

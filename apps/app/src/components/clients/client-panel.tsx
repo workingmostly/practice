@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Archive, CalendarPlus, ExternalLink, Loader2, MoreHorizontal, Maximize2, Trash2, Video, X } from "lucide-react"
+import { Archive, CalendarDays, CalendarPlus, ClipboardCheck, Dumbbell, ExternalLink, Loader2, Maximize2, MoreHorizontal, Receipt, Salad, Trash2, Video, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { assignNutrition, assignProgram, deleteClient, saveNotes, setStatus, updateClient } from "@/app/(app)/clients/actions"
 import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
-import { CONTACT_METHODS, NUTRITION_APPS, SPLITS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
+import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
 import type { ClientDetail } from "@/lib/data/clients"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
@@ -23,6 +23,8 @@ import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
 import { Skeleton } from "@/components/ui/skeleton"
+import { EmptyState } from "@/components/empty-state"
+import type { LucideIcon } from "lucide-react"
 
 const PANEL_CLASS =
   "fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background outline-none md:absolute md:inset-auto md:top-0 md:right-0 md:h-[calc(100dvh-1rem)] md:w-2/3 md:max-w-4xl md:border-l md:border-hairline md:shadow-[-16px_0_40px_-24px_rgba(17,17,17,.18)]"
@@ -89,19 +91,23 @@ export function ClientPanel({ detail }: { detail: ClientDetail }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("[role=dialog], [role=menu], [role=listbox]")) close()
     }
-    // Clicking off the panel closes it, except on things that do their own thing: another client's row
+    // Pressing off the panel closes it, except on things that do their own thing: another client's row
     // (switches to them), links (they navigate), and menus, dropdowns or dialogs opened from the panel.
-    const onClick = (e: MouseEvent) => {
+    // It goes by the press, not the click: an open menu stops the page taking clicks, so the click that
+    // opened it from the panel would otherwise land on the page behind and close the panel. And while
+    // a menu, dropdown or dialog is open, a press outside only closes that.
+    const onPress = (e: PointerEvent) => {
       const t = e.target as Element | null
-      if (!t?.isConnected) return
-      if (t.closest("[data-client-panel], [data-client-open], a[href], [role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper], [data-slot$=overlay], [data-sonner-toaster]")) return
+      if (!t?.isConnected || e.button !== 0) return
+      if (document.querySelector("[role=menu], [role=listbox], [role=dialog], [role=alertdialog]")) return
+      if (t.closest("[data-client-panel], [data-client-open], a[href], [data-radix-popper-content-wrapper], [data-slot$=overlay], [data-sonner-toaster]")) return
       close()
     }
     window.addEventListener("keydown", onKey)
-    document.addEventListener("click", onClick)
+    document.addEventListener("pointerdown", onPress)
     return () => {
       window.removeEventListener("keydown", onKey)
-      document.removeEventListener("click", onClick)
+      document.removeEventListener("pointerdown", onPress)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closed])
@@ -327,8 +333,8 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   )
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-hairline px-4 py-5 text-center text-sm text-muted-foreground">{children}</p>
+function Empty({ icon, children }: { icon: LucideIcon; children: string }) {
+  return <EmptyState icon={icon} title={children} size="compact" className="max-w-none rounded-lg border border-dashed border-hairline py-6" />
 }
 
 function Overview({ detail }: { detail: ClientDetail }) {
@@ -344,7 +350,7 @@ function Overview({ detail }: { detail: ClientDetail }) {
   return (
     <>
       <div className={cn("mb-7 grid gap-3", showTraining && showNutrition ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-        {showTraining ? <Stat label="Training" value={program ? program.name : "Not set"} sub={program ? labelOf(SPLITS, program.split) : null} /> : null}
+        {showTraining ? <Stat label="Training" value={program ? program.name : "Not set"} sub={program ? planSummary(program) : null} /> : null}
         {showNutrition ? <Stat label="Nutrition" value={plan ? (plan.calories ? `${plan.calories} kcal` : plan.name) : "Not set"} sub={plan?.protein_g ? `${plan.protein_g}g protein` : null} /> : null}
         <Stat label="Next session" value={detail.events[0]?.when ?? "None booked"} sub={detail.events[0]?.title ?? null} />
       </div>
@@ -364,7 +370,7 @@ function Overview({ detail }: { detail: ClientDetail }) {
               </li>
             ))}
           </ul>
-        ) : <Empty>No sessions booked.</Empty>}
+        ) : <Empty icon={CalendarDays}>No sessions booked</Empty>}
       </Section>
 
       <Section
@@ -477,10 +483,10 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
           <Link href={`/training/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
             <div className="font-medium">{current.programs.name}</div>
             <div className="text-sm text-muted-foreground">
-              {[labelOf(SPLITS, current.programs.split), current.programs.weeks ? `${current.programs.weeks} weeks` : null, `since ${formatDay(current.starts_on)}`].filter(Boolean).join(" · ")}
+              {[planSummary(current.programs), `since ${formatDay(current.starts_on)}`].filter(Boolean).join(" · ")}
             </div>
           </Link>
-        ) : <Empty>No training plan yet.</Empty>}
+        ) : <Empty icon={Dumbbell}>No training plan yet</Empty>}
       </Section>
       {past.length ? (
         <Section title="Previous plans">
@@ -511,7 +517,7 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
               <Macro label="Fat" value={plan.fat_g} unit="g" />
             </div>
           </Link>
-        ) : <Empty>No nutrition plan assigned.</Empty>}
+        ) : <Empty icon={Salad}>No nutrition plan yet</Empty>}
       </Section>
       {past.length ? (
         <Section title="Previous plans">
@@ -566,12 +572,18 @@ function CheckInsTab({ detail }: { detail: ClientDetail }) {
             </li>
           ))}
         </ul>
-      ) : <Empty>No check-ins yet.</Empty>}
+      ) : <Empty icon={ClipboardCheck}>No check-ins yet</Empty>}
     </Section>
   )
 }
 
 const INVOICE_STATUS: Record<string, string> = { draft: "Draft", open: "Unpaid", paid: "Paid", failed: "Failed", void: "Void" }
+
+/** E.g. "4 days · 8 weeks". */
+function planSummary(p: { weeks: number | null; program_days: { id: string }[] }) {
+  const n = p.program_days.length
+  return [`${n} day${n === 1 ? "" : "s"}`, p.weeks ? `${p.weeks} weeks` : null].filter(Boolean).join(" · ")
+}
 
 const SUBSCRIPTION_STATUS: Record<string, string> = { pending: "Waiting to start", active: "Active", paused: "Paused", past_due: "Payment failed" }
 
@@ -622,7 +634,7 @@ function BillingTab({ detail }: { detail: ClientDetail }) {
             </li>
           ))}
         </ul>
-      ) : <Empty>No payments yet.</Empty>}
+      ) : <Empty icon={Receipt}>No payments yet</Empty>}
     </Section>
     </>
   )

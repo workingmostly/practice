@@ -1,70 +1,56 @@
 "use client"
 
-import { useState } from "react"
-import { Eye, Pencil } from "lucide-react"
+import { Eye } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
 /**
- * An editor with a live preview of the public page beside it.
- * The layout follows the space the pane has (not the window), so it works with the sidebar
- * open or closed: two columns when there's room, otherwise an Edit / Preview switch.
+ * An editor with the live phone preview beside it, laid out like the profile editor: the phone
+ * sticks beside the editor when there's room, otherwise it opens from a Preview button.
  */
-export function EditorWithPreview({ editor, preview, url }: { editor: React.ReactNode; preview: React.ReactNode; url: string }) {
-  const [mode, setMode] = useState<"edit" | "preview">("edit")
+export function EditorWithPreview({ editor, preview, raised = false }: { editor: React.ReactNode; preview: React.ReactNode; raised?: boolean }) {
+  const panel = (className?: string) => (
+    <div className={cn("mx-auto flex w-full max-w-[320px] flex-col gap-3", className)}>
+      <h2 className="px-1 text-sm font-medium">Preview</h2>
+      <div className="-mt-1 min-h-0 flex-1">{preview}</div>
+    </div>
+  )
   return (
     <div className="@container">
-      <div className="mb-5 flex rounded-lg border border-hairline p-0.5 @4xl:hidden" role="tablist" aria-label="Edit or preview">
-        {([["edit", "Edit", Pencil], ["preview", "Preview", Eye]] as const).map(([v, label, Icon]) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={mode === v}
-            onClick={() => setMode(v)}
-            className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-sm font-medium",
-              mode === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon className="size-3.5" /> {label}
-          </button>
-        ))}
+      <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_320px] @5xl:gap-14">
+        <div className="mx-auto grid w-full max-w-xl min-w-0 grid-cols-1 content-start">{editor}</div>
+        <div className="sticky top-28 hidden @3xl:block">{panel()}</div>
       </div>
-      <div className="grid gap-8 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className={cn("min-w-0 grid-cols-1 content-start @container", mode === "preview" ? "hidden @4xl:grid" : "grid")}>{editor}</div>
-        <div className={cn("min-w-0", mode === "edit" ? "hidden @4xl:block" : "block")}>
-          <PreviewFrame url={url}>{preview}</PreviewFrame>
-        </div>
-      </div>
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button className={cn("fixed left-1/2 z-20 -translate-x-1/2 rounded-full shadow-card @3xl:hidden", raised ? "bottom-20" : "bottom-5")}><Eye /> Preview</Button>
+        </SheetTrigger>
+        <SheetContent side="bottom" className="h-[92dvh] rounded-t-2xl bg-muted p-4 pt-10">
+          <SheetTitle className="sr-only">Preview</SheetTitle>
+          {panel("min-h-0 flex-1")}
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }
 
-/** A browser window around the preview, so it reads as "this is what people see". */
-function PreviewFrame({ url, children }: { url: string; children: React.ReactNode }) {
+/** The website's profile mockup (apps/site, `.profile`): a phone-sized window with its address bar on top. */
+export function PhonePreview({ bar, children, className }: { bar: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="sticky top-28 flex max-h-[calc(100dvh-9rem)] flex-col overflow-hidden rounded-2xl border border-hairline bg-background shadow-card">
-      <BrowserBar url={url} />
+    <div className={cn("mx-auto flex h-full max-h-[calc(100dvh-17rem)] w-full max-w-[320px] flex-col overflow-hidden rounded-2xl border border-[#e2ded7] bg-white shadow-[0_1px_3px_rgba(17,17,17,.05),0_30px_70px_-28px_rgba(17,17,17,.28)]", className)}>
+      {bar}
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </div>
   )
 }
 
-/** A browser's top bar: window buttons, then the address with the page's favicon. */
-export function BrowserBar({ url, children }: { url: string; children?: React.ReactNode }) {
+/** The phone's address bar, styled as in the profile editor, showing the address only. */
+export function PhoneBar({ url }: { url: string }) {
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-hairline bg-muted/40 px-3 py-2">
-      <div className="flex gap-1.5" aria-hidden>
-        <span className="size-2.5 rounded-full bg-foreground/15" />
-        <span className="size-2.5 rounded-full bg-foreground/15" />
-        <span className="size-2.5 rounded-full bg-foreground/15" />
-      </div>
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-background px-2.5 py-1 text-xs text-muted-foreground">
-        {/* The page's favicon, as a browser shows it beside the address. */}
-        <img src="/icon.svg" alt="" className="size-3.5 shrink-0" />
-        <span className="truncate">{url}</span>
-      </div>
-      {children ?? <span className="flex items-center gap-1 text-xs text-muted-foreground"><span className="size-1.5 animate-pulse rounded-full bg-emerald-500" /> Live preview</span>}
+    <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-[#ece9e3] bg-[#faf9f7] px-3 py-[9px] text-xs/[1.55] text-[#6f6b65]">
+      <img src="/icon.svg" alt="" className="size-3.5 shrink-0" />
+      <span className="truncate">{url}</span>
     </div>
   )
 }

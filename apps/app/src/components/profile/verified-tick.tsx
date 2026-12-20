@@ -23,8 +23,10 @@ export function VerifiedTick({ at }: { at: string }) {
         <BadgeCheck className="size-[18px] fill-current stroke-[var(--pp-card)]" />
       </button>
       {open ? (
-        <span role="tooltip" className="absolute top-full left-1/2 z-10 mt-1.5 -translate-x-1/2 rounded-md bg-[#1f1e1c] px-2 py-1 text-xs/[1.4] font-medium whitespace-nowrap text-white shadow-md">
+        // Above the tick, pointing down at it, like the app's other tooltips.
+        <span role="tooltip" className="absolute bottom-full left-1/2 z-10 mb-0.5 -translate-x-1/2 rounded-md bg-[#1f1e1c] px-3 py-1.5 text-xs/[1.4] font-medium whitespace-nowrap text-white shadow-md animate-in fade-in-0 zoom-in-95">
           {label}
+          <span aria-hidden className="absolute top-full left-1/2 size-2.5 -translate-x-1/2 -translate-y-[calc(50%+1px)] rotate-45 rounded-[2px] bg-[#1f1e1c]" />
         </span>
       ) : null}
     </span>

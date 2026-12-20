@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache"
 import { profileTag } from "@/lib/data/public-profile"
 import { z } from "zod"
 import { getScope, type CurrentWorkspace } from "@/lib/dal"
+import { handleProblem } from "@/lib/handle"
 import { listQualifications } from "@/lib/data/profile"
 import { BACKGROUNDS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
 
@@ -19,6 +20,7 @@ const Profile = z.object({
   headline: z.string().trim().max(140).nullable(),
   bio: z.string().trim().max(4000).nullable(),
   location: z.string().trim().max(120).nullable(),
+  offers_online: z.boolean(),
   specialisms: z.array(z.string().trim().min(1).max(40)).max(12),
   links: z.array(z.object({ label: z.string().trim().min(1, "Give each link a label.").max(40), url })).max(8),
   booking_url: url.nullable(),
@@ -209,4 +211,47 @@ export async function certificateLink(path: string): Promise<{ url?: string; err
   const { data, error } = await supabase.storage.from("certificates").createSignedUrl(path, 120)
   if (error || !data) return { error: "Couldn't open that certificate." }
   return { url: data.signedUrl }
+}
+
+/** Changes the profile's address, ourpractice.co/<handle>. The old address stops working. */
+export async function setHandle(input: string): Promise<{ error?: string; handle?: string }> {
+  const handle = input.trim().toLowerCase()
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the owner can change your address." }
+  if (handle === workspace.handle) return { handle }
+  const problem = handleProblem(handle)
+  if (problem) return { error: problem }
+  const { data: free } = await supabase.rpc("handle_available", { p_handle: handle })
+  if (!free) return { error: "That address is taken. Try another." }
+  const { error } = await supabase.from("workspaces").update({ handle }).eq("id", wsId)
+  if (error) return { error: error.code === "23505" ? "That address is taken. Try another." : "Couldn't change your address. Please try again." }
+  updateTag(profileTag(workspace.handle))
+  updateTag(profileTag(handle))
+  revalidatePath("/", "layout")
+  return { handle }
+}
+
+/** Asks Practice to check the practice is real, saying how we can (links, a register entry). */
+export async function requestIdentityCheck(evidence: string): Promise<{ error?: string }> {
+  const text = evidence.trim()
+  if (!text) return { error: "Tell us how we can check it’s you." }
+  if (text.length > 1000) return { error: "Keep it under 1,000 characters." }
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the owner can ask for this." }
+  const { error } = await supabase.rpc("request_identity_check", { p_workspace: wsId, p_evidence: text })
+  if (error) return { error: error.message.includes("already verified") ? "Your practice is already verified." : "Couldn't send that. Please try again." }
+  revalidatePath("/profile")
+  revalidatePath("/admin")
+  return {}
+}
+
+/** Withdraws a request that hasn't been looked at yet. */
+export async function withdrawIdentityCheck(): Promise<{ error?: string }> {
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the owner can do this." }
+  const { error } = await supabase.rpc("withdraw_identity_check", { p_workspace: wsId })
+  if (error) return { error: "Couldn't withdraw it. Please try again." }
+  revalidatePath("/profile")
+  revalidatePath("/admin")
+  return {}
 }

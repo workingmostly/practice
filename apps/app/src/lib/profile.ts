@@ -21,33 +21,39 @@ export type PublicProfile = {
   headline: string | null
   bio: string | null
   location: string | null
+  /** Coaches online too: shown on its own, with its own icon. */
+  online: boolean
   specialisms: string[]
   links: { label: string; url: string }[]
   booking_url: string | null
   currency: string
+  /** When a Practice admin checked the practice is real, or null. Shown as a tick by the name. */
+  verified_at: string | null
   theme: ProfileTheme
   services: { name: string; description: string | null; price_pence: number; billing_interval: string }[]
   qualifications: PublicQualification[]
   form: { title: string; intro: string | null; fields: FormField[]; success_message: string } | null
 }
 
-export const INTERVAL_LABEL: Record<string, string> = { one_off: "", week: "/week", four_weeks: "/4 weeks", month: "/month" }
+export const INTERVAL_LABEL: Record<string, string> = { one_off: "", week: "/week", four_weeks: "/4 weeks", month: "/mo" }
 
-/** The website serves profiles at ourpractice.co/<handle> by rewriting to the app (vercel.json at the repo root). */
-export const PROFILE_HOST = "ourpractice.co"
-/** The app serves them itself at app.ourpractice.co/p/<handle>. */
-export const APP_HOST = "app.ourpractice.co"
+/**
+ * The domains a profile can be shared on. The website serves ourpractice.co/<handle> by
+ * rewriting to the app (vercel.json at the repo root). practice.pt and practice.nu are short
+ * domains for the same page: set `live` once a domain is added to the site's Vercel project.
+ */
+export const PROFILE_DOMAINS = [
+  { host: "ourpractice.co", live: true },
+  { host: "practice.pt", live: false },
+  { host: "practice.nu", live: false },
+] as const
 
-export type ProfileAddress = { label: string; description: string; url: string }
+/** The address the app shows by default: the first domain that works. */
+export const PROFILE_HOST = PROFILE_DOMAINS.find((d) => d.live)!.host
 
-/** Every address a coach can share for their profile, the short one first. */
-export function profileAddresses(handle: string, opts: { form: boolean }): ProfileAddress[] {
-  const list: ProfileAddress[] = [
-    { label: "Short link", description: "The one to share: your Instagram bio, email signature, business card.", url: `https://${PROFILE_HOST}/${handle}` },
-    { label: "App link", description: "The same page, served by the app.", url: `https://${APP_HOST}/p/${handle}` },
-  ]
-  if (opts.form) {
-    list.push({ label: "Enquiry form", description: "Opens your profile at the enquiry form.", url: `https://${PROFILE_HOST}/${handle}#enquire` })
-  }
-  return list
+export type ProfileAddress = { host: string; url: string; live: boolean }
+
+/** Every address a coach can share for their profile, one per domain. */
+export function profileAddresses(handle: string): ProfileAddress[] {
+  return PROFILE_DOMAINS.map((d) => ({ host: d.host, url: `https://${d.host}/${handle}`, live: d.live }))
 }

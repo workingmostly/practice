@@ -6,7 +6,6 @@ import { IntakeFormEditor } from "@/components/profile/intake-form-editor"
 import { ProfileEditor } from "@/components/profile/profile-editor"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getProfileEditor } from "@/lib/data/profile"
-import { profileAddresses } from "@/lib/profile"
 import { normaliseTheme } from "@/lib/profile-theme"
 import { cn } from "@/lib/utils"
 
@@ -22,7 +21,7 @@ export default function Page({ searchParams }: PageProps<"/profile">) {
 
 async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const tab = (await searchParams).tab === "form" ? "form" : "profile"
-  const { workspace: ws, services, intake, qualifications } = await getProfileEditor()
+  const { workspace: ws, services, intake, qualifications, identity } = await getProfileEditor()
   return (
     <>
       <PageHeader title="Profile" description="Your public page and the enquiry form on it.">
@@ -44,11 +43,11 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
             published={ws.profile_published}
             services={services}
             qualifications={qualifications}
-            addresses={profileAddresses(ws.handle, { form: intake.published })}
+            identity={identity}
             theme={normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font })}
             form={intake.published ? { title: intake.title, intro: intake.intro ?? null, success_message: intake.success_message, fields: intake.fields as never } : null}
             basics={{
-              name: ws.name, headline: ws.headline ?? "", bio: ws.bio ?? "", location: ws.location ?? "", specialisms: ws.specialisms,
+              name: ws.name, headline: ws.headline ?? "", bio: ws.bio ?? "", location: ws.location ?? "", online: ws.offers_online, specialisms: ws.specialisms,
               links: (ws.links as { label: string; url: string }[] | null) ?? [], booking_url: ws.booking_url ?? "", logo_url: ws.logo_url ?? "",
             }}
           />

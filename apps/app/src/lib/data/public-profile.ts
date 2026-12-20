@@ -5,6 +5,7 @@ import type { PublicProfile } from "@/lib/profile"
 import { normaliseTheme } from "@/lib/profile-theme"
 import type { Database } from "@/lib/supabase/types"
 import { env } from "@/lib/env"
+import { createClient } from "@/lib/supabase/server"
 
 export const profileTag = (handle: string) => `profile:${handle.toLowerCase()}`
 
@@ -17,5 +18,37 @@ export async function getPublicProfile(handle: string): Promise<PublicProfile | 
   const supabase = createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
   const { data } = await supabase.rpc("get_public_profile", { p_handle: handle })
   const p = data as (Omit<PublicProfile, "theme" | "qualifications"> & { theme?: Partial<PublicProfile["theme"]>; qualifications?: PublicProfile["qualifications"] }) | null
-  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [] } : null
+  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [], verified_at: p.verified_at ?? null, online: p.online ?? false } : null
+}
+
+/**
+ * A hidden profile, for someone in that practice only, so they can see their page before publishing it.
+ * Reads their session (not cached), and row-level security only returns their own practice.
+ */
+export async function getOwnHiddenProfile(handle: string): Promise<PublicProfile | null> {
+  if (!/^[a-z0-9-]{3,40}$/i.test(handle)) return null
+  const supabase = await createClient()
+  const { data: claims } = await supabase.auth.getClaims()
+  if (!claims?.claims?.sub) return null
+  const { data: w } = await supabase.from("workspaces").select("*").eq("handle", handle.toLowerCase()).maybeSingle()
+  if (!w || w.profile_published) return null
+  const [{ data: services }, { data: form }, { data: quals }, { data: check }] = await Promise.all([
+    supabase.from("services").select("name, description, price_pence, billing_interval").eq("workspace_id", w.id).eq("published", true).order("position"),
+    supabase.from("intake_forms").select("title, intro, fields, success_message").eq("workspace_id", w.id).eq("published", true).maybeSingle(),
+    supabase.from("qualifications").select("title, awarding_body, year, register_url, status, verified_method, reviewed_at").eq("workspace_id", w.id).eq("published", true).order("position"),
+    supabase.from("identity_checks").select("status, checked_name, reviewed_at").eq("workspace_id", w.id).maybeSingle(),
+  ])
+  return {
+    name: w.name, handle: w.handle, logo_url: w.logo_url, headline: w.headline, bio: w.bio, location: w.location,
+    specialisms: w.specialisms ?? [], online: w.offers_online, links: (w.links as PublicProfile["links"] | null) ?? [], booking_url: w.booking_url, currency: w.currency,
+    verified_at: check?.status === "verified" && check.checked_name === w.name ? check.reviewed_at : null,
+    theme: normaliseTheme({ accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font } as Partial<PublicProfile["theme"]>),
+    services: (services ?? []) as PublicProfile["services"],
+    qualifications: (quals ?? []).map((q) => {
+      const verified = q.status === "verified"
+      return { title: q.title, awarding_body: q.awarding_body, year: q.year, register_url: q.register_url, verified,
+        verified_method: verified ? (q.verified_method as "register" | "certificate") : null, verified_at: verified ? q.reviewed_at : null }
+    }),
+    form: (form as PublicProfile["form"]) ?? null,
+  }
 }

@@ -45,7 +45,7 @@ beforeAll(async () => {
 
 describe("branding", () => {
   it("defaults to the look profiles had before", async () => {
-    expect((await profile()).theme).toEqual({ accent: "#111111", background: "dots", button_shape: "rounded", button_fill: "filled", font: "modern" })
+    expect((await profile()).theme).toEqual({ accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern" })
   })
 
   it("lets the owner change it, within the presets", async () => {

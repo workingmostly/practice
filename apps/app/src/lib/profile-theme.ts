@@ -2,7 +2,8 @@ import type { CSSProperties } from "react"
 
 
 /**
- * The few ways a coach can brand their public page: an accent colour, a background, a button
+ * The few ways a coach can brand their public page: an accent colour, a cover (the "background"
+ * setting: its pattern, or Night for a dark page), a button
  * style and a font. Kept to presets so every combination still looks good.
  */
 export const BACKGROUNDS = ["paper", "dots", "grid", "tint", "night"] as const
@@ -18,7 +19,7 @@ export type ProfileTheme = {
   font: (typeof FONTS)[number]
 }
 
-export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "dots", button_shape: "rounded", button_fill: "filled", font: "modern" }
+export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern" }
 
 export const ACCENTS = [
   { name: "Ink", value: "#111111" },
@@ -31,7 +32,7 @@ export const ACCENTS = [
   { name: "Slate", value: "#475569" },
 ] as const
 
-export const BACKGROUND_LABEL: Record<ProfileTheme["background"], string> = { paper: "Paper", dots: "Dots", grid: "Grid", tint: "Tint", night: "Night" }
+export const BACKGROUND_LABEL: Record<ProfileTheme["background"], string> = { paper: "Plain", dots: "Dots", grid: "Grid", tint: "Tint", night: "Night" }
 export const FONT_LABEL: Record<ProfileTheme["font"], string> = { modern: "Modern", classic: "Classic", friendly: "Friendly" }
 
 const HEX = /^#[0-9a-f]{6}$/
@@ -68,10 +69,10 @@ export function textOn(hex: string) {
   return contrast(hex, "#ffffff") >= contrast(hex, "#111111") ? "#ffffff" : "#111111"
 }
 
-type Palette = { page: string; card: string; ink: string; text: string; muted: string; line: string; line2: string; soft: string; dark: boolean }
+type Palette = { page: string; card: string; strip: string; dot: string; ink: string; text: string; body: string; muted: string; line: string; line2: string; soft: string; dark: boolean }
 
-const LIGHT: Palette = { page: "#f4f2ee", card: "#ffffff", ink: "#111111", text: "#1f1e1c", muted: "#6f6b65", line: "#e2ded7", line2: "#ece9e3", soft: "#f7f6f3", dark: false }
-const NIGHT: Palette = { page: "#121110", card: "#1c1b19", ink: "#f4f2ee", text: "#ece9e3", muted: "#a39e97", line: "#33312e", line2: "#2a2826", soft: "#232220", dark: true }
+const LIGHT: Palette = { page: "#f4f2ee", card: "#ffffff", strip: "#faf9f7", dot: "#d6d1c9", ink: "#111111", text: "#1f1e1c", body: "#57534d", muted: "#6f6b65", line: "#e2ded7", line2: "#ece9e3", soft: "#f7f6f3", dark: false }
+const NIGHT: Palette = { page: "#121110", card: "#1c1b19", strip: "#21201e", dot: "#3a3835", ink: "#f4f2ee", text: "#ece9e3", body: "#c9c4bd", muted: "#a39e97", line: "#33312e", line2: "#2a2826", soft: "#232220", dark: true }
 
 /**
  * CSS custom properties for the page. They also set the app's own colour roles inside it,
@@ -83,11 +84,14 @@ export function themeStyle(theme: ProfileTheme): CSSProperties {
   // A near-black accent vanishes on Night, a pale one on white: fall back to the page's ink.
   const accent = contrast(theme.accent, p.card) < 2.5 ? p.ink : theme.accent
   const onAccent = textOn(accent)
-  const radius = theme.button_shape === "square" ? "3px" : "10px"
-  const page = theme.background === "tint" ? `color-mix(in oklab, ${accent} 12%, #faf9f7)` : p.page
+  const radius = theme.button_shape === "square" ? "3px" : "9px" // 9px: .profile__cta on the website
+  const page = p.page
   return {
     "--pp-page": page,
     "--pp-card": p.card,
+    "--pp-strip": p.strip,
+    "--pp-dot": p.dot,
+    "--pp-body": p.body,
     "--pp-ink": p.ink,
     "--pp-text": p.text,
     "--pp-muted": p.muted,
@@ -97,7 +101,8 @@ export function themeStyle(theme: ProfileTheme): CSSProperties {
     "--pp-accent": accent,
     "--pp-on-accent": onAccent,
     "--pp-accent-soft": `color-mix(in oklab, ${accent} ${p.dark ? 18 : 9}%, ${p.card})`,
-    "--pp-cover": `color-mix(in oklab, ${accent} ${theme.accent === DEFAULT_THEME.accent && !p.dark ? 0 : 16}%, ${p.dark ? "#232220" : "#f1eee9"})`,
+    // The website's #f1eee9 cover, coloured by the accent (strongly for Tint).
+    "--pp-cover": `color-mix(in oklab, ${accent} ${theme.background === "tint" ? 30 : theme.accent === DEFAULT_THEME.accent && !p.dark ? 0 : 16}%, ${p.dark ? "#232220" : "#f1eee9"})`,
     "--pp-radius": radius,
     "--pp-font": theme.font === "classic" ? "var(--font-profile-classic)" : theme.font === "friendly" ? "var(--font-profile-friendly)" : "var(--font-geist-sans)",
     "--background": p.card,

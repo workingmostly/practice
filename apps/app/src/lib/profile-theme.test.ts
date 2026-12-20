@@ -49,8 +49,8 @@ describe("registers", () => {
 })
 
 describe("profile addresses", () => {
-  it("lists the short link first, and the form link only when there's a form", () => {
-    expect(profileAddresses("jess", { form: false }).map((a) => a.url)).toEqual(["https://ourpractice.co/jess", "https://app.ourpractice.co/p/jess"])
-    expect(profileAddresses("jess", { form: true }).at(-1)?.url).toBe("https://ourpractice.co/jess#enquire")
+  it("lists one address per domain, ourpractice.co first", () => {
+    expect(profileAddresses("jess").map((a) => a.url)).toEqual(["https://ourpractice.co/jess", "https://practice.pt/jess", "https://practice.nu/jess"])
+    expect(profileAddresses("jess")[0].live).toBe(true)
   })
 })

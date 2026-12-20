@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils"
 import { profileFontVars } from "./profile-fonts"
 
 const SWATCH: Record<ProfileTheme["background"], React.CSSProperties> = {
-  paper: { background: "#f4f2ee" },
-  dots: { background: "#f4f2ee", backgroundImage: "radial-gradient(#cfcac2 1px, transparent 1px)", backgroundSize: "7px 7px" },
-  grid: { background: "#f4f2ee", backgroundImage: "linear-gradient(#ddd8d0 1px, transparent 1px), linear-gradient(90deg, #ddd8d0 1px, transparent 1px)", backgroundSize: "9px 9px" },
-  tint: { background: "color-mix(in oklab, var(--swatch-accent) 14%, #faf9f7)" },
+  paper: { background: "#f1eee9" },
+  dots: { background: "#f1eee9", backgroundImage: "radial-gradient(#cfcac2 1px, transparent 1px)", backgroundSize: "7px 7px" },
+  grid: { background: "#f1eee9", backgroundImage: "linear-gradient(#ddd8d0 1px, transparent 1px), linear-gradient(90deg, #ddd8d0 1px, transparent 1px)", backgroundSize: "9px 9px" },
+  tint: { background: "color-mix(in oklab, var(--swatch-accent) 30%, #f1eee9)" },
   night: { background: "#121110" },
 }
 
@@ -20,7 +20,7 @@ const FONT_FAMILY: Record<ProfileTheme["font"], string> = {
   friendly: "var(--font-profile-friendly)",
 }
 
-/** The few branding choices: accent colour, background, buttons and font. */
+/** The few branding choices: accent colour, cover, buttons and font. */
 export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
   const custom = !ACCENTS.some((a) => a.value === theme.accent)
   // Typed colour codes apply when you leave the field or press Enter; anything that isn't one is put back.
@@ -68,7 +68,7 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
         </div>
       </Row>
 
-      <Row label="Background">
+      <Row label="Cover">
         <div className="grid grid-cols-5 gap-2">
           {BACKGROUNDS.map((b) => (
             <button

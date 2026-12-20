@@ -70,3 +70,28 @@ export async function adminCertificateLink(path: string): Promise<{ url?: string
   if (error || !data) return { error: "Couldn't open that certificate." }
   return { url: data.signedUrl }
 }
+
+const IdentityDecision = z.object({
+  workspaceId: z.uuid(),
+  decision: z.enum(["verified", "rejected", "unverified"]),
+  note: z.string().trim().max(500).nullable(),
+  handle: z.string().max(40),
+})
+
+/**
+ * Record whether a practice is real: verified, rejected (with a note the coach sees) or unverified,
+ * to take the tick back. The database records who and when.
+ */
+export async function reviewIdentity(input: z.input<typeof IdentityDecision>): Promise<{ error?: string }> {
+  const parsed = IdentityDecision.safeParse(input)
+  if (!parsed.success) return { error: "Something went wrong." }
+  const r = parsed.data
+  if (r.decision === "rejected" && !r.note) return { error: "Add a note so the coach knows what to do." }
+  if (!(await isPlatformAdmin())) return { error: "Only Practice admins can do that." }
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_review_identity", { p_workspace: r.workspaceId, p_decision: r.decision, p_note: r.note })
+  if (error) return { error: "Couldn't save. Please try again." }
+  updateTag(profileTag(r.handle))
+  revalidatePath("/admin")
+  return {}
+}

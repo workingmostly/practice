@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getScope, getUser } from "@/lib/dal"
 import { stripeConfigured } from "@/lib/stripe"
+import { googleConfigured } from "@/lib/google"
+import { GoogleResult } from "@/components/integrations/google-result"
 import { env } from "@/lib/env"
 import { formatDay } from "@/lib/format"
 import { toOffers } from "@/lib/offers"
@@ -32,7 +34,7 @@ export default function Page() {
 }
 
 const CONNECTIONS: { provider: string; label: string; icon: string; detail: string }[] = [
-  { provider: "google", label: "Google", icon: "/icons/googlecalendar.png", detail: "Calendar sync with Meet links, Meet transcripts, and Gmail and Google Forms in your Inbox." },
+  { provider: "google", label: "Google", icon: "/icons/google.svg", detail: "Calendar sync with Meet links, Meet transcripts, and Gmail and Google Forms in your Inbox." },
   { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
   { provider: "typeform", label: "Typeform", icon: "", detail: "Form responses arrive in your Inbox." },
   { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
@@ -81,6 +83,7 @@ async function Settings() {
       </Section>
 
       <Section id="connections" title="Connections">
+        <GoogleResult />
         <ul className="divide-y divide-hairline rounded-xl border border-hairline">
           {CONNECTIONS.map((c) => {
             const row = integrations?.find((i) => i.provider === c.provider)
@@ -101,6 +104,8 @@ async function Settings() {
                   <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
                 ) : connected && owner ? (
                   <DisconnectButton provider={c.provider} label={c.label} />
+                ) : c.provider === "google" && owner && googleConfigured() ? (
+                  <Button size="sm" variant="outline" asChild><a href="/api/google/connect?next=/settings">Connect</a></Button>
                 ) : (
                   <Button size="sm" variant="outline" disabled>Coming soon</Button>
                 )}

@@ -136,23 +136,6 @@ export async function POST(request: Request) {
     return created ? { id: created.id, workspace_id: sub.workspace_id, client_id: row.client_id, description: row.description } : null
   }
 
-  /** A task on Home for a failed payment, once per payment. */
-  async function failedTask(inv: { id: string; workspace_id: string; client_id: string | null; description: string }) {
-    const { data: client } = inv.client_id ? await admin.from("clients").select("name").eq("id", inv.client_id).maybeSingle() : { data: null }
-    const task = {
-      workspace_id: inv.workspace_id,
-      client_id: inv.client_id,
-      kind: "system" as const,
-      system_key: `invoice_failed:${inv.id}`,
-      title: `${client?.name ?? "A client"}'s payment failed: ${inv.description}`.slice(0, 200),
-      due_at: new Date().toISOString(),
-      done_at: null,
-    }
-    const { data: existing } = await admin.from("tasks").select("id").eq("workspace_id", inv.workspace_id).eq("system_key", task.system_key).maybeSingle()
-    if (existing) await admin.from("tasks").update(task).eq("id", existing.id)
-    else await admin.from("tasks").insert(task)
-  }
-
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
@@ -191,10 +174,8 @@ export async function POST(request: Request) {
         const inv = meta.practice_invoice_id ? await findInvoice({ id: meta.practice_invoice_id }) : null
         if (!inv) break
         await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id)
-        await failedTask(inv)
       } else {
-        const inv = await recordRenewal("failed")
-        if (inv) await failedTask(inv)
+        await recordRenewal("failed")
       }
       break
     }
@@ -204,7 +185,6 @@ export async function POST(request: Request) {
       const inv = invoiceId ? await findInvoice({ id: invoiceId }) : obj.payment_link ? await findInvoice({ linkId: obj.payment_link as string }) : null
       if (!inv) break
       await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id)
-      await failedTask(inv)
       break
     }
     case "account.updated": {

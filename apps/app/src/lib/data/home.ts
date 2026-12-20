@@ -15,7 +15,7 @@ export async function getHome() {
   const weeks = weekStarts(now, workspace.timezone, WEEKS)
   const months = monthStarts(now, workspace.timezone, MONTHS)
 
-  const [active, weekCheckIns, paid, outstanding, enquiries, clientStarts, checkInHistory, enquiryHistory, review, tasks, upcoming, recent, google, stripe, clientCount, programCount, planCount, bank, contentCount] = await Promise.all([
+  const [active, weekCheckIns, paid, outstanding, enquiries, clientStarts, checkInHistory, enquiryHistory, requests, upcoming, google, stripe, clientCount, programCount, planCount, bank, contentCount] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
     supabase.from("check_ins").select("status").eq("workspace_id", wsId).gte("scheduled_at", p.week.toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
     supabase.from("invoices").select("amount_pence, paid_at").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", months[0].toISOString()).lt("paid_at", p.nextMonth.toISOString()),
@@ -25,12 +25,11 @@ export async function getHome() {
     supabase.from("clients").select("started_on, created_at").eq("workspace_id", wsId).eq("status", "active"),
     supabase.from("check_ins").select("scheduled_at").eq("workspace_id", wsId).gte("scheduled_at", weeks[0].toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
     supabase.from("inbox_items").select("received_at").eq("workspace_id", wsId).eq("kind", "enquiry").gte("received_at", weeks[0].toISOString()).lt("received_at", p.nextWeek.toISOString()),
-    supabase.from("check_ins").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "to_review"),
-    supabase.from("tasks").select("id, title, due_at, kind, client_id, clients(id, name)").eq("workspace_id", wsId).is("done_at", null)
-      .or(`snoozed_until.is.null,snoozed_until.lte.${now.toISOString()}`).order("due_at", { ascending: true, nullsFirst: false }).order("created_at").limit(30),
+    // Enquiries from the profile's form, newest first, until they're archived.
+    supabase.from("inbox_items").select("id, from_name, from_email, subject, body, received_at, read_at").eq("workspace_id", wsId).eq("kind", "enquiry").is("archived_at", null)
+      .order("received_at", { ascending: false }).limit(6),
     supabase.from("events").select("id, title, kind, starts_at, meet_url, location, clients(id, name, avatar_url), check_ins(id)").eq("workspace_id", wsId)
       .neq("status", "cancelled").gte("ends_at", now.toISOString()).lt("starts_at", in7.toISOString()).order("starts_at").limit(8),
-    supabase.from("clients").select("id, name, avatar_url, goals, status, created_at").eq("workspace_id", wsId).neq("status", "archived").order("created_at", { ascending: false }).limit(5),
     supabase.from("integrations").select("status").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
@@ -73,14 +72,12 @@ export async function getHome() {
       paid: trend(paidByMonth, { current: paidByMonth[MONTHS - 1], previous: lastMonthSoFar }),
       enquiries: trend(bucket(enquiryHistory.data ?? [], weeks, (r) => r.received_at)),
     },
-    toReview: review.count ?? 0,
-    tasks: (tasks.data ?? []).map((t) => ({
-      id: t.id,
-      title: t.title,
-      kind: t.kind,
-      due: t.due_at ? formatWhen(t.due_at, workspace.timezone, now) : null,
-      overdue: Boolean(t.due_at && new Date(t.due_at) < now),
-      client: t.clients as { id: string; name: string } | null,
+    requests: (requests.data ?? []).map((r) => ({
+      id: r.id,
+      name: r.from_name || r.from_email || "Someone",
+      preview: r.subject || r.body?.replace(/\s+/g, " ").slice(0, 140) || null,
+      when: formatWhen(r.received_at, workspace.timezone, now),
+      unread: !r.read_at,
     })),
     upcoming: (upcoming.data ?? []).map((e) => ({
       id: e.id,
@@ -92,22 +89,17 @@ export async function getHome() {
       client: e.clients as { id: string; name: string; avatar_url: string | null } | null,
       checkInId: firstId(e.check_ins),
     })),
-    recent: recent.data ?? [],
     setup: [
       {
         key: "client", label: "Add your first client", description: "Bring in a client yourself, or import a list as a CSV.",
-        cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients?new=1", logos: [] as string[],
+        cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients", logos: [] as string[],
       },
       training ? {
         key: "program", label: "Build a training plan", description: "Start from a template like push / pull / legs, then make it yours.",
-        cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/training?new=1", logos: [] as string[],
+        cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/training", logos: [] as string[],
       } : {
         key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets, then give the plan to clients.",
-        cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition/new", logos: [] as string[],
-      },
-      {
-        key: "content", label: "Add some content", description: "Share guides, recipes and videos with your clients from Docs, Notion or YouTube.",
-        cta: "Add content", done: (contentCount.count ?? 0) > 0, href: "/content?new=1", logos: ["/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"],
+        cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition", logos: [] as string[],
       },
       {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",
@@ -115,12 +107,16 @@ export async function getHome() {
       },
       {
         key: "google", label: "Connect Google", description: "Sync your calendar and add Meet links to check-ins.",
-        cta: "Connect", done: google.data?.status === "connected", href: "/settings#connections", logos: ["/icons/googlecalendar.png", "/icons/googlemeet.png"],
+        cta: "Connect", done: google.data?.status === "connected", href: "/calendar", logos: ["/icons/googlecalendar.png", "/icons/googlemeet.png"],
       },
       {
         // Either way of getting paid counts: card payments through Stripe, or bank transfers.
         key: "stripe", label: "Connect Stripe or add a bank account", description: "Send payment links, or take bank transfers. Money goes straight to you.",
         cta: "Set up payments", done: Boolean(stripe.data?.charges_enabled) || Boolean(bank.data), href: "/billing?tab=methods", logos: ["/icons/stripe.png", "/icons/bank.svg"],
+      },
+      {
+        key: "content", label: "Add some content", description: "Share guides, recipes and videos with your clients from Docs, Notion or YouTube.",
+        cta: "Add content", done: (contentCount.count ?? 0) > 0, href: "/content", logos: ["/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"],
       },
     ],
   }

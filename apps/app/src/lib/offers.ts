@@ -6,7 +6,7 @@
 export type Offers = "training" | "nutrition" | "both"
 
 export const OFFERS: { value: Offers; label: string; description: string }[] = [
-  { value: "training", label: "Training", description: "Personal trainers and strength coaches" },
+  { value: "training", label: "Training", description: "Personal trainers, strength coaches and physios" },
   { value: "nutrition", label: "Nutrition", description: "Nutritionists and dietitians" },
   { value: "both", label: "Training and nutrition", description: "Coaches who program training and set nutrition" },
 ]

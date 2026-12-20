@@ -26,6 +26,16 @@ const SUPABASE_STUB = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  -- Supabase Vault, in plain text: the same functions and views, without the encryption.
+  create schema if not exists vault;
+  create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text not null);
+  create view vault.decrypted_secrets as select id, name, secret, secret as decrypted_secret from vault.secrets;
+  create function vault.create_secret(new_secret text, new_name text default null) returns uuid language sql as $$
+    insert into vault.secrets (secret, name) values (new_secret, new_name) returning id
+  $$;
+  create function vault.update_secret(secret_id uuid, new_secret text) returns void language sql as $$
+    update vault.secrets set secret = new_secret where id = secret_id
+  $$;
   grant usage on schema public, extensions, auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

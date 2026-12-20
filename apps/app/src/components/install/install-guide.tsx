@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import QRCode from "qrcode"
-import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Compass, Copy, Ellipsis, EllipsisVertical, LogIn, Menu, PlusSquare, Share, Smartphone, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Compass, Copy, Ellipsis, EllipsisVertical, Flower2, LogIn, Mail, Menu, Music2, Navigation, PlusSquare, Share, Smartphone, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -132,31 +132,61 @@ export function InstallNudge() {
 }
 
 /** The top of a phone, cut off by the card's foot: status bar, apps, and Practice arriving among them. */
+/**
+ * The top of a phone peeking up from the banner's foot: a home screen with a few familiar apps, and
+ * Practice landing among them as the new one (with the blue dot iOS puts beside a new app's name).
+ */
 function PhonePeek({ android }: { android: boolean }) {
-  const tile = "size-[30px] rounded-[8px]"
+  const apps: { label: string; bg: string; icon: React.ReactNode }[] = [
+    { label: "Mail", bg: "linear-gradient(180deg,#5BB4FF,#1E7CF2)", icon: <Mail /> },
+    { label: "Calendar", bg: "#fff", icon: <span className="flex flex-col items-center leading-none"><span className="text-[5px] font-semibold text-[#F2443A]">MON</span><span className="text-[13px] font-light text-black">9</span></span> },
+    { label: "Photos", bg: "#fff", icon: <Flower2 className="text-[#F5A524]" /> },
+    { label: "Maps", bg: "linear-gradient(135deg,#A8E6A1,#6FC3F7)", icon: <Navigation className="fill-white" /> },
+    { label: "Practice", bg: "", icon: null },
+    { label: "Music", bg: "linear-gradient(180deg,#FF6A7D,#FA2D48)", icon: <Music2 /> },
+  ]
   return (
-    <div aria-hidden className="relative mt-4 mr-4 w-[116px] shrink-0 self-stretch">
-      <div className="absolute inset-x-0 top-0 -bottom-6 rounded-t-[24px] bg-[#1b1b1d] p-[4px] pb-0 shadow-[0_10px_30px_-12px_rgba(0,0,0,.45)]">
-        <div className="relative h-full overflow-hidden rounded-t-[20px] bg-gradient-to-br from-[#5E7394] via-[#7D6F95] to-[#A88576]">
-          {/* Status bar, with the island (or a camera hole on Android) in the middle. */}
-          <div className="flex items-center justify-between px-3 pt-[7px] text-[8px] font-semibold text-white">
-            <span>9:41</span>
-            <span className="flex items-center gap-[2px]">
-              <span className="h-[5px] w-[2px] rounded-[1px] bg-white/90" /><span className="h-[6px] w-[2px] rounded-[1px] bg-white/90" /><span className="h-[7px] w-[2px] rounded-[1px] bg-white/90" />
-              <span className="ml-[3px] h-[6px] w-[11px] rounded-[2px] border border-white/80 p-[1px]"><span className="block h-full w-3/4 rounded-[1px] bg-white" /></span>
-            </span>
-          </div>
-          {android
-            ? <span className="absolute top-[7px] left-1/2 size-[7px] -translate-x-1/2 rounded-full bg-black" />
-            : <span className="absolute top-[5px] left-1/2 h-[11px] w-[34px] -translate-x-1/2 rounded-full bg-black" />}
-          <div className="mt-3 grid grid-cols-3 justify-items-center gap-x-1 gap-y-3 px-2.5">
-            {["#9EB3CF", "#B9A9CC", "#D8B9A8", "#A9C3B4", "#C4B8D6"].map((c) => (
-              <span key={c} className={cn(tile, "opacity-50")} style={{ background: c }} />
-            ))}
-            <span className="relative animate-in zoom-in-50 fade-in-0 delay-300 duration-700 fill-mode-both">
-              <img src="/apple-icon.png" alt="" className={cn(tile, "shadow-md ring-2 ring-white/70")} />
-              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-[7px] font-medium text-white drop-shadow">Practice</span>
-            </span>
+    <div aria-hidden className="relative mt-3.5 mr-3.5 w-[120px] shrink-0 self-stretch">
+      {/* Frame: a thin titanium edge around a black bezel, running off the bottom of the card. */}
+      <div className="absolute inset-x-0 top-0 -bottom-8 rounded-t-[26px] bg-gradient-to-b from-[#E4E1DC] to-[#C9C4BC] p-[2px] shadow-[0_14px_28px_-14px_rgba(0,0,0,.35)]">
+        <div className="h-full rounded-t-[24px] bg-[#0d0d0e] p-[3px] pb-0">
+          <div className="relative h-full overflow-hidden rounded-t-[21px] bg-[radial-gradient(90%_70%_at_15%_0%,#FBD3B4_0%,transparent_65%),radial-gradient(90%_80%_at_100%_35%,#A9C2EE_0%,transparent_65%),linear-gradient(180deg,#C3B2E0,#8FA2D6)]">
+            {/* Status bar, with the island (or a camera hole on Android) between the time and the battery. */}
+            <div className="flex h-[19px] items-center justify-between px-[11px] pt-[2px] text-[7.5px] font-semibold tracking-tight text-white">
+              <span>9:41</span>
+              <span className="flex items-center gap-[2px]">
+                <span className="h-[3px] w-[1.5px] rounded-[1px] bg-white" /><span className="h-[4px] w-[1.5px] rounded-[1px] bg-white" /><span className="h-[5px] w-[1.5px] rounded-[1px] bg-white" />
+                <span className="ml-[2px] h-[5.5px] w-[10px] rounded-[2px] border-[0.75px] border-white/90 p-[0.75px]"><span className="block h-full w-2/3 rounded-[0.5px] bg-white" /></span>
+              </span>
+            </div>
+            {android
+              ? <span className="absolute top-[6px] left-1/2 size-[6px] -translate-x-1/2 rounded-full bg-black" />
+              : <span className="absolute top-[4px] left-1/2 h-[10px] w-[32px] -translate-x-1/2 rounded-full bg-black" />}
+
+            <ul className="mt-[9px] grid grid-cols-3 gap-x-[9px] gap-y-[7px] px-[9px]">
+              {apps.map((a) =>
+                a.label === "Practice" ? (
+                  <li key={a.label} className="flex flex-col items-center gap-[3px]">
+                    {/* Grows into place with a little bounce. Scale only, no fade: if the animation never runs
+                        (reduced motion, a background tab), the icon is still there. */}
+                    <span className="relative block shrink-0 animate-in zoom-in-[.4] delay-500 duration-500 fill-mode-both [animation-timing-function:cubic-bezier(.3,1.5,.5,1)]">
+                      <span className="absolute -inset-[5px] rounded-[12px] bg-white/40 blur-[6px]" />
+                      <img src="/apple-icon.png" alt="" className="relative block size-[28px] max-w-none rounded-[7px] shadow-[0_2px_6px_rgba(0,0,0,.25)]" />
+                    </span>
+                    <span className="flex items-center gap-[2px] text-[6px] leading-none font-medium text-white [text-shadow:0_1px_2px_rgba(0,0,0,.25)]">
+                      {android ? null : <span className="size-[3px] rounded-full bg-[#0A84FF]" />}Practice
+                    </span>
+                  </li>
+                ) : (
+                  <li key={a.label} className="flex flex-col items-center gap-[3px]">
+                    <span className="grid size-[28px] place-items-center rounded-[7px] text-white shadow-[0_1px_3px_rgba(0,0,0,.15)] [&_svg]:size-[14px] [&_svg]:stroke-[2.2]" style={{ background: a.bg }}>
+                      {a.icon}
+                    </span>
+                    <span className="text-[6px] leading-none font-medium text-white [text-shadow:0_1px_2px_rgba(0,0,0,.25)]">{a.label}</span>
+                  </li>
+                ),
+              )}
+            </ul>
           </div>
         </div>
       </div>
@@ -397,7 +427,6 @@ function androidSteps(browser: Browser): Step[] {
  */
 function Steps({ steps, onDone, onPhone = false }: { steps: Step[]; onDone: () => void; onPhone?: boolean }) {
   const [i, setI] = useState(onPhone ? -1 : 0)
-  const end = steps.length // the last screen: the recap, or "That's it"
 
   if (i === -1) {
     return (
@@ -412,35 +441,81 @@ function Steps({ steps, onDone, onPhone = false }: { steps: Step[]; onDone: () =
     )
   }
 
-  const step: Step = i < end ? steps[i] : onPhone
-    ? { title: "Your turn", short: null, body: "Close this, then start with step 1. Here they are again:", art: null }
+  const last: Step = onPhone
+    ? { title: "Your turn", short: null, body: "Close this, then start with step 1.", art: <Recap steps={steps} className="w-[calc(100%-2rem)] bg-background/80" /> }
     : { title: "That’s it", short: null, body: "Practice is on your Home Screen. Open it from there from now on, and you’ll stay signed in.", art: <HomeScreen /> }
+  return <Slides slides={[...steps, last]} i={i} setI={setI} onDone={onDone} onPhone={onPhone} />
+}
+
+/**
+ * The steps side by side in a track that snaps: swipe (or scroll) between them, or use Back and Next.
+ * Being one row, every step is as tall as the tallest, so the buttons never jump.
+ */
+function Slides({ slides, i, setI, onDone, onPhone }: { slides: Step[]; i: number; setI: (i: number) => void; onDone: () => void; onPhone: boolean }) {
+  const track = useRef<HTMLDivElement>(null)
+  const end = slides.length - 1
+  // Buttons and dots scroll the track; a swipe moves the track, and the step follows it.
+  const go = (n: number) => {
+    const el = track.current
+    if (el) el.scrollTo({ left: n * el.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+    setI(n)
+  }
+  const onScroll = () => {
+    const el = track.current
+    if (!el) return
+    const n = Math.round(el.scrollLeft / el.clientWidth)
+    if (n !== i && n >= 0 && n <= end) setI(n)
+  }
+  // Opening on a later step (Back from the overview never does, but be safe): start there.
+  useEffect(() => {
+    const el = track.current
+    if (el) el.scrollLeft = i * el.clientWidth
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
-    <div className="grid gap-4 px-6 pb-6">
-      {step.art ? <Stage key={i}>{step.art}</Stage> : null}
-      <div className="min-h-[76px]">
-        <div className="flex items-center gap-2">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">{i === end ? <Check className="size-3" /> : i + 1}</span>
-          <h3 className="font-semibold">{step.title}</h3>
-        </div>
-        <p className="mt-1 pl-7 text-sm text-muted-foreground">{step.body}</p>
-        {i === end && onPhone ? <Recap steps={steps} className="mt-3" /> : null}
+    <div className="grid gap-4 pb-6">
+      <div
+        ref={track}
+        onScroll={onScroll}
+        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-roledescription="carousel"
+      >
+        {slides.map((step, n) => (
+          <section
+            key={n}
+            aria-roledescription="slide"
+            aria-label={`${n + 1} of ${slides.length}`}
+            aria-hidden={n !== i}
+            inert={n !== i}
+            className="grid w-full shrink-0 snap-center snap-always content-start gap-4 px-6"
+          >
+            <Stage>{step.art}</Stage>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">{n === end ? <Check className="size-3" /> : n + 1}</span>
+                <h3 className="font-semibold">{step.title}</h3>
+              </div>
+              <p className="mt-1 pl-7 text-sm text-muted-foreground">{step.body}</p>
+            </div>
+          </section>
+        ))}
       </div>
-      <div className="flex items-center gap-2">
-        <div className="flex flex-1 gap-1.5" aria-label={`Step ${i + 1} of ${end + 1}`}>
-          {Array.from({ length: end + 1 }, (_, j) => (
+      <div className="flex items-center gap-2 px-6">
+        <div className="flex flex-1 gap-1.5" aria-label={`Step ${i + 1} of ${slides.length}`}>
+          {slides.map((_, j) => (
             <button
               key={j}
               aria-label={j === end ? "Last step" : `Step ${j + 1}`}
-              onClick={() => setI(j)}
+              onClick={() => go(j)}
               className={cn("h-1.5 rounded-full transition-all", j === i ? "w-5 bg-foreground" : "w-1.5 bg-foreground/20 hover:bg-foreground/40")}
             />
           ))}
         </div>
-        {i > 0 || onPhone ? <Button variant="ghost" size="sm" onClick={() => setI(i - 1)}><ArrowLeft /> Back</Button> : null}
+        {i > 0 || onPhone ? <Button variant="ghost" size="sm" onClick={() => (i > 0 ? go(i - 1) : setI(-1))}><ArrowLeft /> Back</Button> : null}
         {i === end
           ? <Button size="sm" onClick={onDone}>{onPhone ? "Close and start" : "Done"}</Button>
-          : <Button size="sm" onClick={() => setI(i + 1)}>Next <ArrowRight /></Button>}
+          : <Button size="sm" onClick={() => go(i + 1)}>Next <ArrowRight /></Button>}
       </div>
     </div>
   )
@@ -462,7 +537,7 @@ function Recap({ steps, className }: { steps: Step[]; className?: string }) {
 
 /* ---------- little pictures of each screen ---------- */
 
-function Stage({ children }: { children: React.ReactNode }) {
+function Stage({ children }: { children?: React.ReactNode }) {
   return (
     <div className="relative grid h-52 place-items-center overflow-hidden rounded-xl bg-gradient-to-b from-[#EFECE6] to-[#F7F5F1] ring-1 ring-black/5 animate-in fade-in-0 duration-300">
       {children}

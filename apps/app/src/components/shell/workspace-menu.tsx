@@ -1,8 +1,9 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { ChevronsUpDown, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react"
+import { Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -10,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { InstallMenuItem } from "@/components/install/install-guide"
 import { HELP_URL } from "@/lib/nav"
+import { PROFILE_HOST } from "@/lib/profile"
+import { toast } from "sonner"
 import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { signOut } from "./actions"
@@ -52,19 +55,16 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
           <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {/* Grouped: your page as clients see it; the app and how it looks; help; then staff-only, then out. */}
+        {ws.published ? (
+          <>
+            <ProfileLink handle={ws.handle} />
+            <DropdownMenuSeparator />
+          </>
+        ) : null}
         <DropdownMenuItem asChild>
           <Link href="/settings"><Settings /> Settings</Link>
         </DropdownMenuItem>
-        {admin ? (
-          <DropdownMenuItem asChild>
-            <Link href="/admin"><ShieldCheck /> Admin</Link>
-          </DropdownMenuItem>
-        ) : null}
-        {ws.published ? (
-          <DropdownMenuItem asChild>
-            <a href={`/p/${ws.handle}`} target="_blank" rel="noreferrer"><ExternalLink /> View public profile</a>
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger><Sun /> Theme</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
@@ -76,9 +76,15 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <InstallMenuItem />
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href={HELP_URL} target="_blank" rel="noreferrer"><LifeBuoy /> Help centre</a>
         </DropdownMenuItem>
+        {admin ? (
+          <DropdownMenuItem asChild>
+            <Link href="/admin"><ShieldCheck /> Admin</Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <form action={signOut}>
           <DropdownMenuItem asChild>
@@ -87,5 +93,38 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
         </form>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** Your public page: open it, with its address underneath, and a button beside it to copy the address. */
+function ProfileLink({ handle }: { handle: string }) {
+  const url = `${PROFILE_HOST}/${handle}`
+  const [copied, setCopied] = useState(false)
+  const copy = async (e: Event) => {
+    e.preventDefault() // keep the menu open, so the tick shows
+    try {
+      await navigator.clipboard.writeText(`https://${url}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+      toast.success("Profile link copied", { description: `https://${url}` })
+    } catch {
+      toast.error("Couldn't copy your link", { description: `https://${url}` })
+    }
+  }
+  return (
+    <div className="flex items-center gap-1">
+      <DropdownMenuItem asChild className="min-w-0 flex-1 items-start">
+        <a href={`/p/${handle}`} target="_blank" rel="noreferrer">
+          <ExternalLink className="mt-0.5" />
+          <span className="min-w-0">
+            <span className="block">View public profile</span>
+            <span className="block truncate text-xs text-muted-foreground">{url}</span>
+          </span>
+        </a>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={copy} aria-label="Copy profile link" title="Copy link" className="size-9 shrink-0 justify-center p-0">
+        {copied ? <Check /> : <Copy />}
+      </DropdownMenuItem>
+    </div>
   )
 }

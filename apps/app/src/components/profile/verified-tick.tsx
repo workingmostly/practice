@@ -8,7 +8,8 @@ export function VerifiedTick({ at }: { at: string }) {
   const [open, setOpen] = useState(false)
   const label = `Verified by Practice, ${new Date(at).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}`
   return (
-    <span className="relative inline-flex align-[-2px]">
+    // As tall as the name's line and centred in it, so it sits level with the name in any of the profile fonts.
+    <span className="relative inline-flex h-[1lh] items-center align-top">
       <button
         type="button"
         aria-label={label}

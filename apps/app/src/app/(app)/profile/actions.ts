@@ -21,8 +21,14 @@ const Profile = z.object({
   bio: z.string().trim().max(4000).nullable(),
   location: z.string().trim().max(120).nullable(),
   offers_online: z.boolean(),
+  accepting_clients: z.boolean(),
   specialisms: z.array(z.string().trim().min(1).max(40)).max(12),
   links: z.array(z.object({ label: z.string().trim().min(1, "Give each link a label.").max(40), url })).max(8),
+  socials: z.object({
+    instagram: z.string().trim().regex(/^[A-Za-z0-9._]{1,30}$/, "That doesn't look like an Instagram username.").optional(),
+    youtube: z.url({ protocol: /^https$/, hostname: /^((www|m)\.)?(youtube\.com|youtu\.be)$/, error: "Use your YouTube channel address, like youtube.com/@yourname." }).max(300).optional(),
+    email: z.email("That doesn't look like an email address.").max(200).optional(),
+  }),
   booking_url: url.nullable(),
   logo_url: url.nullable(),
   profile_accent: z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Pick an accent colour like #2f6b4f."),
@@ -30,6 +36,8 @@ const Profile = z.object({
   profile_button_shape: z.enum(BUTTON_SHAPES),
   profile_button_fill: z.enum(BUTTON_FILLS),
   profile_font: z.enum(FONTS),
+  profile_cover_url: z.url({ protocol: /^https$/ }).max(500).nullable(),
+  profile_page_color: z.string().regex(/^#[0-9a-f]{6}$/).nullable(),
 })
 
 export type ProfileInput = z.input<typeof Profile>
@@ -52,30 +60,20 @@ export async function setPublished(published: boolean): Promise<{ error?: string
   return {}
 }
 
-const Service = z.object({
-  name: z.string().trim().min(1, "Give each service a name.").max(120),
-  description: z.string().trim().max(500).nullable(),
-  price_pence: z.number().int().min(0).max(10_000_000),
-  billing_interval: z.enum(["one_off", "week", "four_weeks", "month"]),
-  published: z.boolean(),
-})
-
-export type ServiceInput = z.input<typeof Service> & { id?: string }
-
-/** Saves the list of services in order. Removed ones are deleted. */
-export async function saveServices(list: ServiceInput[]): Promise<{ error?: string }> {
-  const parsed = z.array(Service.extend({ id: z.uuid().optional() })).max(20).safeParse(list)
-  if (!parsed.success) return { error: parsed.error.issues[0].message }
+/**
+ * Which of the practice's services (set up in Billing) the profile shows. Their prices and
+ * descriptions are edited in Billing; here they're only switched on or off.
+ */
+export async function setProfileServices(ids: string[]): Promise<{ error?: string }> {
+  const parsed = z.array(z.uuid()).max(20).safeParse(ids)
+  if (!parsed.success) return { error: "Couldn't save the services." }
   const { supabase, wsId, workspace } = await getScope()
-  const keep = parsed.data.filter((s) => s.id).map((s) => s.id!)
-  const del = supabase.from("services").delete().eq("workspace_id", wsId)
-  const { error: delError } = keep.length ? await del.not("id", "in", `(${keep.join(",")})`) : await del
-  if (delError) return { error: "Couldn't save the services." }
-  for (const [position, s] of parsed.data.entries()) {
-    const row = { ...s, position, workspace_id: wsId }
-    const { error } = s.id
-      ? await supabase.from("services").update(row).eq("id", s.id).eq("workspace_id", wsId)
-      : await supabase.from("services").insert(row)
+  const shown = parsed.data
+  const off = supabase.from("services").update({ published: false }).eq("workspace_id", wsId)
+  const { error: offError } = shown.length ? await off.not("id", "in", `(${shown.join(",")})`) : await off
+  if (offError) return { error: "Couldn't save the services." }
+  if (shown.length) {
+    const { error } = await supabase.from("services").update({ published: true }).eq("workspace_id", wsId).in("id", shown)
     if (error) return { error: "Couldn't save the services." }
   }
   refresh(workspace)
@@ -120,10 +118,11 @@ export async function uploadImage(form: FormData): Promise<{ url?: string; error
   const file = form.get("file")
   if (!(file instanceof File) || !file.size) return { error: "Choose an image." }
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return { error: "Use a PNG, JPEG or WebP image." }
-  if (file.size > 2 * 1024 * 1024) return { error: "Images can be up to 2 MB." }
+  if (file.size > 2 * 1024 * 1024) return { error: "Images can be up to 2 MB." } // the bucket's own limit
+  const kind = form.get("kind") === "cover" ? "cover" : "logo"
   const { supabase, wsId } = await getScope()
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg"
-  const path = `${wsId}/logo-${crypto.randomUUID()}.${ext}`
+  const path = `${wsId}/${kind}-${crypto.randomUUID()}.${ext}`
   const { error } = await supabase.storage.from("public-images").upload(path, file, { contentType: file.type, cacheControl: "31536000" })
   if (error) return { error: "Couldn't upload the image." }
   return { url: supabase.storage.from("public-images").getPublicUrl(path).data.publicUrl }

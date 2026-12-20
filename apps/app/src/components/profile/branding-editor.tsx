@@ -1,8 +1,11 @@
 "use client"
 
-import { Check } from "lucide-react"
+import { useTransition } from "react"
+import { Check, ImagePlus, Loader2 } from "lucide-react"
+import { toast } from "sonner"
+import { uploadImage } from "@/app/(app)/profile/actions"
 import { Input } from "@/components/ui/input"
-import { ACCENTS, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, type ProfileTheme } from "@/lib/profile-theme"
+import { ACCENTS, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, PAGE_COLORS, type ProfileTheme } from "@/lib/profile-theme"
 import { cn } from "@/lib/utils"
 import { profileFontVars } from "./profile-fonts"
 
@@ -20,8 +23,9 @@ const FONT_FAMILY: Record<ProfileTheme["font"], string> = {
   friendly: "var(--font-profile-friendly)",
 }
 
-/** The few branding choices: accent colour, cover, buttons and font. */
+/** The few branding choices: accent colour, cover, page colour, buttons and font. */
 export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const [uploading, startUpload] = useTransition()
   const custom = !ACCENTS.some((a) => a.value === theme.accent)
   // Typed colour codes apply when you leave the field or press Enter; anything that isn't one is put back.
   const commitHex = (el: HTMLInputElement) => {
@@ -68,14 +72,15 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
         </div>
       </Row>
 
-      <Row label="Cover">
-        <div className="grid grid-cols-5 gap-2">
+      <Row label="Cover" hint={theme.cover_url ? "The page keeps the colours of the cover you had. For a dark page, pick Night, then Photo." : undefined}>
+        <div className="grid grid-cols-3 gap-2 @md:grid-cols-6">
           {BACKGROUNDS.map((b) => (
             <button
               key={b}
               type="button"
-              aria-pressed={theme.background === b}
-              onClick={() => onChange({ background: b })}
+              aria-pressed={!theme.cover_url && theme.background === b}
+              // A pattern replaces the photo. The photo keeps the background's colours, so pick Night first for a dark page.
+              onClick={() => onChange({ background: b, cover_url: null })}
               className="group grid gap-1.5 text-center text-xs outline-none"
             >
               <span
@@ -84,11 +89,55 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
               >
                 <span className={cn("mx-auto mt-3 block h-6 w-2/3 rounded-t-md", b === "night" ? "bg-[#1c1b19]" : "bg-white")} />
               </span>
-              <span className={theme.background === b ? "font-medium" : "text-muted-foreground"}>{BACKGROUND_LABEL[b]}</span>
+              <span className={!theme.cover_url && theme.background === b ? "font-medium" : "text-muted-foreground"}>{BACKGROUND_LABEL[b]}</span>
             </button>
           ))}
+
+          {/* Your own photo: click to choose one, or to change it. */}
+          <label
+            className="group grid cursor-pointer gap-1.5 text-center text-xs outline-none"
+            title={theme.cover_url ? "Change photo" : "Upload a photo"}
+          >
+            <span
+              className={cn(
+                "relative grid h-12 place-items-center overflow-hidden rounded-lg border border-dashed border-input bg-muted/40 text-muted-foreground ring-offset-2 ring-offset-background group-has-[:focus-visible]:ring-2 group-has-[:focus-visible]:ring-ring",
+                theme.cover_url && "border-solid border-hairline ring-2 ring-foreground",
+              )}
+            >
+              {theme.cover_url ? <img src={theme.cover_url} alt="" className="absolute inset-0 size-full object-cover" /> : null}
+              {uploading ? <Loader2 className="relative size-4 animate-spin" /> : theme.cover_url ? null : <ImagePlus className="size-4" />}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label="Upload a cover photo"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (!file) return
+                  const fd = new FormData()
+                  fd.set("file", file)
+                  fd.set("kind", "cover")
+                  startUpload(async () => {
+                    const res = await uploadImage(fd)
+                    if (res.error) toast.error(res.error)
+                    else onChange({ cover_url: res.url! })
+                  })
+                }}
+              />
+            </span>
+            <span className={theme.cover_url ? "font-medium" : "text-muted-foreground"}>Photo</span>
+          </label>
         </div>
+        {theme.cover_url ? (
+          <p className="text-xs text-muted-foreground">
+            A wide photo works best: it fills the top of the card and is cropped to fit.{" "}
+            <button type="button" className="hover:text-foreground hover:underline" onClick={() => onChange({ cover_url: null })}>Remove photo</button>
+          </p>
+        ) : null}
       </Row>
+
+      <PageColourRow theme={theme} onChange={onChange} />
 
       <div className="grid gap-5 @md:grid-cols-2">
         <Row label="Button corners">
@@ -144,5 +193,53 @@ function Segmented<T extends string>({ value, onChange, options }: { value: T; o
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * The colour of the page around the card. Default follows the cover setting (light, or dark for
+ * Night); a preset or any colour replaces it, and the text under the card adjusts to stay readable.
+ */
+function PageColourRow({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const themeDefault = theme.background === "night" ? "#121110" : "#f4f2ee"
+  const current = theme.page_color ?? themeDefault
+  const custom = theme.page_color !== null && !PAGE_COLORS.some((c) => c.value === theme.page_color)
+  const commitHex = (el: HTMLInputElement) => {
+    const v = el.value.trim().toLowerCase().replace(/^([0-9a-f]{6})$/, "#$1")
+    if (/^#[0-9a-f]{6}$/.test(v)) onChange({ page_color: v })
+    else el.value = current
+  }
+  const swatch = "grid size-8 place-items-center rounded-full border border-black/10 ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
+  return (
+    <Row label="Page colour" hint="Behind the card.">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-label="Default" title="Default" aria-pressed={theme.page_color === null} onClick={() => onChange({ page_color: null })} className={cn(swatch, "relative overflow-hidden")} style={{ background: themeDefault }}>
+          {theme.page_color === null ? <Check className="size-4 text-white mix-blend-difference" /> : <span className="text-[9px] font-medium" style={{ color: theme.background === "night" ? "#a39e97" : "#6f6b65" }}>Auto</span>}
+        </button>
+        {PAGE_COLORS.map((c) => (
+          <button key={c.value} type="button" aria-label={c.name} title={c.name} aria-pressed={theme.page_color === c.value} onClick={() => onChange({ page_color: c.value })} className={swatch} style={{ background: c.value }}>
+            {theme.page_color === c.value ? <Check className="size-4 text-white mix-blend-difference" /> : null}
+          </button>
+        ))}
+        <label className={cn("relative flex h-8 items-center gap-2 rounded-full border border-input pr-1 pl-1", custom && "ring-2 ring-foreground ring-offset-2 ring-offset-background")}>
+          <input
+            type="color"
+            aria-label="Custom page colour"
+            value={current}
+            onChange={(e) => onChange({ page_color: e.target.value.toLowerCase() })}
+            className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border [&::-webkit-color-swatch]:border-black/10 [&::-webkit-color-swatch-wrapper]:p-0"
+          />
+          <Input
+            key={current}
+            aria-label="Page colour code"
+            defaultValue={current}
+            onBlur={(e) => commitHex(e.currentTarget)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitHex(e.currentTarget) } }}
+            className="h-6 w-[74px] border-0 px-0 font-mono text-xs shadow-none focus-visible:ring-0"
+            maxLength={7}
+          />
+        </label>
+      </div>
+    </Row>
   )
 }

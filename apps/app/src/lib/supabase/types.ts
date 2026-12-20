@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      bank_accounts: {
+        Row: {
+          account_name: string
+          account_number: string | null
+          bank_id: string | null
+          bic: string | null
+          iban: string | null
+          kind: string
+          sort_code: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name: string
+          account_number?: string | null
+          bank_id?: string | null
+          bic?: string | null
+          iban?: string | null
+          kind: string
+          sort_code?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string | null
+          bank_id?: string | null
+          bic?: string | null
+          iban?: string | null
+          kind?: string
+          sort_code?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_accounts_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       check_ins: {
         Row: {
           client_id: string
@@ -623,6 +668,7 @@ export type Database = {
           id: string
           kind: string
           paid_at: string | null
+          reference: string | null
           service_id: string | null
           status: string
           stripe_object_id: string | null
@@ -641,6 +687,7 @@ export type Database = {
           id?: string
           kind?: string
           paid_at?: string | null
+          reference?: string | null
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
@@ -658,6 +705,7 @@ export type Database = {
           id?: string
           kind?: string
           paid_at?: string | null
+          reference?: string | null
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
@@ -1166,6 +1214,7 @@ export type Database = {
       }
       workspaces: {
         Row: {
+          accepting_clients: boolean
           bio: string | null
           booking_url: string | null
           created_at: string
@@ -1174,6 +1223,7 @@ export type Database = {
           headline: string | null
           id: string
           links: NonNullable<Json>
+          socials: Json
           location: string | null
           logo_url: string | null
           name: string
@@ -1183,6 +1233,8 @@ export type Database = {
           profile_background: string
           profile_button_fill: string
           profile_button_shape: string
+          profile_cover_url: string | null
+          profile_page_color: string | null
           profile_font: string
           profile_published: boolean
           specialisms: string[]
@@ -1191,6 +1243,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepting_clients?: boolean
           bio?: string | null
           booking_url?: string | null
           created_at?: string
@@ -1199,6 +1252,7 @@ export type Database = {
           headline?: string | null
           id?: string
           links?: NonNullable<Json>
+          socials?: Json
           location?: string | null
           logo_url?: string | null
           name: string
@@ -1207,6 +1261,8 @@ export type Database = {
           profile_background?: string
           profile_button_fill?: string
           profile_button_shape?: string
+          profile_cover_url?: string | null
+          profile_page_color?: string | null
           profile_font?: string
           profile_published?: boolean
           specialisms?: string[]
@@ -1214,6 +1270,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accepting_clients?: boolean
           bio?: string | null
           booking_url?: string | null
           created_at?: string
@@ -1222,6 +1279,7 @@ export type Database = {
           headline?: string | null
           id?: string
           links?: NonNullable<Json>
+          socials?: Json
           location?: string | null
           logo_url?: string | null
           name?: string
@@ -1231,6 +1289,8 @@ export type Database = {
           profile_background?: string
           profile_button_fill?: string
           profile_button_shape?: string
+          profile_cover_url?: string | null
+          profile_page_color?: string | null
           profile_font?: string
           profile_published?: boolean
           specialisms?: string[]

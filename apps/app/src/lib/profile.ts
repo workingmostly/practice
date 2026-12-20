@@ -23,8 +23,12 @@ export type PublicProfile = {
   location: string | null
   /** Coaches online too: shown on its own, with its own icon. */
   online: boolean
+  /** Taking clients now: a pulsing badge on the profile. */
+  accepting_clients: boolean
   specialisms: string[]
   links: { label: string; url: string }[]
+  /** Shown as icons under the bio, apart from the other links. */
+  socials: Socials
   booking_url: string | null
   currency: string
   /** When a Practice admin checked the practice is real, or null. Shown as a tick by the name. */
@@ -33,6 +37,43 @@ export type PublicProfile = {
   services: { name: string; description: string | null; price_pence: number; billing_interval: string }[]
   qualifications: PublicQualification[]
   form: { title: string; intro: string | null; fields: FormField[]; success_message: string } | null
+}
+
+/** Instagram as a username, YouTube as a channel address, and an email address. Each optional. */
+export type Socials = { instagram?: string; youtube?: string; email?: string }
+
+export const SOCIALS = ["instagram", "youtube", "email"] as const
+
+/** "@sam.lifts", "instagram.com/sam.lifts/" or a full link → "sam.lifts". */
+export function instagramUsername(input: string) {
+  const s = input.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "")
+  return s.split(/[/?#]/)[0]
+}
+
+/** "@samlifts", "youtube.com/@samlifts" or a channel link → "https://www.youtube.com/…". */
+export function youtubeUrl(input: string) {
+  const s = input.trim()
+  if (!s) return ""
+  if (/^@[\w.-]+$/.test(s)) return `https://www.youtube.com/${s}`
+  if (/^(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(s)) return `https://${s}`
+  return s.replace(/^http:/i, "https:")
+}
+
+/** The links behind the icons, in a fixed order, for the ones that are set. */
+export function socialLinks(s: Socials) {
+  return [
+    s.instagram ? { kind: "instagram" as const, label: "Instagram", href: `https://www.instagram.com/${s.instagram}/` } : null,
+    s.youtube ? { kind: "youtube" as const, label: "YouTube", href: s.youtube } : null,
+    s.email ? { kind: "email" as const, label: "Email", href: `mailto:${s.email}` } : null,
+  ].filter((x) => x !== null)
+}
+
+/** Keeps only the three known keys with string values, so an odd stored value never breaks the page. */
+export function normaliseSocials(v: unknown): Socials {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {}
+  const out: Socials = {}
+  for (const k of SOCIALS) if (typeof o[k] === "string" && o[k]) out[k] = o[k] as string
+  return out
 }
 
 export const INTERVAL_LABEL: Record<string, string> = { one_off: "", week: "/week", four_weeks: "/4 weeks", month: "/mo" }

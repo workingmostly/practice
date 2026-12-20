@@ -1,7 +1,7 @@
 import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 import { createClient as createSupabase } from "@supabase/supabase-js"
-import type { PublicProfile } from "@/lib/profile"
+import { normaliseSocials, type PublicProfile } from "@/lib/profile"
 import { normaliseTheme } from "@/lib/profile-theme"
 import type { Database } from "@/lib/supabase/types"
 import { env } from "@/lib/env"
@@ -18,7 +18,7 @@ export async function getPublicProfile(handle: string): Promise<PublicProfile | 
   const supabase = createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
   const { data } = await supabase.rpc("get_public_profile", { p_handle: handle })
   const p = data as (Omit<PublicProfile, "theme" | "qualifications"> & { theme?: Partial<PublicProfile["theme"]>; qualifications?: PublicProfile["qualifications"] }) | null
-  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [], verified_at: p.verified_at ?? null, online: p.online ?? false } : null
+  return p ? { ...p, theme: normaliseTheme(p.theme), qualifications: p.qualifications ?? [], verified_at: p.verified_at ?? null, online: p.online ?? false, accepting_clients: p.accepting_clients ?? false, socials: normaliseSocials(p.socials) } : null
 }
 
 /**
@@ -40,9 +40,9 @@ export async function getOwnHiddenProfile(handle: string): Promise<PublicProfile
   ])
   return {
     name: w.name, handle: w.handle, logo_url: w.logo_url, headline: w.headline, bio: w.bio, location: w.location,
-    specialisms: w.specialisms ?? [], online: w.offers_online, links: (w.links as PublicProfile["links"] | null) ?? [], booking_url: w.booking_url, currency: w.currency,
+    specialisms: w.specialisms ?? [], online: w.offers_online, accepting_clients: w.accepting_clients, links: (w.links as PublicProfile["links"] | null) ?? [], socials: normaliseSocials(w.socials), booking_url: w.booking_url, currency: w.currency,
     verified_at: check?.status === "verified" && check.checked_name === w.name ? check.reviewed_at : null,
-    theme: normaliseTheme({ accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font } as Partial<PublicProfile["theme"]>),
+    theme: normaliseTheme({ accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font, cover_url: w.profile_cover_url, page_color: w.profile_page_color } as Partial<PublicProfile["theme"]>),
     services: (services ?? []) as PublicProfile["services"],
     qualifications: (quals ?? []).map((q) => {
       const verified = q.status === "verified"

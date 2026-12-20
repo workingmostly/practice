@@ -80,10 +80,6 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
             ) : null}
             </div>
 
-            {/* Everything below the name is the profile step: the enquiry form takes its place. */}
-            <StepArea>
-            <OnStep step="profile">
-            <div className="flex w-full flex-col items-start">
             {p.specialisms.length ? (
               /* Plain information, like the line above: dark text with dots between, no chips, so nothing
                  looks clickable or greyed out. Every tag has its dot in front; the list is pulled left by one
@@ -100,6 +96,10 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
               </div>
             ) : null}
 
+            {/* Everything below the name and tags is the profile step: the enquiry form takes its place. */}
+            <StepArea>
+            <OnStep step="profile">
+            <div className="flex w-full flex-col items-start">
             {p.bio ? <p className="mt-3 whitespace-pre-line text-[var(--pp-body)]">{p.bio}</p> : null}
 
             {socials.length ? (

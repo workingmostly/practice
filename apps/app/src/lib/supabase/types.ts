@@ -937,7 +937,6 @@ export type Database = {
           id: string
           is_template: boolean
           name: string
-          split: string
           updated_at: string
           weeks: number | null
           workspace_id: string
@@ -950,7 +949,6 @@ export type Database = {
           id?: string
           is_template?: boolean
           name: string
-          split?: string
           updated_at?: string
           weeks?: number | null
           workspace_id: string
@@ -962,7 +960,6 @@ export type Database = {
           id?: string
           is_template?: boolean
           name?: string
-          split?: string
           updated_at?: string
           weeks?: number | null
           workspace_id?: string

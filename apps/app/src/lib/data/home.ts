@@ -2,19 +2,29 @@ import "server-only"
 import { getScope, getUser } from "@/lib/dal"
 import { formatWhen, periodStarts } from "@/lib/format"
 import { coachesTraining, toOffers } from "@/lib/offers"
+import { bucket, cumulative, monthStarts, trend, weekStarts } from "@/lib/trends"
+
+const WEEKS = 8
+const MONTHS = 6
 
 export async function getHome() {
   const [{ supabase, wsId, workspace }, user] = await Promise.all([getScope(), getUser()])
   const now = new Date()
   const p = periodStarts(now, workspace.timezone)
   const in7 = new Date(p.today.getTime() + 8 * 86_400_000)
+  const weeks = weekStarts(now, workspace.timezone, WEEKS)
+  const months = monthStarts(now, workspace.timezone, MONTHS)
 
-  const [active, weekCheckIns, paid, outstanding, enquiries, review, tasks, upcoming, recent, google, stripe, clientCount, programCount, planCount] = await Promise.all([
+  const [active, weekCheckIns, paid, outstanding, enquiries, clientStarts, checkInHistory, enquiryHistory, review, tasks, upcoming, recent, google, stripe, clientCount, programCount, planCount] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
     supabase.from("check_ins").select("status").eq("workspace_id", wsId).gte("scheduled_at", p.week.toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
-    supabase.from("invoices").select("amount_pence").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", p.month.toISOString()).lt("paid_at", p.nextMonth.toISOString()),
+    supabase.from("invoices").select("amount_pence, paid_at").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", months[0].toISOString()).lt("paid_at", p.nextMonth.toISOString()),
     supabase.from("invoices").select("amount_pence").eq("workspace_id", wsId).in("status", ["open", "failed"]),
     supabase.from("inbox_items").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("kind", "enquiry").is("read_at", null).is("archived_at", null),
+    // History for the stat cards' trend lines.
+    supabase.from("clients").select("started_on, created_at").eq("workspace_id", wsId).eq("status", "active"),
+    supabase.from("check_ins").select("scheduled_at").eq("workspace_id", wsId).gte("scheduled_at", weeks[0].toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
+    supabase.from("inbox_items").select("received_at").eq("workspace_id", wsId).eq("kind", "enquiry").gte("received_at", weeks[0].toISOString()).lt("received_at", p.nextWeek.toISOString()),
     supabase.from("check_ins").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "to_review"),
     supabase.from("tasks").select("id, title, due_at, kind, client_id, clients(id, name)").eq("workspace_id", wsId).is("done_at", null)
       .or(`snoozed_until.is.null,snoozed_until.lte.${now.toISOString()}`).order("due_at", { ascending: true, nullsFirst: false }).order("created_at").limit(30),
@@ -32,6 +42,12 @@ export async function getHome() {
 
   const sum = (rows: { amount_pence: number }[] | null) => (rows ?? []).reduce((t, r) => t + r.amount_pence, 0)
   const checkIns = weekCheckIns.data ?? []
+  const paidRows = paid.data ?? []
+  const paidByMonth = bucket(paidRows, months, (r) => r.paid_at, (r) => r.amount_pence)
+  // This month is still under way, so judge it against last month up to the same point.
+  const lastMonthStart = months[MONTHS - 2]
+  const lastMonthSameDay = new Date(Math.min(lastMonthStart.getTime() + (now.getTime() - p.month.getTime()), p.month.getTime()))
+  const lastMonthSoFar = bucket(paidRows, [lastMonthStart, lastMonthSameDay], (r) => r.paid_at, (r) => r.amount_pence)[0]
   const firstName = (user.name ?? "").split(" ")[0]
   const greeting = p.hour < 12 ? "Good morning" : p.hour < 18 ? "Good afternoon" : "Good evening"
 
@@ -43,10 +59,17 @@ export async function getHome() {
       activeClients: active.count ?? 0,
       checkInsThisWeek: checkIns.length,
       checkInsDone: checkIns.filter((c) => c.status === "done").length,
-      paidThisMonth: sum(paid.data),
+      paidThisMonth: paidByMonth[MONTHS - 1],
       outstanding: sum(outstanding.data),
       outstandingCount: outstanding.data?.length ?? 0,
       newEnquiries: enquiries.count ?? 0,
+    },
+    trends: {
+      // Clients active today, by when they started. Clients who have since left aren't counted.
+      activeClients: trend(cumulative((clientStarts.data ?? []).map((c) => c.started_on ?? c.created_at), weeks)),
+      checkIns: trend(bucket(checkInHistory.data ?? [], weeks, (r) => r.scheduled_at)),
+      paid: trend(paidByMonth, { current: paidByMonth[MONTHS - 1], previous: lastMonthSoFar }),
+      enquiries: trend(bucket(enquiryHistory.data ?? [], weeks, (r) => r.received_at)),
     },
     toReview: review.count ?? 0,
     tasks: (tasks.data ?? []).map((t) => ({

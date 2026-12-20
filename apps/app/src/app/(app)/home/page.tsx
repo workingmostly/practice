@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
+import { Sparkline } from "@/components/home/sparkline"
 import { TaskList } from "@/components/home/task-list"
 import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getHome, type HomeData } from "@/lib/data/home"
 import { formatMoney } from "@/lib/format"
+import type { Trend } from "@/lib/trends"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Home" }
@@ -25,6 +27,7 @@ export default function Page() {
 async function Home() {
   const data = await getHome()
   const s = data.stats
+  const t = data.trends
   const setupLeft = data.setup.filter((x) => !x.done)
 
   return (
@@ -36,15 +39,21 @@ async function Home() {
       <PageBody className="grid gap-6">
         <InstallNudge />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Stat label="Active clients" value={String(s.activeClients)} sub={s.activeClients ? "View all clients" : "None yet"} href="/clients" />
-          <Stat label="Check-ins this week" value={String(s.checkInsThisWeek)} sub={s.checkInsThisWeek ? `${s.checkInsDone} done` : "None booked"} href="/check-ins" />
+          <Stat label="Active clients" value={String(s.activeClients)} sub={s.activeClients ? "View all clients" : "None yet"} href="/clients"
+            trend={t.activeClients} trendLabel="Active clients over the last 8 weeks" />
+          <Stat label="Check-ins this week" value={String(s.checkInsThisWeek)} sub={s.checkInsThisWeek ? `${s.checkInsDone} done` : "None booked"} href="/check-ins"
+            trend={t.checkIns} trendLabel="Check-ins per week over the last 8 weeks" />
           <Stat
             label="Paid this month"
             value={formatMoney(s.paidThisMonth, data.currency)}
             sub={s.outstanding ? `${formatMoney(s.outstanding, data.currency)} outstanding` : "Nothing outstanding"}
             href="/billing"
+            trend={t.paid}
+            trendLabel={`Paid per month over the last 6 months, ${t.paid.direction === "up" ? "ahead of" : t.paid.direction === "down" ? "behind" : "level with"} this point last month`}
+            partial
           />
-          <Stat label="New enquiries" value={String(s.newEnquiries)} sub={s.newEnquiries ? "Waiting in your inbox" : "All caught up"} href="/inbox" highlight={s.newEnquiries > 0} />
+          <Stat label="New enquiries" value={String(s.newEnquiries)} sub={s.newEnquiries ? "Waiting in your inbox" : "All caught up"} href="/inbox" highlight={s.newEnquiries > 0}
+            trend={t.enquiries} trendLabel="Enquiries per week over the last 8 weeks" />
         </div>
 
         {setupLeft.length ? <Setup items={data.setup} /> : null}
@@ -115,14 +124,19 @@ async function Home() {
   )
 }
 
-function Stat({ label, value, sub, href, highlight }: { label: string; value: string; sub: string; href: string; highlight?: boolean }) {
+function Stat({ label, value, sub, href, highlight, trend, trendLabel, partial }: {
+  label: string; value: string; sub: string; href: string; highlight?: boolean; trend?: Trend; trendLabel?: string; partial?: boolean
+}) {
   return (
     <Link href={href} className="group flex h-full flex-col rounded-xl border border-hairline px-4 py-3.5 transition-shadow hover:shadow-card">
       <div className="flex items-center gap-1 text-xs text-muted-foreground">
         <span className="truncate">{label}</span>
         <ArrowRight className="size-3 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden />
       </div>
-      <div className={cn("mt-1 text-2xl font-semibold tracking-tight tabular-nums", highlight && "text-brand")}>{value}</div>
+      <div className="mt-1 flex items-end justify-between gap-3">
+        <div className={cn("shrink-0 text-2xl font-semibold tracking-tight tabular-nums", highlight && "text-brand")}>{value}</div>
+        {trend ? <Sparkline trend={trend} label={trendLabel ?? label} partial={partial} className="mb-1" /> : null}
+      </div>
       <div className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</div>
     </Link>
   )

@@ -23,39 +23,47 @@ const INTERVALS = [
 ] as const
 
 /**
- * What the practice sells and what it costs, in one place: payment requests use these (and invoices
- * will), and the profile can show any of them.
+ * Billing's Services tab: what the practice sells and what it costs, in one place. Payment requests
+ * use these (and invoices will), and the profile can show any of them.
  */
-export function ServicesCard({ services, currency }: { services: BillingService[]; currency: string }) {
+export function ServicesList({ services, currency }: { services: BillingService[]; currency: string }) {
   const [editing, setEditing] = useState<BillingService | "new" | null>(null)
+  const onProfile = services.filter((s) => s.published).length
 
   return (
-    <section className="rounded-xl border border-hairline">
-      <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-medium">Services</h2>
-          <p className="text-xs text-muted-foreground">What you sell and what it costs. Used for payment requests, and you can show any of them on your profile.</p>
-        </div>
-        <Button size="sm" variant="outline" onClick={() => setEditing("new")}><Plus /> Add service</Button>
+    <div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+          What you sell and what it costs. Pick them when you request a payment, and choose which to show{" "}
+          <Link href="/profile" className="text-foreground underline-offset-2 hover:underline">on your profile</Link>
+          {services.length ? <> ({onProfile ? `${onProfile} shown` : "none shown yet"})</> : null}.
+        </p>
+        <Button size="sm" onClick={() => setEditing("new")}><Plus /> Add service</Button>
       </div>
       {services.length ? (
         <ul className="divide-y divide-hairline border-t border-hairline">
           {services.map((s) => <ServiceRow key={s.id} service={s} currency={currency} onEdit={() => setEditing(s)} />)}
         </ul>
       ) : (
-        <p className="border-t border-hairline px-4 py-4 text-sm text-muted-foreground">No services yet. Add your coaching packages, with their prices, to request payments for them in a click.</p>
+        <div className="grid justify-items-center gap-3 border-t border-hairline px-6 py-14 text-center">
+          <div>
+            <p className="font-medium">Add your first service</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Your coaching packages and their prices, like “1:1 online coaching, £120 a month”. Then request payments for them in a click.</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setEditing("new")}><Plus /> Add service</Button>
+        </div>
       )}
       {editing ? <ServiceDialog initial={editing === "new" ? null : editing} currency={currency} onClose={() => setEditing(null)} /> : null}
-    </section>
+    </div>
   )
 }
 
 function ServiceRow({ service: s, currency, onEdit }: { service: BillingService; currency: string; onEdit: () => void }) {
   const [deleting, startDelete] = useTransition()
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
+    <li className="flex items-center gap-3 px-4 py-3 sm:px-6">
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-sm font-medium">
+        <div className="flex items-center gap-2 font-medium">
           <span className="truncate">{s.name}</span>
           {s.published ? (
             <Link href="/profile" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-px text-[11px] font-normal text-muted-foreground hover:text-foreground">
@@ -63,10 +71,10 @@ function ServiceRow({ service: s, currency, onEdit }: { service: BillingService;
             </Link>
           ) : null}
         </div>
-        {s.description ? <div className="truncate text-xs text-muted-foreground">{s.description}</div> : null}
+        {s.description ? <div className="truncate text-sm text-muted-foreground">{s.description}</div> : null}
       </div>
-      <div className="shrink-0 text-sm tabular-nums">
-        {formatMoney(s.price_pence, currency)}<span className="text-muted-foreground">{INTERVAL_LABEL[s.billing_interval]}</span>
+      <div className="shrink-0 font-medium tabular-nums">
+        {formatMoney(s.price_pence, currency)}<span className="font-normal text-muted-foreground">{INTERVAL_LABEL[s.billing_interval] || " one-off"}</span>
       </div>
       <div className="flex shrink-0 items-center">
         <Button size="icon-sm" variant="ghost" aria-label={`Edit ${s.name}`} onClick={onEdit}><Pencil /></Button>

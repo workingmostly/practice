@@ -672,6 +672,7 @@ export type Database = {
           service_id: string | null
           status: string
           stripe_object_id: string | null
+          subscription_id: string | null
           updated_at: string
           url: string | null
           workspace_id: string
@@ -691,6 +692,7 @@ export type Database = {
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
+          subscription_id?: string | null
           updated_at?: string
           url?: string | null
           workspace_id: string
@@ -709,6 +711,7 @@ export type Database = {
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
+          subscription_id?: string | null
           updated_at?: string
           url?: string | null
           workspace_id?: string
@@ -1122,6 +1125,86 @@ export type Database = {
             foreignKeyName: "stripe_accounts_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          amount_pence: number
+          billing_interval: string
+          cancelled_at: string | null
+          client_id: string | null
+          created_at: string
+          currency: string
+          description: string
+          id: string
+          method: string
+          next_due_on: string | null
+          service_id: string | null
+          started_on: string
+          status: string
+          stripe_subscription_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_pence: number
+          billing_interval: string
+          cancelled_at?: string | null
+          client_id?: string | null
+          created_at?: string
+          currency?: string
+          description: string
+          id?: string
+          method: string
+          next_due_on?: string | null
+          service_id?: string | null
+          started_on?: string
+          status?: string
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          amount_pence?: number
+          billing_interval?: string
+          cancelled_at?: string | null
+          client_id?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          id?: string
+          method?: string
+          next_due_on?: string | null
+          service_id?: string | null
+          started_on?: string
+          status?: string
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
           },

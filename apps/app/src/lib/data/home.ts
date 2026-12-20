@@ -113,7 +113,7 @@ export async function getHome() {
       },
       {
         key: "stripe", label: "Connect Stripe", description: "Send payment links. Money goes straight to your account.",
-        cta: "Connect", done: Boolean(stripe.data?.charges_enabled), href: "/billing", logos: ["/icons/stripe.png"],
+        cta: "Connect", done: Boolean(stripe.data?.charges_enabled), href: "/billing?tab=methods", logos: ["/icons/stripe.png"],
       },
     ],
   }

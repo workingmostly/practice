@@ -7,9 +7,9 @@ import { createServiceClient } from "@/lib/supabase/server"
 /** Starts (or resumes) Stripe onboarding for the coach's own Standard account. */
 export async function GET() {
   await connection()
-  if (!stripeConfigured() || !env.supabaseSecretKey) return NextResponse.redirect(new URL("/billing?stripe=unavailable", env.siteUrl))
+  if (!stripeConfigured() || !env.supabaseSecretKey) return NextResponse.redirect(new URL("/billing?tab=methods&stripe=unavailable", env.siteUrl))
   const { workspace, wsId } = await getScope()
-  if (workspace.role !== "owner") return NextResponse.redirect(new URL("/billing?stripe=owner", env.siteUrl))
+  if (workspace.role !== "owner") return NextResponse.redirect(new URL("/billing?tab=methods&stripe=owner", env.siteUrl))
   const admin = createServiceClient()
   let { data: acct } = await admin.from("stripe_accounts").select("account_id").eq("workspace_id", wsId).maybeSingle()
   if (!acct) {

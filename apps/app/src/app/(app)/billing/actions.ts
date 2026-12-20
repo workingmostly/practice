@@ -6,6 +6,7 @@ import { getScope, type CurrentWorkspace } from "@/lib/dal"
 import { profileTag } from "@/lib/data/public-profile"
 import { accountNumberValid, bankForIban, bankForSortCode, ibanValid, normaliseIban, sortCodeValid } from "@/lib/banks"
 import { stripe, stripeConfigured } from "@/lib/stripe"
+import { addInterval, todayIn, transferReference, type Interval } from "@/lib/subscriptions"
 
 const Request = z.object({
   client_id: z.uuid().nullable(),
@@ -14,24 +15,17 @@ const Request = z.object({
   amount_pence: z.number().int().min(100, "The amount should be at least 1.00.").max(10_000_000),
   due_on: z.iso.date().nullable(),
   method: z.enum(["stripe", "bank", "manual"]),
+  /** How often it repeats: a subscription, or a one-off payment. */
+  repeat: z.enum(["one_off", "week", "four_weeks", "month"]).default("one_off"),
 })
 
 export type RequestInput = z.input<typeof Request>
 
 /**
- * A short reference for a bank transfer, so the coach can match the payment in their statement:
- * the client's surname (or PAY) and four characters. Within UK Faster Payments' 18 characters.
- */
-function transferReference(clientName: string | null) {
-  const word = (clientName?.trim().split(/\s+/).at(-1) ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "PAY"
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // no 0/O or 1/I to misread
-  const tail = Array.from(crypto.getRandomValues(new Uint8Array(4)), (n) => alphabet[n % alphabet.length]).join("")
-  return `${word}-${tail}`
-}
-
-/**
  * Creates a payment request: a Stripe payment link on the coach's own account, a bank transfer to the
  * practice's saved bank details (with a reference), or a manual one (cash, anything else).
+ * With a repeat, it's the first payment of a subscription: by card, Stripe takes the rest; by bank
+ * transfer or another way, Practice issues each next request on its due date.
  */
 export async function createPaymentRequest(input: RequestInput): Promise<{ error?: string; url?: string | null; reference?: string }> {
   const parsed = Request.safeParse(input)
@@ -39,11 +33,7 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
   const r = parsed.data
   const { supabase, wsId, workspace } = await getScope()
 
-  let interval: string | null = null
-  if (r.service_id) {
-    const { data: svc } = await supabase.from("services").select("billing_interval").eq("id", r.service_id).eq("workspace_id", wsId).single()
-    interval = svc?.billing_interval ?? null
-  }
+  const interval: Interval | null = r.repeat === "one_off" ? null : r.repeat
 
   let reference: string | null = null
   if (r.method === "bank") {
@@ -53,6 +43,21 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
     reference = transferReference(client?.name ?? null)
   }
 
+  // A subscription first, so its first payment belongs to it. By card it's pending until the client pays.
+  const firstDue = r.due_on ?? todayIn(workspace.timezone)
+  let subscriptionId: string | null = null
+  if (interval) {
+    const { data: sub, error: subError } = await supabase.from("subscriptions").insert({
+      workspace_id: wsId, client_id: r.client_id, service_id: r.service_id, description: r.description,
+      amount_pence: r.amount_pence, currency: workspace.currency, billing_interval: interval, method: r.method,
+      status: r.method === "stripe" ? "pending" : "active", started_on: firstDue,
+      next_due_on: r.method === "stripe" ? null : addInterval(firstDue, interval),
+    }).select("id").single()
+    if (subError || !sub) return { error: "Couldn't set up the subscription." }
+    subscriptionId = sub.id
+  }
+  const dropSubscription = async () => { if (subscriptionId) await supabase.from("subscriptions").delete().eq("id", subscriptionId) }
+
   const { data: invoice, error } = await supabase.from("invoices").insert({
     workspace_id: wsId,
     client_id: r.client_id,
@@ -60,21 +65,23 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
     description: r.description,
     amount_pence: r.amount_pence,
     currency: workspace.currency,
-    due_on: r.due_on,
+    due_on: subscriptionId ? firstDue : r.due_on,
+    subscription_id: subscriptionId,
     kind: r.method === "stripe" ? "payment_link" : r.method === "bank" ? "bank_transfer" : "manual",
     status: "open",
     reference,
   }).select("id").single()
-  if (error || !invoice) return { error: "Couldn't create the request." }
+  if (error || !invoice) { await dropSubscription(); return { error: "Couldn't create the request." } }
 
   if (r.method === "stripe") {
     const { data: acct } = await supabase.from("stripe_accounts").select("account_id, charges_enabled").eq("workspace_id", wsId).maybeSingle()
     if (!stripeConfigured() || !acct?.charges_enabled) {
       await supabase.from("invoices").delete().eq("id", invoice.id)
+      await dropSubscription()
       return { error: "Connect Stripe first, or record it as a manual payment." }
     }
     try {
-      const recurring = interval && interval !== "one_off"
+      const recurring = interval
         ? interval === "four_weeks" ? { interval: "week", interval_count: 4 } : { interval }
         : undefined
       const link = await stripe<{ id: string; url: string }>("POST", "payment_links", {
@@ -89,7 +96,7 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
         }],
         ...(recurring ? {} : { restrictions: { completed_sessions: { limit: 1 } } }),
         metadata: { practice_invoice_id: invoice.id, practice_workspace_id: wsId },
-        ...(recurring ? { subscription_data: { metadata: { practice_invoice_id: invoice.id } } } : { payment_intent_data: { metadata: { practice_invoice_id: invoice.id } } }),
+        ...(recurring ? { subscription_data: { metadata: { practice_invoice_id: invoice.id, practice_subscription_id: subscriptionId } } } : { payment_intent_data: { metadata: { practice_invoice_id: invoice.id } } }),
         after_completion: { type: "hosted_confirmation", hosted_confirmation: { custom_message: `Thanks! ${workspace.name} has been notified.` } },
       }, acct.account_id)
       await supabase.from("invoices").update({ stripe_object_id: link.id, url: link.url }).eq("id", invoice.id)
@@ -97,6 +104,7 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
       return { url: link.url }
     } catch (e) {
       await supabase.from("invoices").delete().eq("id", invoice.id)
+      await dropSubscription()
       return { error: e instanceof Error ? `Stripe: ${e.message}` : "Stripe couldn't create the link." }
     }
   }
@@ -213,5 +221,74 @@ export async function deleteService(id: string): Promise<{ error?: string }> {
   const { error } = await supabase.from("services").delete().eq("id", id).eq("workspace_id", wsId)
   if (error) return { error: "Couldn't delete the service." }
   refreshServices(workspace)
+  return {}
+}
+
+async function subscriptionScope(id: string) {
+  if (!z.uuid().safeParse(id).success) return null
+  const scope = await getScope()
+  const { data: sub } = await scope.supabase.from("subscriptions").select("id, method, status, stripe_subscription_id, billing_interval, next_due_on")
+    .eq("id", id).eq("workspace_id", scope.wsId).maybeSingle()
+  return sub ? { ...scope, sub } : null
+}
+
+async function stripeAccount(supabase: Awaited<ReturnType<typeof getScope>>["supabase"], wsId: string) {
+  const { data } = await supabase.from("stripe_accounts").select("account_id").eq("workspace_id", wsId).maybeSingle()
+  return data?.account_id ?? null
+}
+
+/**
+ * Ends a subscription: no more payments. By card it's cancelled on Stripe straight away (what the
+ * client has paid for stays paid); a waiting link stops working.
+ */
+export async function cancelSubscription(id: string): Promise<{ error?: string }> {
+  const s = await subscriptionScope(id)
+  if (!s) return { error: "That subscription wasn't found." }
+  const { supabase, wsId, sub } = s
+  if (sub.method === "stripe") {
+    const account = await stripeAccount(supabase, wsId)
+    try {
+      if (sub.stripe_subscription_id && account) await stripe("DELETE", `subscriptions/${sub.stripe_subscription_id}`, {}, account)
+      if (!sub.stripe_subscription_id && account) {
+        // Not started yet: switch off the link it's waiting on.
+        const { data: first } = await supabase.from("invoices").select("id, stripe_object_id").eq("subscription_id", id).eq("status", "open").maybeSingle()
+        if (first?.stripe_object_id) await stripe("POST", `payment_links/${first.stripe_object_id}`, { active: false }, account)
+        if (first) await supabase.from("invoices").update({ status: "void" }).eq("id", first.id)
+      }
+    } catch (e) {
+      return { error: e instanceof Error ? `Stripe: ${e.message}` : "Stripe couldn't cancel it." }
+    }
+  }
+  await supabase.from("subscriptions").update({ status: "cancelled", cancelled_at: new Date().toISOString(), next_due_on: null }).eq("id", id)
+  revalidatePath("/", "layout")
+  return {}
+}
+
+/**
+ * Pauses a subscription, or carries it on. By card, Stripe stops collecting while it's paused; by bank
+ * transfer or another way, no new requests are issued. Carrying on picks up from the next due date.
+ */
+export async function setSubscriptionPaused(id: string, paused: boolean): Promise<{ error?: string }> {
+  const s = await subscriptionScope(id)
+  if (!s) return { error: "That subscription wasn't found." }
+  const { supabase, wsId, workspace, sub } = s
+  if (sub.status === "cancelled" || sub.status === "pending") return { error: "Only a running subscription can be paused." }
+  if (sub.method === "stripe") {
+    const account = await stripeAccount(supabase, wsId)
+    if (!account || !sub.stripe_subscription_id) return { error: "Stripe isn't connected." }
+    try {
+      await stripe("POST", `subscriptions/${sub.stripe_subscription_id}`, { pause_collection: paused ? { behavior: "void" } : "" }, account)
+    } catch (e) {
+      return { error: e instanceof Error ? `Stripe: ${e.message}` : "Stripe couldn't change it." }
+    }
+    await supabase.from("subscriptions").update({ status: paused ? "paused" : "active" }).eq("id", id)
+  } else {
+    // Carrying on: the next payment is the first due date from today.
+    const today = todayIn(workspace.timezone)
+    let next = sub.next_due_on ?? today
+    while (next < today) next = addInterval(next, sub.billing_interval as Interval)
+    await supabase.from("subscriptions").update(paused ? { status: "paused" } : { status: "active", next_due_on: next }).eq("id", id)
+  }
+  revalidatePath("/", "layout")
   return {}
 }

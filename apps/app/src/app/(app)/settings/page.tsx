@@ -98,7 +98,7 @@ async function Settings() {
                   <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
                 </div>
                 {c.provider === "stripe" ? (
-                  <Button size="sm" variant="outline" asChild><Link href="/billing">{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
+                  <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
                 ) : connected && owner ? (
                   <DisconnectButton provider={c.provider} label={c.label} />
                 ) : (

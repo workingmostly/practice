@@ -1,5 +1,5 @@
 import { Fragment } from "react"
-import { ArrowUpRight, BadgeCheck, Globe, MapPin } from "lucide-react"
+import { ArrowRight, ArrowUpRight, BadgeCheck, Globe, MapPin } from "lucide-react"
 import { formatMoney, initials } from "@/lib/format"
 import { INTERVAL_LABEL, socialLinks, type PublicProfile, type PublicQualification } from "@/lib/profile"
 import { DEFAULT_THEME, themeStyle } from "@/lib/profile-theme"
@@ -172,6 +172,11 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
               <path fill="currentColor" d="M13 10V5a5 5 0 0 1 5-5h6.5A1.5 1.5 0 0 1 26 1.5V5a5 5 0 0 1-5 5zM13 10v5a5 5 0 0 1-5 5H1.5A1.5 1.5 0 0 1 0 18.5V15a5 5 0 0 1 5-5z" />
             </svg>
             Practice
+          </a>
+          {/* For coaches who like the page: the website's waitlist, tagged so visits from profiles can be counted. */}
+          <span aria-hidden className="mx-1.5">·</span>
+          <a href="https://www.ourpractice.co/?ref=profile#start" className="inline-flex items-center gap-0.5 align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
+            Start your own <ArrowRight className="size-3 shrink-0" aria-hidden />
           </a>
         </footer>
       </div>

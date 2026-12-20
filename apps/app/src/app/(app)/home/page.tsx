@@ -13,6 +13,7 @@ import { getHome, type HomeData } from "@/lib/data/home"
 import { formatMoney } from "@/lib/format"
 import type { Trend } from "@/lib/trends"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "@/components/empty-state"
 
 export const metadata: Metadata = { title: "Home" }
 
@@ -77,13 +78,15 @@ async function Home() {
                 ))}
               </ul>
             ) : (
-              <CardEmpty
+              <EmptyState
+                size="compact"
+                className="flex-1 justify-center"
                 icon={CalendarPlus}
                 title="Nothing booked this week"
-                action={<Button size="sm" variant="outline" asChild><Link href="/calendar?new=1"><Plus /> Book a session</Link></Button>}
+                actions={<Button size="sm" variant="outline" asChild><Link href="/calendar?new=1"><Plus /> Book a session</Link></Button>}
               >
                 Sessions and check-ins for the next 7 days show up here, with Meet links to join.
-              </CardEmpty>
+              </EmptyState>
             )}
           </Card>
 
@@ -110,13 +113,15 @@ async function Home() {
               ))}
             </ul>
           ) : (
-            <CardEmpty
+            <EmptyState
+                size="compact"
+                className="flex-1 justify-center"
               icon={Users}
               title="No clients yet"
-              action={<Button size="sm" asChild><Link href="/clients?new=1"><UserPlus /> Add your first client</Link></Button>}
+              actions={<Button size="sm" asChild><Link href="/clients?new=1"><UserPlus /> Add your first client</Link></Button>}
             >
               Add clients one at a time, or import a CSV from your spreadsheet or old coaching app.
-            </CardEmpty>
+            </EmptyState>
           )}
         </Card>
       </PageBody>
@@ -155,19 +160,6 @@ function Card({ title, action, children }: { title: string; action?: React.React
 }
 
 /** The empty state inside a Home card: centred in whatever space the card has. */
-function CardEmpty({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
-      <div className="mb-3 grid size-10 place-items-center rounded-xl border border-hairline bg-muted/60 shadow-card">
-        <Icon className="size-[18px] text-muted-foreground" />
-      </div>
-      <p className="text-sm font-medium">{title}</p>
-      <p className="mt-1 max-w-xs text-sm text-muted-foreground">{children}</p>
-      {action ? <div className="mt-4">{action}</div> : null}
-    </div>
-  )
-}
-
 const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe }
 
 function Setup({ items }: { items: HomeData["setup"] }) {

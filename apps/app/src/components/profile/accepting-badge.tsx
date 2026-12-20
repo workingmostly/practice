@@ -16,17 +16,13 @@ export function AcceptingDot({ on = true, className }: { on?: boolean; className
   )
 }
 
-/** The profile's "Taking clients" badge, in a green that reads on light and Night pages alike. */
+/**
+ * The profile's "Taking clients" badge: a white pill with dark text and the pulsing green pip. White
+ * on every page colour, Night included, so it always reads the same.
+ */
 export function AcceptingBadge() {
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full py-[3px] pr-2.5 pl-1.5 text-xs/[1.4] font-medium"
-      style={{
-        background: `color-mix(in oklab, ${GREEN} 18%, var(--pp-card))`,
-        color: `color-mix(in oklab, ${GREEN} 82%, var(--pp-ink))`,
-        boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${GREEN} 42%, var(--pp-card))`,
-      }}
-    >
+    <span className="inline-flex items-center gap-1 rounded-full bg-white py-[3px] pr-2.5 pl-1.5 text-xs/[1.4] font-medium text-neutral-900 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]">
       <AcceptingDot />
       Taking clients
     </span>

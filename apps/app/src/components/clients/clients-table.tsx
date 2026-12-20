@@ -3,18 +3,19 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowUpDown, Search } from "lucide-react"
+import { ArrowUpDown, Search, SearchX } from "lucide-react"
 import { ContactIcon } from "./contact-icon"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { AppFilter, StatusFilter } from "./app-select"
 import { StatusPill } from "./status-pill"
-import { NUTRITION_APPS, SPLITS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
+import { NUTRITION_APPS, TRAINING_APPS, appOf, contactHref } from "@/lib/clients"
 import type { ClientRow } from "@/lib/data/clients"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { getPanelState, setOpening } from "./panel-opening"
+import { EmptyState } from "@/components/empty-state"
 
 type Sort = "name" | "next" | "recent"
 
@@ -73,7 +74,7 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
       </div>
 
       {shown.length === 0 ? (
-        <p className="px-6 py-12 text-center text-sm text-muted-foreground">No clients match.</p>
+        <EmptyState icon={SearchX} title="No clients match" size="compact">Try another search or filter.</EmptyState>
       ) : (
         <>
           {/* Desktop table */}
@@ -110,7 +111,7 @@ export function ClientsTable({ rows, offers }: { rows: ClientRow[]; offers: Offe
                     {training ? (
                       <td className="max-w-48 px-3">
                         {r.program ? (
-                          <div className="truncate">{labelOf(SPLITS, r.program.split) ?? r.program.name}<div className="truncate text-xs text-muted-foreground">{r.program.name}</div></div>
+                          <div className="truncate">{r.program.name}</div>
                         ) : <Muted>Not set</Muted>}
                       </td>
                     ) : null}

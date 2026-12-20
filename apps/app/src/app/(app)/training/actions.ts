@@ -4,11 +4,10 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
-import { starterDays } from "@/lib/starter-programs"
+import { BLANK, isStarter, starterDays } from "@/lib/starter-programs"
 
 export type FormState = { error?: string; ok?: boolean } | null
 
-const SPLIT = z.enum(["full_body", "upper_lower", "push_pull_legs", "body_part", "hybrid", "running", "custom"])
 const blank = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null)
 const int = (v: FormDataEntryValue | null) => {
   const s = blank(v)
@@ -22,7 +21,8 @@ const int = (v: FormDataEntryValue | null) => {
 export async function createProgram(_: FormState, form: FormData): Promise<FormState> {
   const name = blank(form.get("name"))
   if (!name) return { error: "Give the plan a name." }
-  const split = SPLIT.safeParse(form.get("split") ?? "custom")
+  // A plan starts from one of the coach's templates (copied), one of Practice's, or blank.
+  const starter = String(form.get("starter") ?? BLANK)
   const weeks = int(form.get("weeks"))
   if (weeks !== null && (Number.isNaN(weeks) || weeks < 1 || weeks > 52)) return { error: "Weeks should be between 1 and 52." }
   const template = blank(form.get("template_id"))
@@ -37,12 +37,12 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
   } else {
     const { data, error } = await supabase
       .from("programs")
-      .insert({ workspace_id: wsId, name: name.slice(0, 120), split: split.success ? split.data : "custom", weeks, is_template: form.get("is_template") === "on" })
+      .insert({ workspace_id: wsId, name: name.slice(0, 120), weeks, is_template: form.get("is_template") === "on" })
       .select("id")
       .single()
     if (error || !data) return { error: "Couldn't create the plan. Please try again." }
     id = data.id
-    await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(split.success ? split.data : "custom") })
+    await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(isStarter(starter) ? starter : BLANK) })
   }
   revalidatePath("/training")
   redirect(`/training/${id}`)
@@ -51,7 +51,6 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
 const ProgramMeta = z.object({
   name: z.string().trim().min(1, "Give the plan a name.").max(120),
   description: z.string().max(2000).nullable(),
-  split: SPLIT,
   weeks: z.number().int().min(1).max(52).nullable(),
   is_template: z.boolean(),
 })

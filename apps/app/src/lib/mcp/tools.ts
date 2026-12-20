@@ -64,7 +64,7 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("list_programs", {
     title: "List training plans",
-    description: "The coach's training plans and templates: split, length, day names and which clients are on each.",
+    description: "The coach's training plans and templates: length, day names and which clients are on each.",
     inputSchema: z.object({}),
     annotations: READ_ONLY,
   }, (_args, ctx) => answer(ctx, (s) => data.listPrograms(s)))

@@ -1,6 +1,7 @@
 /**
- * What a new program starts with for each split: its days and a sensible set of exercises for each,
- * so the coach adjusts rather than builds from nothing. Loads are left for the coach to set per client.
+ * Practice's own templates: well-known plans (push / pull / legs and the like) a coach can start a
+ * new plan from, alongside their own templates. Each is just a starting point: the plan copies its
+ * days and exercises, and from then on it's the coach's own. Loads are left for the coach to set per client.
  *
  * Each exercise is [name, sets, reps, rest, notes?].
  */
@@ -10,7 +11,7 @@ import { EXERCISES } from "@/lib/exercises/library"
 type Row = [name: string, sets: number, reps: string, rest: string, notes?: string]
 type Day = { name: string; exercises: Row[] }
 
-export const STARTER_PROGRAMS: Record<string, Day[]> = {
+const STARTER_PROGRAMS: Record<string, Day[]> = {
   full_body: [
     {
       name: "Full body A",
@@ -162,8 +163,21 @@ export const STARTER_PROGRAMS: Record<string, Day[]> = {
 }
 
 /** A starting point as saved days, before plans were set by set: names, sets, reps and rest. */
-export function starterSaved(split: string): SavedDay[] {
-  return (STARTER_PROGRAMS[split] ?? STARTER_PROGRAMS.custom).map((d, position) => ({
+/** Practice's templates, in the order they're offered, with the name a plan started from one gets. */
+export const PRACTICE_TEMPLATES = [
+  { key: "push_pull_legs", name: "Push / pull / legs" },
+  { key: "upper_lower", name: "Upper / lower" },
+  { key: "full_body", name: "Full body" },
+  { key: "body_part", name: "Body part" },
+  { key: "hybrid", name: "Hybrid" },
+  { key: "running", name: "Running" },
+].map((t) => ({ ...t, days: STARTER_PROGRAMS[t.key] }))
+
+export const BLANK = "blank"
+export const isStarter = (key: string) => key === BLANK || key in STARTER_PROGRAMS
+
+export function starterSaved(key: string): SavedDay[] {
+  return (STARTER_PROGRAMS[key] ?? STARTER_PROGRAMS.custom).map((d, position) => ({
     position,
     name: d.name,
     program_exercises: d.exercises.map(([name, sets, reps, rest, notes], i) => ({
@@ -174,10 +188,10 @@ export function starterSaved(split: string): SavedDay[] {
 }
 
 /**
- * The days to save for a new program with this split, set by set, with each exercise matched to
+ * The days to save for a new plan started from one of Practice's templates (or blank), set by set, with each exercise matched to
  * the library where it's there (so it reaches Strong and Hevy) and kept by name where it isn't.
  */
-export function starterDays(split: string) {
-  const { days, customs } = toPlanDays(starterSaved(split), EXERCISES)
+export function starterDays(key: string) {
+  const { days, customs } = toPlanDays(starterSaved(key), EXERCISES)
   return toSavePayload(days, new Map([...EXERCISES, ...customs].map((e) => [e.id, e])))
 }

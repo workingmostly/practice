@@ -11,6 +11,7 @@ import { ALL_NAV, showsItem } from "@/lib/nav"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { searchWorkspace, type SearchResult } from "./actions"
 import { usePalette } from "./palette-context"
+import { cn } from "@/lib/utils"
 
 const KIND = {
   client: { icon: User, href: (id: string) => `/clients?client=${id}` },
@@ -58,7 +59,19 @@ export function CommandPalette({ offers: offersPromise }: { offers: Promise<Offe
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search Practice" description="Find clients, plans and pages, or run an action.">
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Search Practice"
+      description="Find clients, plans and pages, or run an action."
+      // Like Spotlight or Raycast: wide, high up the screen, with a big search field and room for results.
+      className={cn(
+        "top-[14vh] sm:max-w-[640px]",
+        "[&_[data-slot=command-input-wrapper]]:p-2 [&_[data-slot=input-group]]:h-11! [&_[data-slot=input-group]]:bg-transparent! [&_[data-slot=input-group]]:border-0!",
+        "[&_[data-slot=command-input]]:text-base [&_[data-slot=input-group]_svg]:size-5",
+        "[&_[data-slot=command-list]]:max-h-[min(26rem,60vh)] [&_[data-slot=command-list]]:border-t [&_[data-slot=command-list]]:border-hairline [&_[data-slot=command-list]]:p-1",
+      )}
+    >
       <Command>
         <CommandInput placeholder="Search clients, plans, pages…" value={query} onValueChange={setQuery} />
         <CommandList>

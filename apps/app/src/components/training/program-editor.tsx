@@ -9,11 +9,9 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { NativeSelect } from "@/components/ui/native-select"
 import {
   archiveProgram, assignProgramTo, deleteProgram, duplicateProgram, saveProgram, unassignProgram,
 } from "@/app/(app)/training/actions"
-import { SPLITS } from "@/lib/clients"
 import { customExercise, toSavePayload } from "@/lib/exercises/convert"
 import { EXERCISES } from "@/lib/exercises/library"
 import type { Exercise, PlanDay } from "@/lib/exercises/types"
@@ -33,7 +31,6 @@ export function ProgramEditor({
   const [meta, setMeta] = useState({
     name: program.name,
     description: program.description ?? "",
-    split: program.split,
     weeks: program.weeks?.toString() ?? "",
     is_template: program.is_template,
   })
@@ -58,7 +55,6 @@ export function ProgramEditor({
     const res = await saveProgram(program.id, {
       name: meta.name,
       description: meta.description.trim() || null,
-      split: meta.split as never,
       weeks: Number.isNaN(weeks) ? null : weeks,
       is_template: meta.is_template,
     }, toSavePayload(days, new Map(library.map((e) => [e.id, e]))))
@@ -83,12 +79,6 @@ export function ProgramEditor({
           <div className="grid min-w-48 flex-1 gap-1">
             <Label htmlFor="p-name" className="text-xs text-muted-foreground">Name</Label>
             <Input id="p-name" value={meta.name} onChange={(e) => editMeta({ name: e.target.value })} maxLength={120} className="h-9" />
-          </div>
-          <div className="grid w-40 gap-1">
-            <Label htmlFor="p-split" className="text-xs text-muted-foreground">Split</Label>
-            <NativeSelect id="p-split" value={meta.split} onChange={(e) => editMeta({ split: e.target.value })}>
-              {SPLITS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </NativeSelect>
           </div>
           <div className="grid w-20 gap-1">
             <Label htmlFor="p-weeks" className="text-xs text-muted-foreground">Weeks</Label>

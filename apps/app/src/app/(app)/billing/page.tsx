@@ -6,6 +6,7 @@ import { BankDetailsCard } from "@/components/billing/bank-details"
 import { BillingView, type Invoice } from "@/components/billing/billing-view"
 import { ServicesList, type BillingService } from "@/components/billing/services-card"
 import { SubscriptionsView, type Subscription } from "@/components/billing/subscriptions-view"
+import { StatRow, StatTile } from "@/components/billing/stat-tile"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -120,32 +121,30 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
 
   return (
     <>
-      <div className="grid gap-3 px-4 pt-5 sm:grid-cols-3 sm:px-6">
-        <Stat label="Paid this month" value={formatMoney(paidThisMonth, workspace.currency)} />
-        <Stat label="Outstanding" value={formatMoney(outstanding, workspace.currency)} />
-        <Stat label="Failed payments" value={String(failed)} warn={failed > 0} />
-      </div>
+      <StatRow>
+        <StatTile label="Paid this month" value={formatMoney(paidThisMonth, workspace.currency)} />
+        <StatTile label="Outstanding" value={formatMoney(outstanding, workspace.currency)} />
+        <StatTile label="Failed payments" value={String(failed)} warn={failed > 0} />
+      </StatRow>
 
-      {todo.length ? (
-        <div className="px-4 pt-4 sm:px-6">
-          <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-muted/40">
-            {todo.map((t) => (
-              <li key={t.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                {t.icon}
-                <div className="min-w-0 flex-1 text-sm">
-                  <div className="font-medium">{t.title}</div>
-                  <div className="text-muted-foreground">{t.detail}</div>
-                </div>
-                <Button size="sm" variant="outline" asChild><Link href="/billing?tab=methods">Set up <ArrowRight /></Link></Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <div className="pt-2">
-        <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={workspace.name} />
-      </div>
+      <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={workspace.name}
+        notice={todo.length ? (
+          <div className="px-4 pb-4 sm:px-6">
+            <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-muted/40">
+              {todo.map((t) => (
+                <li key={t.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  {t.icon}
+                  <div className="min-w-0 flex-1 text-sm">
+                    <div className="font-medium">{t.title}</div>
+                    <div className="text-muted-foreground">{t.detail}</div>
+                  </div>
+                  <Button size="sm" variant="outline" asChild><Link href="/billing?tab=methods">Set up <ArrowRight /></Link></Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      />
     </>
   )
 }
@@ -209,11 +208,3 @@ function StripeCard({ stripeReady, hasAccount, chargesEnabled, notice }: { strip
   )
 }
 
-function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div className="rounded-xl border border-hairline px-4 py-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={warn ? "mt-1 text-xl font-semibold text-destructive" : "mt-1 text-xl font-semibold tabular-nums"}>{value}</div>
-    </div>
-  )
-}

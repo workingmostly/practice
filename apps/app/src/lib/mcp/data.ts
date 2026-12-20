@@ -1,6 +1,6 @@
 import "server-only"
 import type { McpScope } from "./auth"
-import { CONTACT_METHODS, NUTRITION_APPS, SPLITS, TRAINING_APPS, labelOf } from "@/lib/clients"
+import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS, labelOf } from "@/lib/clients"
 import { formatMoney } from "@/lib/format"
 
 /**
@@ -52,7 +52,7 @@ export async function listClients(s: McpScope, status: string) {
   if (!ids.length) return { clients: [] }
 
   const [programs, plans, events, checkIns] = await Promise.all([
-    s.supabase.from("client_programs").select("client_id, programs(name, split)").eq("workspace_id", s.wsId).eq("is_current", true).in("client_id", ids),
+    s.supabase.from("client_programs").select("client_id, programs(name)").eq("workspace_id", s.wsId).eq("is_current", true).in("client_id", ids),
     s.supabase.from("client_nutrition").select("client_id, nutrition_plans(name, calories, protein_g)").eq("workspace_id", s.wsId).eq("is_current", true).in("client_id", ids),
     s.supabase.from("events").select("client_id, title, starts_at").eq("workspace_id", s.wsId).neq("status", "cancelled")
       .gte("starts_at", now.toISOString()).in("client_id", ids).order("starts_at").limit(1000),
@@ -69,7 +69,7 @@ export async function listClients(s: McpScope, status: string) {
 
   return {
     clients: (clients ?? []).map((c) => {
-      const p = prog.get(c.id)?.programs as { name: string; split: string | null } | null | undefined
+      const p = prog.get(c.id)?.programs as { name: string } | null | undefined
       const n = plan.get(c.id)?.nutrition_plans as { name: string; calories: number | null; protein_g: number | null } | null | undefined
       const e = next.get(c.id)
       const l = last.get(c.id)?.scheduled_at
@@ -78,7 +78,7 @@ export async function listClients(s: McpScope, status: string) {
         name: c.name,
         status: c.status,
         goals: c.goals,
-        program: p ? { name: p.name, split: labelOf(SPLITS, p.split) } : null,
+        program: p ? { name: p.name } : null,
         nutrition: n ? { name: n.name, calories: n.calories, protein_g: n.protein_g } : null,
         next_session: e ? { title: e.title, when: when(e.starts_at, s.timezone) } : null,
         last_check_in: l ? { when: when(l, s.timezone, false), days_ago: daysAgo(l, now.getTime()) } : null,
@@ -97,7 +97,7 @@ export async function getClient(s: McpScope, query: string) {
   const now = new Date()
   const [{ data: c }, program, plan, events, checkIns, invoices] = await Promise.all([
     s.supabase.from("clients").select("*").eq("workspace_id", s.wsId).eq("id", id).single(),
-    s.supabase.from("client_programs").select("starts_on, ends_on, programs(id, name, split, weeks)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
+    s.supabase.from("client_programs").select("starts_on, ends_on, programs(id, name, weeks)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
     s.supabase.from("client_nutrition").select("starts_on, nutrition_plans(name, calories, protein_g, carbs_g, fat_g, notes)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
     s.supabase.from("events").select("title, kind, starts_at, location").eq("workspace_id", s.wsId).eq("client_id", id).neq("status", "cancelled")
       .gte("starts_at", now.toISOString()).order("starts_at").limit(5),
@@ -107,7 +107,7 @@ export async function getClient(s: McpScope, query: string) {
       .order("created_at", { ascending: false }).limit(6),
   ])
   if (!c) return { error: "Client not found." }
-  const p = program.data?.programs as { id: string; name: string; split: string | null; weeks: number | null } | null | undefined
+  const p = program.data?.programs as { id: string; name: string; weeks: number | null } | null | undefined
   const n = plan.data?.nutrition_plans as { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; notes: string | null } | null | undefined
   return {
     id: c.id,
@@ -122,7 +122,7 @@ export async function getClient(s: McpScope, query: string) {
     training_app: labelOf(TRAINING_APPS, c.training_app),
     nutrition_app: labelOf(NUTRITION_APPS, c.nutrition_app),
     notes: c.notes,
-    program: p ? { id: p.id, name: p.name, split: labelOf(SPLITS, p.split), weeks: p.weeks, started: when(program.data?.starts_on, s.timezone, false) } : null,
+    program: p ? { id: p.id, name: p.name, weeks: p.weeks, started: when(program.data?.starts_on, s.timezone, false) } : null,
     nutrition_plan: n ?? null,
     upcoming: (events.data ?? []).map((e) => ({ title: e.title, kind: e.kind, when: when(e.starts_at, s.timezone), location: e.location })),
     recent_check_ins: (checkIns.data ?? []).map((k) => ({ when: when(k.scheduled_at, s.timezone), status: k.status, notes: k.notes })),
@@ -232,7 +232,7 @@ export async function billingSummary(s: McpScope, month?: string) {
 
 export async function listPrograms(s: McpScope) {
   const [{ data: programs }, { data: assigned }] = await Promise.all([
-    s.supabase.from("programs").select("id, name, split, weeks, is_template, description, program_days(name, position)")
+    s.supabase.from("programs").select("id, name, weeks, is_template, description, program_days(name, position)")
       .eq("workspace_id", s.wsId).is("archived_at", null).order("name").limit(300),
     s.supabase.from("client_programs").select("program_id, clients(name)").eq("workspace_id", s.wsId).eq("is_current", true),
   ])
@@ -243,7 +243,7 @@ export async function listPrograms(s: McpScope) {
   }
   return {
     programs: (programs ?? []).map((p) => ({
-      id: p.id, name: p.name, split: labelOf(SPLITS, p.split), weeks: p.weeks, template: p.is_template, description: p.description,
+      id: p.id, name: p.name, weeks: p.weeks, template: p.is_template, description: p.description,
       days: [...(p.program_days ?? [])].sort((a, b) => a.position - b.position).map((d) => d.name),
       current_clients: on.get(p.id) ?? [],
     })),
@@ -276,11 +276,11 @@ export async function getProgram(s: McpScope, args: { program?: string; client?:
   }
 
   const { data: p } = await s.supabase.from("programs")
-    .select("id, name, split, weeks, description, is_template, program_days(name, position, program_exercises(name, sets, reps, load, rest, notes, position))")
+    .select("id, name, weeks, description, is_template, program_days(name, position, program_exercises(name, sets, reps, load, rest, notes, position))")
     .eq("workspace_id", s.wsId).eq("id", programId).single()
   if (!p) return { error: "Training plan not found." }
   return {
-    id: p.id, name: p.name, split: labelOf(SPLITS, p.split), weeks: p.weeks, description: p.description, template: p.is_template,
+    id: p.id, name: p.name, weeks: p.weeks, description: p.description, template: p.is_template,
     ...(forClient ? { client: forClient } : {}),
     days: [...(p.program_days ?? [])].sort((a, b) => a.position - b.position).map((d) => ({
       name: d.name,

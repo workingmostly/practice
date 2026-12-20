@@ -16,14 +16,14 @@ export type ClientRow = {
   preferredContact: string | null
   contactHandle: string | null
   phone: string | null
-  program: { id: string; name: string; split: string } | null
+  program: { id: string; name: string } | null
   nutrition: { id: string; name: string; calories: number | null; protein: number | null } | null
   nextSession: { at: string; label: string } | null
   createdAt: string
 }
 
 type Joined = Tables<"clients"> & {
-  client_programs: { is_current: boolean; programs: Pick<Tables<"programs">, "id" | "name" | "split"> | null }[]
+  client_programs: { is_current: boolean; programs: Pick<Tables<"programs">, "id" | "name"> | null }[]
   client_nutrition: { is_current: boolean; nutrition_plans: Pick<Tables<"nutrition_plans">, "id" | "name" | "calories" | "protein_g"> | null }[]
 }
 
@@ -34,7 +34,7 @@ export async function listClients(): Promise<ClientRow[]> {
   const [{ data: clients }, { data: events }] = await Promise.all([
     supabase
       .from("clients")
-      .select("*, client_programs(is_current, programs(id, name, split)), client_nutrition(is_current, nutrition_plans(id, name, calories, protein_g))")
+      .select("*, client_programs(is_current, programs(id, name)), client_nutrition(is_current, nutrition_plans(id, name, calories, protein_g))")
       .eq("workspace_id", wsId)
       .order("name"),
     supabase
@@ -67,7 +67,7 @@ export async function listClients(): Promise<ClientRow[]> {
       preferredContact: c.preferred_contact,
       contactHandle: c.contact_handle,
       phone: c.phone,
-      program: program ? { id: program.id, name: program.name, split: program.split } : null,
+      program: program ? { id: program.id, name: program.name } : null,
       nutrition: plan ? { id: plan.id, name: plan.name, calories: plan.calories, protein: plan.protein_g } : null,
       nextSession: at ? { at, label: formatWhen(at, workspace.timezone, now) } : null,
       createdAt: c.created_at,
@@ -93,7 +93,7 @@ export async function getClientDetail(id: string) {
   // The other queries are still limited to this workspace by Row Level Security.
   const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
-    supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, split, weeks)")
+    supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
     supabase.from("client_nutrition").select("id, starts_on, ends_on, is_current, nutrition_plans(id, name, calories, protein_g, carbs_g, fat_g, link_url)")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),

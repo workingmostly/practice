@@ -24,6 +24,7 @@ export default function Page({ searchParams }: PageProps<"/profile">) {
 async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const tab = (await searchParams).tab === "form" ? "form" : "profile"
   const { workspace: ws, services, intake, qualifications, identity } = await getProfileEditor()
+  const theme = normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font, cover_url: ws.profile_cover_url, page_color: ws.profile_page_color })
   return (
     <>
       <PageHeader title="Profile" description="Your public page and the enquiry form on it.">
@@ -37,7 +38,23 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
       </PageHeader>
       <PageBody>
         {tab === "form" ? (
-          <IntakeFormEditor handle={ws.handle} initial={intake} />
+          <IntakeFormEditor
+            handle={ws.handle}
+            initial={intake}
+            profile={{
+              name: ws.name, handle: ws.handle, logo_url: ws.logo_url, headline: ws.headline, bio: ws.bio, location: ws.location,
+              specialisms: ws.specialisms ?? [], online: ws.offers_online, accepting_clients: ws.accepting_clients,
+              links: (ws.links as { label: string; url: string }[] | null) ?? [], socials: normaliseSocials(ws.socials), booking_url: ws.booking_url, currency: ws.currency,
+              verified_at: identity.status === "verified" ? identity.reviewedAt : null,
+              theme,
+              services: services.filter((s) => s.published).map((s) => ({ name: s.name, description: s.description, price_pence: s.price_pence, billing_interval: s.billing_interval })),
+              qualifications: qualifications.filter((q) => q.published && q.title.trim()).map((q) => {
+                const verified = q.status === "verified"
+                return { title: q.title, awarding_body: q.awarding_body, year: q.year, register_url: q.register_url, verified, verified_method: verified ? (q.verified_method as "register" | "certificate") : null, verified_at: verified ? q.reviewed_at : null }
+              }),
+              form: null,
+            }}
+          />
         ) : (
           <ProfileEditor
             handle={ws.handle}
@@ -47,12 +64,12 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
             qualifications={qualifications}
             identity={identity}
             offers={toOffers(ws.offers)}
-            theme={normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font, cover_url: ws.profile_cover_url, page_color: ws.profile_page_color })}
+            theme={theme}
             form={intake.published ? { title: intake.title, intro: intake.intro ?? null, success_message: intake.success_message, fields: intake.fields as never } : null}
             basics={{
               name: ws.name, headline: ws.headline ?? "", bio: ws.bio ?? "", location: ws.location ?? "", online: ws.offers_online, accepting: ws.accepting_clients, specialisms: ws.specialisms,
               links: (ws.links as { label: string; url: string }[] | null) ?? [], booking_url: ws.booking_url ?? "", logo_url: ws.logo_url ?? "",
-              socials: { instagram: "", youtube: "", email: "", ...normaliseSocials(ws.socials) },
+              socials: { instagram: "", youtube: "", email: "", phone: "", whatsapp: "", ...normaliseSocials(ws.socials) },
             }}
           />
         )}

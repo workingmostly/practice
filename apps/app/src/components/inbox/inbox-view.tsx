@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { archiveItem, convertToClient, deleteItem, markRead } from "@/app/(app)/inbox/actions"
 import type { InboxData } from "@/lib/data/inbox"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "@/components/empty-state"
 
 const SOURCE: Record<string, { label: string; icon: string | null }> = {
   practice_form: { label: "Enquiry form", icon: null },
@@ -71,15 +72,11 @@ export function InboxView({ data, filter }: { data: InboxData; filter: string })
             ))}
           </ul>
         ) : (
-          <div className="grid place-items-center gap-2 px-6 py-16 text-center">
-            <InboxIcon className="size-6 text-muted-foreground" />
-            <p className="font-medium">{filter === "all" ? "No messages yet" : "Nothing here"}</p>
-            <p className="max-w-xs text-sm text-muted-foreground">
-              {data.profilePublished && data.formPublished
-                ? "Enquiries from your profile's form land here."
-                : <>Publish your <Link href="/profile" className="underline">profile</Link> so people can send enquiries through its form.</>}
-            </p>
-          </div>
+          <EmptyState icon={InboxIcon} title={filter === "all" ? "No messages yet" : "Nothing here"}>
+            {data.profilePublished && data.formPublished
+              ? "Enquiries from your profile's form land here."
+              : <>Publish your <Link href="/profile" className="underline">profile</Link> so people can send enquiries through its form.</>}
+          </EmptyState>
         )}
       </div>
 

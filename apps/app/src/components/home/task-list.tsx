@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { addTask, completeTask, deleteTask, snoozeTask } from "@/app/(app)/home/actions"
 import type { HomeData } from "@/lib/data/home"
 import { cn } from "@/lib/utils"
+import { EmptyState } from "@/components/empty-state"
 
 export function TaskList({ tasks, toReview }: { tasks: HomeData["tasks"]; toReview: number }) {
   const [shown, hide] = useOptimistic(tasks, (list, id: string) => list.filter((t) => t.id !== id))
@@ -49,15 +50,9 @@ export function TaskList({ tasks, toReview }: { tasks: HomeData["tasks"]; toRevi
       </form>
 
       {empty ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
-          <div className="mb-3 grid size-10 place-items-center rounded-xl border border-hairline bg-muted/60 shadow-card">
-            <CheckCheck className="size-[18px] text-muted-foreground" />
-          </div>
-          <p className="text-sm font-medium">You&apos;re all caught up</p>
-          <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-            Add a reminder above. Check-ins to review and failed payments land here too.
-          </p>
-        </div>
+        <EmptyState icon={CheckCheck} title="You’re all caught up" size="compact" className="flex-1 justify-center">
+          Add a reminder above. Check-ins to review and failed payments land here too.
+        </EmptyState>
       ) : null}
       <ul className={cn("mt-3 divide-y divide-hairline", empty && "hidden")}>
         {toReview ? (

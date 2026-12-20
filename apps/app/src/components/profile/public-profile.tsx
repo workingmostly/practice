@@ -21,7 +21,7 @@ import { profileFontVars } from "./profile-fonts"
  * the website does. Takes on the coach's branding. Also the editor's live preview, which draws
  * the browser window around it.
  */
-export function PublicProfileView({ p, preview = false, corner }: { p: PublicProfile; preview?: boolean; corner?: React.ReactNode }) {
+export function PublicProfileView({ p, preview = false, corner, step }: { p: PublicProfile; preview?: boolean; corner?: React.ReactNode; step?: "profile" | "form" }) {
   // Headline, then where and Online, each with its own icon. Spaced, not dotted: the line can wrap.
   const meta = [
     p.headline ? { key: "headline", node: <span>{p.headline}</span> } : null,
@@ -53,7 +53,7 @@ export function PublicProfileView({ p, preview = false, corner }: { p: PublicPro
           ) : (
             <div className="h-[84px] border-b border-[var(--pp-line-2)]" style={{ backgroundColor: "var(--pp-cover)", ...pattern }} />
           )}
-          <ProfileSteps preview={preview}>
+          <ProfileSteps preview={preview} initial={step}>
           <div className="flex flex-col items-start px-[18px] pb-[18px]">
             <div className="relative -mt-8 flex w-full flex-col items-start">
             <div className="flex w-full">
@@ -108,7 +108,7 @@ export function PublicProfileView({ p, preview = false, corner }: { p: PublicPro
                   const Icon = SOCIAL_ICON[l.kind]
                   return (
                     <li key={l.kind}>
-                      <a href={l.href} target={l.kind === "email" ? undefined : "_blank"} rel="noreferrer" aria-label={l.label} title={l.label}
+                      <a href={l.href} target={l.kind === "email" || l.kind === "phone" ? undefined : "_blank"} rel="noreferrer" aria-label={l.label} title={l.label}
                         className="grid size-8 place-items-center rounded-full border border-[var(--pp-line)] text-[var(--pp-ink)] transition-colors hover:bg-[var(--pp-soft)]">
                         <Icon className="size-[15px]" />
                       </a>

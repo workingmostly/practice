@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowUpRight, BadgeCheck, Loader2 } from "lucide-react"
+import { ArrowUpRight, BadgeCheck, CircleCheck, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { reviewIdentity } from "@/app/(app)/admin/actions"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import type { IdentityReview } from "@/lib/data/admin"
 import { formatDay } from "@/lib/format"
 import { PROFILE_HOST } from "@/lib/profile"
+import { EmptyState } from "@/components/empty-state"
 
 /** Practices asking for the Verified tick, oldest first, then recent decisions. */
 export function IdentityReviews({ list }: { list: IdentityReview[] }) {
@@ -19,7 +20,7 @@ export function IdentityReviews({ list }: { list: IdentityReview[] }) {
       {pending.length ? (
         <ul className="grid gap-3">{pending.map((c) => <PendingRow key={c.workspaceId} c={c} />)}</ul>
       ) : (
-        <p className="text-sm text-muted-foreground">Nothing waiting to be checked.</p>
+        <EmptyState icon={CircleCheck} title="Nothing waiting to be checked" size="compact" className="rounded-lg border border-dashed border-hairline" />
       )}
       {done.length ? (
         <div>

@@ -9,11 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createProgram } from "@/app/(app)/training/actions"
-import { SPLITS } from "@/lib/clients"
-import { STARTER_PROGRAMS } from "@/lib/starter-programs"
+import { BLANK, PRACTICE_TEMPLATES } from "@/lib/starter-programs"
 import { cn } from "@/lib/utils"
 
-type Start = { key: string; title: string; detail: string; split?: string; template?: string }
+/** A starting point: one of the coach's templates (copied as it is), one of Practice's, or blank. */
+type Start = { key: string; title: string; detail: string; starter?: string; template?: string }
 
 /**
  * "New training plan" opens from the button, or from ?new=1 (the command palette, Home and the client panel
@@ -57,14 +57,14 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
   const [state, action, pending] = useActionState(createProgram, null)
   const starts: Start[] = [
     ...templates.map((t) => ({ key: `t:${t.id}`, title: t.name, detail: dayList(t.days), template: t.id })),
-    ...SPLITS.filter((s) => s.value !== "custom").map((s) => ({ key: s.value, title: s.label, detail: starterDetail(s.value), split: s.value })),
-    { key: "custom", title: "Blank", detail: "One empty day to build from", split: "custom" },
+    ...PRACTICE_TEMPLATES.map((t) => ({ key: t.key, title: t.name, detail: dayList(t.days.map((d) => d.name)), starter: t.key })),
+    { key: BLANK, title: "Blank", detail: "One empty day to build from", starter: BLANK },
   ]
   const [key, setKey] = useState(starts[0].key)
   const start = starts.find((s) => s.key === key) ?? starts[0]
   // The name follows the starting point until the coach types their own.
   const [name, setName] = useState<string | null>(null)
-  const defaultName = start.key === "custom" ? "" : start.title
+  const defaultName = start.key === BLANK ? "" : start.title
 
   return (
     <form action={action} className="grid gap-5">
@@ -75,7 +75,7 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
           {starts.map((s, i) => (
             <Fragment key={s.key}>
               {templates.length && i === templates.length ? (
-                <p className="pt-2 text-xs text-muted-foreground sm:col-span-2">Splits</p>
+                <p className="pt-2 text-xs text-muted-foreground sm:col-span-2">Practice templates</p>
               ) : null}
               <label
                 className={cn(
@@ -92,7 +92,7 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
           ))}
         </div>
       </fieldset>
-      {start.template ? <input type="hidden" name="template_id" value={start.template} /> : <input type="hidden" name="split" value={start.split} />}
+      {start.template ? <input type="hidden" name="template_id" value={start.template} /> : <input type="hidden" name="starter" value={start.starter} />}
 
       <div className="grid gap-1.5">
         <Label htmlFor="name">Name</Label>
@@ -120,13 +120,6 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
       </div>
     </form>
   )
-}
-
-/** E.g. "3 days, 15 exercises: Push, Pull, Legs". */
-function starterDetail(split: string) {
-  const days = STARTER_PROGRAMS[split] ?? []
-  const count = days.reduce((n, d) => n + d.exercises.length, 0)
-  return `${days.length} days, ${count} exercises: ${days.map((d) => d.name).join(", ")}`
 }
 
 const dayList = (days: string[]) => (days.length ? `${days.length} ${days.length === 1 ? "day" : "days"}: ${days.join(", ")}` : "No days yet")

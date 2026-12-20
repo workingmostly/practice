@@ -8,13 +8,12 @@ export async function listPrograms() {
   const { supabase, wsId } = await getScope()
   const { data } = await supabase
     .from("programs")
-    .select("id, name, split, weeks, is_template, archived_at, updated_at, program_days(id), client_programs(is_current, clients(id, name, avatar_url))")
+    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(id), client_programs(is_current, clients(id, name, avatar_url))")
     .eq("workspace_id", wsId)
     .order("updated_at", { ascending: false })
   return (data ?? []).map((p) => ({
     id: p.id,
     name: p.name,
-    split: p.split,
     weeks: p.weeks,
     isTemplate: p.is_template,
     archived: Boolean(p.archived_at),

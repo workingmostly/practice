@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { connection, NextResponse } from "next/server"
 import { createServiceClient } from "@/lib/supabase/server"
 import { issueDuePayments } from "@/lib/subscriptions"
 
@@ -8,6 +8,8 @@ import { issueDuePayments } from "@/lib/subscriptions"
  * harmless anyway: it only issues requests that are due, once each.
  */
 export async function GET(request: Request) {
+  // Runs on every call, never built ahead.
+  await connection()
   const secret = process.env.CRON_SECRET
   if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 })

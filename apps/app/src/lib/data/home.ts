@@ -15,7 +15,7 @@ export async function getHome() {
   const weeks = weekStarts(now, workspace.timezone, WEEKS)
   const months = monthStarts(now, workspace.timezone, MONTHS)
 
-  const [active, weekCheckIns, paid, outstanding, enquiries, clientStarts, checkInHistory, enquiryHistory, review, tasks, upcoming, recent, google, stripe, clientCount, programCount, planCount] = await Promise.all([
+  const [active, weekCheckIns, paid, outstanding, enquiries, clientStarts, checkInHistory, enquiryHistory, review, tasks, upcoming, recent, google, stripe, clientCount, programCount, planCount, bank, contentCount] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
     supabase.from("check_ins").select("status").eq("workspace_id", wsId).gte("scheduled_at", p.week.toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
     supabase.from("invoices").select("amount_pence, paid_at").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", months[0].toISOString()).lt("paid_at", p.nextMonth.toISOString()),
@@ -36,6 +36,8 @@ export async function getHome() {
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("programs").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("nutrition_plans").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
+    supabase.from("bank_accounts").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
+    supabase.from("content_items").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
   ])
   // Nutrition-only practices are asked for a nutrition plan instead of a training plan.
   const training = coachesTraining(toOffers(workspace.offers))
@@ -104,6 +106,10 @@ export async function getHome() {
         cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition/new", logos: [] as string[],
       },
       {
+        key: "content", label: "Add some content", description: "Share guides, recipes and videos with your clients from Docs, Notion or YouTube.",
+        cta: "Add content", done: (contentCount.count ?? 0) > 0, href: "/content?new=1", logos: ["/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"],
+      },
+      {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",
         cta: "Edit profile", done: workspace.profile_published, href: "/profile", logos: [] as string[],
       },
@@ -112,8 +118,9 @@ export async function getHome() {
         cta: "Connect", done: google.data?.status === "connected", href: "/settings#connections", logos: ["/icons/googlecalendar.png", "/icons/googlemeet.png"],
       },
       {
-        key: "stripe", label: "Connect Stripe", description: "Send payment links. Money goes straight to your account.",
-        cta: "Connect", done: Boolean(stripe.data?.charges_enabled), href: "/billing?tab=methods", logos: ["/icons/stripe.png"],
+        // Either way of getting paid counts: card payments through Stripe, or bank transfers.
+        key: "stripe", label: "Connect Stripe or add a bank account", description: "Send payment links, or take bank transfers. Money goes straight to you.",
+        cta: "Set up payments", done: Boolean(stripe.data?.charges_enabled) || Boolean(bank.data), href: "/billing?tab=methods", logos: ["/icons/stripe.png", "/icons/bank.svg"],
       },
     ],
   }

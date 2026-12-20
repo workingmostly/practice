@@ -8,7 +8,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { ALL_NAV, MOBILE_TABS } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
 import type { Offers } from "@/lib/offers"
-import { FilledNavIcon, hasFilledIcon } from "./filled-nav-icon"
 import { cn } from "@/lib/utils"
 import { NavLinks } from "./nav-links"
 import { usePalette } from "./palette-context"
@@ -66,7 +65,7 @@ function TabBar({ meta, offers, pathname }: BarProps & { pathname: string }) {
               aria-current={active ? "page" : undefined}
               className={cn("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium", active ? "text-foreground" : "text-muted-foreground")}
             >
-              {active && hasFilledIcon(t.key) ? <FilledNavIcon navKey={t.key} className="size-[22px]" /> : <Icon className="size-[22px]" strokeWidth={1.8} />}
+              <Icon className="size-[22px]" strokeWidth={active ? 2.1 : 1.8} />
               {t.label}
               {t.key === "inbox" ? (
                 <Suspense fallback={null}>

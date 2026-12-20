@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react"
 import QRCode from "qrcode"
-import { ArrowLeft, ArrowRight, Camera, Check, Compass, Copy, EllipsisVertical, LogIn, Menu, PlusSquare, RotateCw, Share, Smartphone, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Compass, Copy, Ellipsis, EllipsisVertical, LogIn, Menu, PlusSquare, Share, Smartphone, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -30,11 +30,12 @@ export const openInstallGuide = () => window.dispatchEvent(new Event(OPEN))
 type Platform = "ios" | "android" | "desktop"
 /** Which browser on a phone: Safari (or Chrome on Android), another browser, or an app's built-in one. */
 type Browser = "safari" | "chrome" | "other" | "in-app"
-type Env = { platform: Platform; standalone: boolean; browser: Browser }
+/** legacySafari: Safari before 26, with Share in the bottom toolbar and no ⋯ menu beside the address. */
+type Env = { platform: Platform; standalone: boolean; browser: Browser; legacySafari: boolean }
 
 /* ---------- where are we? ---------- */
 
-const SERVER_ENV: Env = { platform: "desktop", standalone: false, browser: "chrome" }
+const SERVER_ENV: Env = { platform: "desktop", standalone: false, browser: "chrome", legacySafari: false }
 let cachedEnv: Env | null = null
 function readEnv(): Env {
   if (cachedEnv) return cachedEnv
@@ -49,7 +50,9 @@ function readEnv(): Env {
     : ios ? (/CriOS/.test(ua) ? "chrome" : /FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua) ? "other" : "safari")
     : android ? (/SamsungBrowser|Firefox|EdgA|OPR\//.test(ua) ? "other" : "chrome")
     : "chrome"
-  cachedEnv = { platform: ios ? "ios" : android ? "android" : "desktop", standalone, browser }
+  // Safari's own version ("Version/26.0"): the iOS version in the user agent stopped changing at 18.
+  const safari = Number(ua.match(/Version\/(\d+)/)?.[1] ?? 99)
+  cachedEnv = { platform: ios ? "ios" : android ? "android" : "desktop", standalone, browser, legacySafari: ios && browser === "safari" && safari < 26 }
   return cachedEnv
 }
 const noSubscribe = () => () => {}
@@ -102,7 +105,7 @@ const subscribeDismissed = (cb: () => void) => {
   }
 }
 
-/** A small card on Home, for phones only, until it's used or dismissed. */
+/** A card on Home, for phones only, until it's used or dismissed: the top of a phone with Practice on it. */
 export function InstallNudge() {
   const env = useInstallEnv()
   const dismissed = useSyncExternalStore(subscribeDismissed, () => localStorage.getItem(DISMISSED) === "1", () => true)
@@ -112,14 +115,51 @@ export function InstallNudge() {
     window.dispatchEvent(new Event(DISMISSED))
   }
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-hairline bg-gradient-to-br from-[#F7F5F1] to-background p-3 pr-2">
-      <img src="/apple-icon.png" alt="" className="size-11 shrink-0 rounded-[11px] shadow-sm ring-1 ring-black/5" />
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold">Put Practice on your Home Screen</div>
-        <div className="text-xs text-muted-foreground">Open it in one tap, full screen, like any other app.</div>
+    <div className="relative flex min-h-[132px] overflow-hidden rounded-xl border border-hairline bg-gradient-to-br from-[#F7F5F1] to-background">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-3 py-4 pr-2 pl-4">
+        <div>
+          <div className="text-sm font-semibold">Put Practice on your Home Screen</div>
+          <div className="mt-0.5 text-xs text-muted-foreground">Open it in one tap, full screen, like any other app.</div>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button size="sm" onClick={() => openInstallGuide()}>Show me</Button>
+          <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={dismiss}>Not now</Button>
+        </div>
       </div>
-      <Button size="sm" onClick={() => openInstallGuide()}>Show me</Button>
-      <Button size="icon-sm" variant="ghost" aria-label="Dismiss" onClick={dismiss}><X /></Button>
+      <PhonePeek android={env.platform === "android"} />
+    </div>
+  )
+}
+
+/** The top of a phone, cut off by the card's foot: status bar, apps, and Practice arriving among them. */
+function PhonePeek({ android }: { android: boolean }) {
+  const tile = "size-[30px] rounded-[8px]"
+  return (
+    <div aria-hidden className="relative mt-4 mr-4 w-[116px] shrink-0 self-stretch">
+      <div className="absolute inset-x-0 top-0 -bottom-6 rounded-t-[24px] bg-[#1b1b1d] p-[4px] pb-0 shadow-[0_10px_30px_-12px_rgba(0,0,0,.45)]">
+        <div className="relative h-full overflow-hidden rounded-t-[20px] bg-gradient-to-br from-[#5E7394] via-[#7D6F95] to-[#A88576]">
+          {/* Status bar, with the island (or a camera hole on Android) in the middle. */}
+          <div className="flex items-center justify-between px-3 pt-[7px] text-[8px] font-semibold text-white">
+            <span>9:41</span>
+            <span className="flex items-center gap-[2px]">
+              <span className="h-[5px] w-[2px] rounded-[1px] bg-white/90" /><span className="h-[6px] w-[2px] rounded-[1px] bg-white/90" /><span className="h-[7px] w-[2px] rounded-[1px] bg-white/90" />
+              <span className="ml-[3px] h-[6px] w-[11px] rounded-[2px] border border-white/80 p-[1px]"><span className="block h-full w-3/4 rounded-[1px] bg-white" /></span>
+            </span>
+          </div>
+          {android
+            ? <span className="absolute top-[7px] left-1/2 size-[7px] -translate-x-1/2 rounded-full bg-black" />
+            : <span className="absolute top-[5px] left-1/2 h-[11px] w-[34px] -translate-x-1/2 rounded-full bg-black" />}
+          <div className="mt-3 grid grid-cols-3 justify-items-center gap-x-1 gap-y-3 px-2.5">
+            {["#9EB3CF", "#B9A9CC", "#D8B9A8", "#A9C3B4", "#C4B8D6"].map((c) => (
+              <span key={c} className={cn(tile, "opacity-50")} style={{ background: c }} />
+            ))}
+            <span className="relative animate-in zoom-in-50 fade-in-0 delay-300 duration-700 fill-mode-both">
+              <img src="/apple-icon.png" alt="" className={cn(tile, "shadow-md ring-2 ring-white/70")} />
+              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-[7px] font-medium text-white drop-shadow">Practice</span>
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -173,7 +213,7 @@ function Guide({ onDone }: { onDone: () => void }) {
   return (
     <>
       <Header title="Add Practice to your Home Screen" detail="Open it in one tap, full screen, like any other app. It takes about 20 seconds." />
-      {env.platform === "ios" ? <Steps key="ios" steps={iosSteps(env.browser)} onDone={onDone} /> : <AndroidGuide browser={env.browser} onDone={onDone} />}
+      {env.platform === "ios" ? <Steps key="ios" onPhone steps={iosSteps(env.browser, env.legacySafari)} onDone={onDone} /> : <AndroidGuide browser={env.browser} onDone={onDone} />}
     </>
   )
 }
@@ -217,7 +257,7 @@ function OnComputer({ onDone }: { onDone: () => void }) {
             </button>
           ))}
         </div>
-        {steps === "ios" ? <Steps key="ios" steps={iosSteps("safari")} onDone={onDone} /> : <Steps key="android" steps={androidSteps("chrome")} onDone={onDone} />}
+        {steps === "ios" ? <Steps key="ios" steps={iosSteps("safari", false)} onDone={onDone} /> : <Steps key="android" steps={androidSteps("chrome")} onDone={onDone} />}
       </>
     )
   }
@@ -302,69 +342,121 @@ function AndroidGuide({ browser, onDone }: { browser: Browser; onDone: () => voi
       </div>
     )
   }
-  return <Steps key="android" steps={androidSteps(browser)} onDone={onDone} />
+  return <Steps key="android" onPhone steps={androidSteps(browser)} onDone={onDone} />
 }
 
 /* ---------- steps ---------- */
 
-type Step = { title: string; body: React.ReactNode; art: React.ReactNode }
+/** One thing to tap. `short` is its line in the overview and the recap. */
+type Step = { title: string; short: React.ReactNode; body: React.ReactNode; art: React.ReactNode }
 
-function iosSteps(browser: Browser): Step[] {
+const i3 = "inline size-3.5 -translate-y-px"
+const More = () => <span className="inline-flex -translate-y-px items-center"><Ellipsis className="size-3.5" /></span>
+
+function iosSteps(browser: Browser, legacy: boolean): Step[] {
+  const addToHome: Step = {
+    title: "Tap Add to Home Screen", short: <>Tap <b className="font-medium">Add to Home Screen</b></>,
+    body: <>Scroll down the list of actions to find it. If it isn’t there, tap <b className="font-medium">View More</b>.</>, art: <ShareSheet />,
+  }
+  if (browser === "chrome") return [
+    { title: "Tap Share", short: <>Tap <Share className={i3} /> in the address bar</>, body: <>It’s in the address bar at the top of Chrome, on the right.</>, art: <ChromeBar /> },
+    addToHome,
+    { title: "Tap Add", short: <>Tap <b className="font-medium">Add</b></>, body: "At the top right.", art: <AddSheet webApp={false} /> },
+  ]
+  if (browser === "other") return [
+    { title: "Tap Share", short: <>Tap <Share className={i3} /> Share</>, body: <>It’s in your browser’s toolbar. If you can’t find Add to Home Screen next, open this page in Safari instead.</>, art: <ChromeBar /> },
+    addToHome,
+    { title: "Tap Add", short: <>Tap <b className="font-medium">Add</b></>, body: "At the top right.", art: <AddSheet webApp={false} /> },
+  ]
+  if (legacy) return [
+    { title: "Tap Share", short: <>Tap <Share className={i3} /> at the bottom</>, body: <>It’s in the middle of the toolbar at the bottom of Safari. Can’t see the toolbar? Scroll up a little.</>, art: <LegacyToolbar /> },
+    addToHome,
+    { title: "Tap Add", short: <>Tap <b className="font-medium">Add</b></>, body: "At the top right. Practice will open full screen from your Home Screen.", art: <AddSheet webApp={false} /> },
+  ]
   return [
-    browser === "chrome"
-      ? { title: "Tap Share", body: <>In Chrome, tap <Share className="inline size-3.5 -translate-y-px" /> Share in the address bar at the top.</>, art: <ChromeBar /> }
-      : browser === "other"
-      ? { title: "Tap Share", body: <>Tap <Share className="inline size-3.5 -translate-y-px" /> Share in your browser’s toolbar. If you can’t find Add to Home Screen next, open this page in Safari instead.</>, art: <ChromeBar /> }
-      : {
-          title: "Open the menu, then tap Share",
-          body: <>Tap <Menu className="inline size-3.5 -translate-y-px" /> at the left of the address bar, then <b className="font-medium">Share</b>. On older iPhones, Share sits at the bottom of the screen.</>,
-          art: <SafariMenu />,
-        },
-    { title: "Tap Add to Home Screen", body: <>Tap <b className="font-medium">View More</b> to see every option, then <b className="font-medium">Add to Home Screen</b>.</>, art: <ShareSheet /> },
-    { title: "Keep it as a web app and tap Add", body: <>Leave <b className="font-medium">Open as Web App</b> switched on, so Practice opens full screen.</>, art: <AddSheet /> },
-    { title: "That’s it", body: "Practice is on your Home Screen. Open it from there from now on, and you’ll stay signed in.", art: <HomeScreen /> },
+    { title: "Tap ⋯ beside the address", short: <>Tap <More /> beside the address</>, body: <>At the bottom of Safari, to the right of the address.</>, art: <SafariBar /> },
+    { title: "Tap Share", short: <>Tap <b className="font-medium">Share</b></>, body: "It’s at the top of the menu that opens.", art: <SafariMenu /> },
+    addToHome,
+    { title: "Tap Add", short: <>Leave <b className="font-medium">Open as Web App</b> on, tap <b className="font-medium">Add</b></>, body: <>Leave <b className="font-medium">Open as Web App</b> switched on, so Practice opens full screen, then tap <b className="font-medium">Add</b> at the top right.</>, art: <AddSheet webApp /> },
   ]
 }
 
 function androidSteps(browser: Browser): Step[] {
   return [
     browser === "chrome"
-      ? { title: "Open Chrome’s menu", body: <>Tap <EllipsisVertical className="inline size-3.5 -translate-y-px" /> at the top right of Chrome.</>, art: <AndroidBar /> }
-      : { title: "Open your browser’s menu", body: <>Tap <EllipsisVertical className="inline size-3.5 -translate-y-px" /> or <Menu className="inline size-3.5 -translate-y-px" />. In Samsung Internet it’s at the bottom right.</>, art: <AndroidBar /> },
-    { title: "Tap Add to Home screen", body: <>Some phones call it <b className="font-medium">Install app</b> or <b className="font-medium">Add page to</b>. Then tap <b className="font-medium">Install</b> or <b className="font-medium">Add</b>.</>, art: <AndroidMenu /> },
-    { title: "That’s it", body: "Practice is on your Home Screen. Open it from there from now on, and you’ll stay signed in.", art: <HomeScreen /> },
+      ? { title: "Open Chrome’s menu", short: <>Tap <EllipsisVertical className={i3} /> at the top right</>, body: <>Tap <EllipsisVertical className={i3} /> at the top right of Chrome.</>, art: <AndroidBar /> }
+      : { title: "Open your browser’s menu", short: <>Open your browser’s menu</>, body: <>Tap <EllipsisVertical className={i3} /> or <Menu className={i3} />. In Samsung Internet it’s at the bottom right.</>, art: <AndroidBar /> },
+    { title: "Tap Add to Home screen", short: <>Tap <b className="font-medium">Add to Home screen</b></>, body: <>Some phones call it <b className="font-medium">Install app</b> or <b className="font-medium">Add page to</b>.</>, art: <AndroidMenu /> },
+    { title: "Tap Install", short: <>Tap <b className="font-medium">Install</b></>, body: <>If it asks, choose <b className="font-medium">Install</b> rather than Create shortcut, so Practice opens full screen.</>, art: <AndroidInstall /> },
   ]
 }
 
-function Steps({ steps, onDone }: { steps: Step[]; onDone: () => void }) {
-  const [i, setI] = useState(0)
-  const step = steps[i]
-  const last = i === steps.length - 1
+/**
+ * The steps, one at a time with a picture of each. On a phone it starts with all of them in a list,
+ * and ends with them again: once the browser's menu opens it covers this guide, so look first.
+ */
+function Steps({ steps, onDone, onPhone = false }: { steps: Step[]; onDone: () => void; onPhone?: boolean }) {
+  const [i, setI] = useState(onPhone ? -1 : 0)
+  const end = steps.length // the last screen: the recap, or "That's it"
+
+  if (i === -1) {
+    return (
+      <div className="grid gap-4 px-6 pb-6">
+        <Recap steps={steps} />
+        <p className="text-sm text-muted-foreground">Have a look through first: once the menu opens, it covers this guide.</p>
+        <div className="grid gap-2">
+          <Button onClick={() => setI(0)}>Show me each step <ArrowRight /></Button>
+          <Button variant="ghost" onClick={onDone}>I’ve got it</Button>
+        </div>
+      </div>
+    )
+  }
+
+  const step: Step = i < end ? steps[i] : onPhone
+    ? { title: "Your turn", short: null, body: "Close this, then start with step 1. Here they are again:", art: null }
+    : { title: "That’s it", short: null, body: "Practice is on your Home Screen. Open it from there from now on, and you’ll stay signed in.", art: <HomeScreen /> }
   return (
     <div className="grid gap-4 px-6 pb-6">
-      <Stage key={i}>{step.art}</Stage>
+      {step.art ? <Stage key={i}>{step.art}</Stage> : null}
       <div className="min-h-[76px]">
         <div className="flex items-center gap-2">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">{last ? <Check className="size-3" /> : i + 1}</span>
+          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">{i === end ? <Check className="size-3" /> : i + 1}</span>
           <h3 className="font-semibold">{step.title}</h3>
         </div>
         <p className="mt-1 pl-7 text-sm text-muted-foreground">{step.body}</p>
+        {i === end && onPhone ? <Recap steps={steps} className="mt-3" /> : null}
       </div>
       <div className="flex items-center gap-2">
-        <div className="flex flex-1 gap-1.5" aria-label={`Step ${i + 1} of ${steps.length}`}>
-          {steps.map((_, j) => (
+        <div className="flex flex-1 gap-1.5" aria-label={`Step ${i + 1} of ${end + 1}`}>
+          {Array.from({ length: end + 1 }, (_, j) => (
             <button
               key={j}
-              aria-label={`Step ${j + 1}`}
+              aria-label={j === end ? "Last step" : `Step ${j + 1}`}
               onClick={() => setI(j)}
               className={cn("h-1.5 rounded-full transition-all", j === i ? "w-5 bg-foreground" : "w-1.5 bg-foreground/20 hover:bg-foreground/40")}
             />
           ))}
         </div>
-        {i > 0 ? <Button variant="ghost" size="sm" onClick={() => setI(i - 1)}><ArrowLeft /> Back</Button> : null}
-        {last ? <Button size="sm" onClick={onDone}>Done</Button> : <Button size="sm" onClick={() => setI(i + 1)}>Next <ArrowRight /></Button>}
+        {i > 0 || onPhone ? <Button variant="ghost" size="sm" onClick={() => setI(i - 1)}><ArrowLeft /> Back</Button> : null}
+        {i === end
+          ? <Button size="sm" onClick={onDone}>{onPhone ? "Close and start" : "Done"}</Button>
+          : <Button size="sm" onClick={() => setI(i + 1)}>Next <ArrowRight /></Button>}
       </div>
     </div>
+  )
+}
+
+/** Every step on one card, numbered. */
+function Recap({ steps, className }: { steps: Step[]; className?: string }) {
+  return (
+    <ol className={cn("grid gap-2 rounded-xl border border-hairline bg-muted/40 p-3 text-sm", className)}>
+      {steps.map((s, j) => (
+        <li key={j} className="flex items-center gap-2.5">
+          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-foreground text-[11px] font-semibold text-background">{j + 1}</span>
+          <span>{s.short}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -398,17 +490,39 @@ const Row = ({ icon, label, hot = false, muted = false }: { icon: React.ReactNod
   </div>
 )
 
+/** Safari's bottom bar since iOS 26: back, the address, and ⋯. */
+function SafariBar({ hot = true }: { hot?: boolean }) {
+  return (
+    <div className="flex w-64 items-center gap-2 text-[13px] text-[#111]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,.1)] ring-1 ring-black/5"><ArrowLeft className="size-4" /></span>
+      <span className="flex h-9 min-w-0 flex-1 items-center justify-center rounded-full bg-white px-3 shadow-[0_4px_16px_rgba(0,0,0,.1)] ring-1 ring-black/5">app.ourpractice.co</span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_4px_16px_rgba(0,0,0,.1)] ring-1 ring-black/5">
+        {hot ? <Tap><Ellipsis className="size-4" /></Tap> : <Ellipsis className="size-4" />}
+      </span>
+    </div>
+  )
+}
+
 function SafariMenu() {
   return (
-    <div className="flex flex-col items-center gap-3">
-      <Sheet className="w-48 p-1">
+    <div className="flex flex-col items-end gap-2">
+      <Sheet className="w-44 p-1">
         <Row icon={<Share />} label="Share" hot />
         <Row icon={<PlusSquare />} label="Add to Bookmarks" muted />
+        <Row icon={<Copy />} label="Copy" muted />
       </Sheet>
-      <div className="flex items-center gap-2 rounded-full bg-white px-3 py-2 text-[13px] shadow-[0_4px_16px_rgba(0,0,0,.1)] ring-1 ring-black/5">
-        <Tap><Menu className="size-4" /></Tap>
-        <span className="px-2 text-[#111]">app.ourpractice.co</span>
-        <RotateCw className="size-3.5 text-[#111]/60" />
+      <SafariBar hot={false} />
+    </div>
+  )
+}
+
+/** Safari before iOS 26: a toolbar along the bottom with Share in the middle. */
+function LegacyToolbar() {
+  return (
+    <div className="grid w-64 gap-2 text-[13px] text-[#111]">
+      <div className="flex h-9 items-center justify-center rounded-xl bg-white shadow-[0_4px_16px_rgba(0,0,0,.1)] ring-1 ring-black/5">app.ourpractice.co</div>
+      <div className="flex items-center justify-around rounded-xl bg-white/80 py-2 text-[#0A84FF]">
+        <ArrowLeft className="size-4" /><ArrowRight className="size-4 opacity-40" /><Tap><Share className="size-4" /></Tap><BookOpen className="size-4" /><Copy className="size-4" />
       </div>
     </div>
   )
@@ -429,7 +543,7 @@ function ShareSheet() {
   )
 }
 
-function AddSheet() {
+function AddSheet({ webApp }: { webApp: boolean }) {
   return (
     <Sheet className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-black/5 px-3 py-2.5">
@@ -437,14 +551,16 @@ function AddSheet() {
         <span className="font-semibold">Add to Home Screen</span>
         <Tap><span className="rounded-full bg-[#0A84FF] px-2.5 py-0.5 text-[12px] font-semibold text-white">Add</span></Tap>
       </div>
-      <div className="flex items-center gap-2.5 border-b border-black/5 px-3 py-2.5">
+      <div className={cn("flex items-center gap-2.5 px-3 py-2.5", webApp && "border-b border-black/5")}>
         <img src="/apple-icon.png" alt="" className="size-9 rounded-lg ring-1 ring-black/5" />
         <span className="font-medium">Practice</span>
       </div>
-      <div className="flex items-center justify-between px-3 py-2.5">
-        <span>Open as Web App</span>
-        <span className="flex h-5 w-9 items-center justify-end rounded-full bg-[#34C759] p-0.5"><span className="size-4 rounded-full bg-white shadow" /></span>
-      </div>
+      {webApp ? (
+        <div className="flex items-center justify-between px-3 py-2.5">
+          <span>Open as Web App</span>
+          <span className="flex h-5 w-9 items-center justify-end rounded-full bg-[#34C759] p-0.5"><span className="size-4 rounded-full bg-white shadow" /></span>
+        </div>
+      ) : null}
     </Sheet>
   )
 }
@@ -488,6 +604,21 @@ function AndroidMenu() {
       <Row icon={<Share />} label="Share…" muted />
       <Row icon={<PlusSquare />} label="Add to Home screen" hot />
       <Row icon={<Copy />} label="Find in page" muted />
+    </Sheet>
+  )
+}
+
+function AndroidInstall() {
+  return (
+    <Sheet className="w-56 rounded-[20px] p-4">
+      <div className="flex items-center gap-2.5">
+        <img src="/apple-icon.png" alt="" className="size-9 rounded-full ring-1 ring-black/5" />
+        <div className="leading-tight"><div className="font-medium">Install app</div><div className="text-[11px] text-[#111]/50">Practice</div></div>
+      </div>
+      <div className="mt-4 flex justify-end gap-3 text-[12px] font-medium text-[#0B57D0]">
+        <span className="opacity-60">Cancel</span>
+        <Tap><span className="rounded-full bg-[#0B57D0] px-3 py-1 text-white">Install</span></Tap>
+      </div>
     </Sheet>
   )
 }

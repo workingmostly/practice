@@ -86,6 +86,15 @@ export function textOn(hex: string) {
   return contrast(hex, "#ffffff") >= contrast(hex, "#111111") ? "#ffffff" : "#111111"
 }
 
+/**
+ * Text on a filled button: white whenever it reads clearly (3:1, enough for a short bold label),
+ * since white on a strong colour looks intended and dark text on orange or tan looks muddy. Only a
+ * pale accent gets ink.
+ */
+export function buttonTextOn(hex: string) {
+  return contrast(hex, "#ffffff") >= 3 ? "#ffffff" : "#111111"
+}
+
 type Palette = { page: string; card: string; strip: string; dot: string; ink: string; text: string; body: string; muted: string; line: string; line2: string; soft: string; dark: boolean }
 
 const LIGHT: Palette = { page: "#f4f2ee", card: "#ffffff", strip: "#faf9f7", dot: "#d6d1c9", ink: "#111111", text: "#1f1e1c", body: "#57534d", muted: "#6f6b65", line: "#e2ded7", line2: "#ece9e3", soft: "#f7f6f3", dark: false }
@@ -100,7 +109,7 @@ export function themeStyle(theme: ProfileTheme): CSSProperties {
   const p = theme.background === "night" ? NIGHT : LIGHT
   // A near-black accent vanishes on Night, a pale one on white: fall back to the page's ink.
   const accent = contrast(theme.accent, p.card) < 2.5 ? p.ink : theme.accent
-  const onAccent = textOn(accent)
+  const onAccent = buttonTextOn(accent)
   const radius = theme.button_shape === "square" ? "3px" : "9px" // 9px: .profile__cta on the website
   const page = theme.page_color ?? p.page
   // Text sitting straight on the page (the footer) follows the page's own lightness, not the card's.

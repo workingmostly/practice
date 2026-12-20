@@ -174,7 +174,7 @@ function Setup({ items }: { items: HomeData["setup"] }) {
           <p className="text-sm text-muted-foreground">{done} of {items.length} done. Each step takes a couple of minutes.</p>
         </div>
       </div>
-      <ul className="mt-4 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <ul className="mt-4 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((i) => {
           const Icon = SETUP_ICONS[i.key]
           return (
@@ -188,9 +188,13 @@ function Setup({ items }: { items: HomeData["setup"] }) {
               >
                 <div className="flex items-start justify-between">
                   {i.logos.length ? (
-                    <div className="flex -space-x-1.5">
+                    <div className="flex gap-1.5">
+                      {/* Each logo as an app icon: one tile shape and one fine edge, so white logos don't melt into
+                          the card. The icons bring a faint edge of their own; it's trimmed off so there's only ours. */}
                       {i.logos.map((src) => (
-                        <img key={src} src={src} alt="" className="size-9 rounded-[10px] bg-background ring-2 ring-background" />
+                        <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
+                          <img src={src} alt="" className="size-full scale-[1.03] object-cover" />
+                        </span>
                       ))}
                     </div>
                   ) : Icon ? (

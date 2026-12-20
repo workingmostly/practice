@@ -18,6 +18,7 @@ import type { ClientDetail } from "@/lib/data/clients"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { formatDay, formatMoney } from "@/lib/format"
+import { INTERVAL_NOUN, type Interval } from "@/lib/subscriptions"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
@@ -572,8 +573,34 @@ function CheckInsTab({ detail }: { detail: ClientDetail }) {
 
 const INVOICE_STATUS: Record<string, string> = { draft: "Draft", open: "Unpaid", paid: "Paid", failed: "Failed", void: "Void" }
 
+const SUBSCRIPTION_STATUS: Record<string, string> = { pending: "Waiting to start", active: "Active", paused: "Paused", past_due: "Payment failed" }
+
 function BillingTab({ detail }: { detail: ClientDetail }) {
   return (
+    <>
+    {detail.subscriptions.length ? (
+      <Section title="Subscriptions" action={<Button size="sm" variant="ghost" asChild><Link href="/billing?tab=subscriptions">Manage</Link></Button>}>
+        <ul className="divide-y divide-hairline rounded-lg border border-hairline text-sm">
+          {detail.subscriptions.map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="truncate font-medium">{s.description}</div>
+                <div className="text-xs text-muted-foreground">
+                  {[s.method === "stripe" ? "Card" : s.method === "bank" ? "Bank transfer" : "Paid another way",
+                    s.status === "active" && s.next_due_on ? `next payment ${formatDay(s.next_due_on)}` : null].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="font-medium">{formatMoney(s.amount_pence, s.currency)}<span className="font-normal text-muted-foreground"> / {INTERVAL_NOUN[s.billing_interval as Interval] ?? s.billing_interval}</span></span>
+                <span className={s.status === "active" ? "text-xs text-emerald-700" : s.status === "past_due" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                  {SUBSCRIPTION_STATUS[s.status] ?? s.status}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    ) : null}
     <Section
       title="Payments"
       action={<Button size="sm" variant="outline" asChild><Link href={`/billing?new=1&client=${detail.client.id}`}>Request payment</Link></Button>}
@@ -597,6 +624,7 @@ function BillingTab({ detail }: { detail: ClientDetail }) {
         </ul>
       ) : <Empty>No payments yet.</Empty>}
     </Section>
+    </>
   )
 }
 

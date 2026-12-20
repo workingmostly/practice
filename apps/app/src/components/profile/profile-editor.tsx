@@ -379,7 +379,7 @@ export function ProfileEditor({
               </Card>
 
               {/* Services and the main button */}
-              <Card title="Services" action={<Button size="sm" variant="ghost" asChild><Link href="/billing">Manage in Billing</Link></Button>}>
+              <Card title="Services" action={<Button size="sm" variant="ghost" asChild><Link href="/billing?tab=services">Manage in Billing</Link></Button>}>
                 {services.length ? (
                   <div className="grid gap-2">
                     {services.map((sv) => (
@@ -398,7 +398,7 @@ export function ProfileEditor({
                 ) : (
                   <div className="grid justify-items-start gap-2">
                     <p className="text-sm text-muted-foreground">Your services and prices are set up in Billing, where they&apos;re also used for payment requests. Add one there, then choose here whether to show it.</p>
-                    <Button size="sm" variant="outline" asChild><Link href="/billing"><Plus /> Add a service in Billing</Link></Button>
+                    <Button size="sm" variant="outline" asChild><Link href="/billing?tab=services"><Plus /> Add a service in Billing</Link></Button>
                   </div>
                 )}
               </Card>

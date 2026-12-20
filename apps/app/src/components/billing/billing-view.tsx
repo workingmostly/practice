@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { Check, Copy, Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react"
@@ -21,10 +22,13 @@ import { cn } from "@/lib/utils"
 export type Invoice = {
   id: string; description: string; amount_pence: number; currency: string; status: string; kind: string
   url: string | null; reference: string | null; created: string; due: string | null
+  /** One payment of a subscription. */
+  repeats: boolean
   client: { id: string; name: string; email: string | null; phone: string | null; preferred_contact: string | null; contact_handle: string | null } | null
 }
-type Client = { id: string; name: string }
-type Service = { id: string; name: string; price_pence: number; billing_interval: string }
+export type Client = { id: string; name: string }
+export type Service = { id: string; name: string; price_pence: number; billing_interval: string }
+type Repeat = "one_off" | "week" | "four_weeks" | "month"
 
 /** The message that sends a client the bank details for a transfer, with the request's reference. */
 function transferMessage({ bank, practice, firstName, description, amount, reference }: {
@@ -90,7 +94,7 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
                 <div className="min-w-48 flex-1">
                   <div className="font-medium">{i.description}</div>
                   <div className="text-sm text-muted-foreground">
-                    {[i.client?.name ?? "No client", i.created, i.due ? `due ${i.due}` : null, KIND_LABEL[i.kind] ?? "Manual", i.reference ? `ref ${i.reference}` : null].filter(Boolean).join(" · ")}
+                    {[i.client?.name ?? "No client", i.created, i.due ? `due ${i.due}` : null, KIND_LABEL[i.kind] ?? "Manual", i.repeats ? "Subscription" : null, i.reference ? `ref ${i.reference}` : null].filter(Boolean).join(" · ")}
                   </div>
                 </div>
                 <span className="font-medium tabular-nums">{formatMoney(i.amount_pence, i.currency)}</span>
@@ -133,9 +137,16 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
   )
 }
 
-function RequestDialog({ clients, services, currency, stripeReady, bank, practice, defaultClient, onClose }: {
-  clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: string; defaultClient: string | null; onClose: () => void
+/**
+ * Requests a payment, once or repeating (a subscription). Billing's Payments tab opens it as a one-off;
+ * Subscriptions opens it repeating monthly.
+ */
+export function RequestDialog({ clients, services, currency, stripeReady, bank, practice, defaultClient, defaultRepeat = "one_off", onClose }: {
+  clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: string; defaultClient: string | null
+  defaultRepeat?: Repeat; onClose: () => void
 }) {
+  const [repeat, setRepeat] = useState<Repeat>(defaultRepeat)
+  const repeating = repeat !== "one_off"
   const [client, setClient] = useState(defaultClient ?? "")
   const [service, setService] = useState("")
   const [description, setDescription] = useState("")
@@ -152,9 +163,14 @@ function RequestDialog({ clients, services, currency, stripeReady, bank, practic
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{link ? "Payment link ready" : details ? "Bank details ready" : "Request a payment"}</DialogTitle>
+          <DialogTitle>{link ? "Payment link ready" : details ? "Bank details ready" : repeating ? "Start a subscription" : "Request a payment"}</DialogTitle>
           <DialogDescription>
-            {link ? "Send this to your client. It's marked paid automatically when they pay."
+            {link && repeating ? "Send this to your client. When they pay, the subscription starts and Stripe takes each payment after that."
+              : details && repeating ? "Send this for the first payment. Practice adds each next payment to Billing on its due date, with a new reference."
+              : repeating && method === "stripe" ? "Practice creates a Stripe payment link. Once your client pays, Stripe takes each payment after that, straight to your Stripe account."
+              : repeating && method === "bank" ? "Your client pays each time by bank transfer. Practice adds each payment to Billing on its due date, with bank details to send."
+              : repeating && method === "manual" ? "Practice adds each payment to Billing on its due date, for you to collect and mark paid."
+              : link ? "Send this to your client. It's marked paid automatically when they pay."
               : details ? "Send this to your client, or later from the request's menu. Mark it paid when the money arrives."
               : method === "stripe" ? "Practice creates a Stripe payment link. Money goes straight to your Stripe account."
               : method === "bank" ? "Practice writes your client a message with your bank details and a reference to pay with."
@@ -185,7 +201,7 @@ function RequestDialog({ clients, services, currency, stripeReady, bank, practic
               start(async () => {
                 const res = await createPaymentRequest({
                   client_id: client || null, service_id: service || null, description,
-                  amount_pence: Math.round((Number.parseFloat(amount) || 0) * 100), due_on: due || null, method,
+                  amount_pence: Math.round((Number.parseFloat(amount) || 0) * 100), due_on: due || null, method, repeat,
                 })
                 if (res.error) toast.error(res.error)
                 else if (res.url) setLink(res.url)
@@ -193,7 +209,7 @@ function RequestDialog({ clients, services, currency, stripeReady, bank, practic
                   const firstName = clients.find((c) => c.id === client)?.name.split(" ")[0] ?? null
                   setDetails(transferMessage({ bank, practice, firstName, description, amount: formatMoney(Math.round((Number.parseFloat(amount) || 0) * 100), currency), reference: res.reference ?? null }))
                 }
-                else { toast.success("Payment request recorded"); onClose() }
+                else { toast.success(repeating ? "Subscription started" : "Payment request recorded"); onClose() }
               })
             }}
           >
@@ -210,13 +226,17 @@ function RequestDialog({ clients, services, currency, stripeReady, bank, practic
                 <NativeSelect id="b-service" value={service} onChange={(e) => {
                   const s = services.find((x) => x.id === e.target.value)
                   setService(e.target.value)
-                  if (s) { setDescription(s.name); setAmount((s.price_pence / 100).toString()) }
+                  if (s) { setDescription(s.name); setAmount((s.price_pence / 100).toString()); setRepeat(s.billing_interval as Repeat) }
                 }}>
                   <option value="">Custom amount</option>
-                  {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {formatMoney(s.price_pence, currency)}{s.billing_interval !== "one_off" ? ` (repeats)` : ""}</option>)}
+                  {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {formatMoney(s.price_pence, currency)}{s.billing_interval === "month" ? " a month" : s.billing_interval === "week" ? " a week" : s.billing_interval === "four_weeks" ? " every 4 weeks" : ""}</option>)}
                 </NativeSelect>
               </div>
-            ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Tip: <Link href="/billing?tab=services" className="text-foreground underline-offset-2 hover:underline">add your services</Link> to fill in the amount with one pick.
+              </p>
+            )}
             <div className="grid gap-1.5">
               <Label htmlFor="b-desc">For</Label>
               <Input id="b-desc" required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Coaching, January" maxLength={200} />
@@ -230,10 +250,22 @@ function RequestDialog({ clients, services, currency, stripeReady, bank, practic
                 </div>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="b-due">Due (optional)</Label>
-                <Input id="b-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+                <Label htmlFor="b-repeat">Repeats</Label>
+                <NativeSelect id="b-repeat" value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
+                  <option value="one_off">Just once</option>
+                  <option value="week">Every week</option>
+                  <option value="four_weeks">Every 4 weeks</option>
+                  <option value="month">Every month</option>
+                </NativeSelect>
               </div>
             </div>
+            {method !== "stripe" || !repeating ? (
+              <div className="grid gap-1.5">
+                <Label htmlFor="b-due">{repeating ? "First payment due" : "Due (optional)"}</Label>
+                <Input id="b-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+                {repeating ? <p className="text-xs text-muted-foreground">Today if you leave it empty. Each next payment is due one period after.</p> : null}
+              </div>
+            ) : null}
             <div className="grid gap-1.5">
               <Label htmlFor="b-method">How they pay</Label>
               <NativeSelect id="b-method" value={method} onChange={(e) => setMethod(e.target.value as "stripe" | "bank" | "manual")}>
@@ -243,7 +275,7 @@ function RequestDialog({ clients, services, currency, stripeReady, bank, practic
               </NativeSelect>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : null} {method === "stripe" ? "Create link" : method === "bank" ? "Create request" : "Record request"}</Button>
+              <Button type="submit" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : null} {repeating ? (method === "stripe" ? "Create subscription link" : "Start subscription") : method === "stripe" ? "Create link" : method === "bank" ? "Create request" : "Record request"}</Button>
             </DialogFooter>
           </form>
         )}

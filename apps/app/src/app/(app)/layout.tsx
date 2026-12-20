@@ -1,7 +1,6 @@
 import { Suspense } from "react"
 import { getNavMeta, getOffers } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
-import { HelpLink } from "@/components/shell/help-link"
 import { InstallGuideHost } from "@/components/install/install-guide"
 import { MobileTabBar, MobileTopBar } from "@/components/shell/mobile-nav"
 import { NavLinks } from "@/components/shell/nav-links"
@@ -31,7 +30,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           }
           search={<SearchButton />}
           nav={<NavLinks meta={meta} offers={offers} />}
-          bottom={<HelpLink />}
         />
 
         <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">

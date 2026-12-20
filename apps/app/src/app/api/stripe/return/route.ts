@@ -13,5 +13,5 @@ export async function GET() {
     const a = await stripe<{ charges_enabled: boolean; details_submitted: boolean }>("GET", `accounts/${acct.account_id}`)
     await admin.from("stripe_accounts").update({ charges_enabled: a.charges_enabled, details_submitted: a.details_submitted, updated_at: new Date().toISOString() }).eq("workspace_id", wsId)
   }
-  return NextResponse.redirect(new URL("/billing?stripe=returned", env.siteUrl))
+  return NextResponse.redirect(new URL("/billing?tab=methods&stripe=returned", env.siteUrl))
 }

@@ -3,9 +3,9 @@
 import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LifeBuoy, Menu, Search } from "lucide-react"
+import { Menu, Search } from "lucide-react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { ALL_NAV, HELP_URL, MOBILE_TABS } from "@/lib/nav"
+import { ALL_NAV, MOBILE_TABS } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
 import type { Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
@@ -92,9 +92,6 @@ function TabBar({ meta, offers, pathname }: BarProps & { pathname: string }) {
           </SheetHeader>
           <div className="px-4">
             <NavLinks meta={meta} offers={offers} forceExpanded onNavigate={() => setMore(false)} />
-            <a href={HELP_URL} target="_blank" rel="noreferrer" className="mt-4 flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground">
-              <LifeBuoy className="size-[17px]" /> Help centre
-            </a>
           </div>
         </SheetContent>
       </Sheet>

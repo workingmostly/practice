@@ -15,7 +15,7 @@ function encode(obj: Record<string, unknown>, prefix = ""): string[] {
 }
 
 export async function stripe<T = Record<string, unknown>>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "DELETE",
   path: string,
   params: Record<string, unknown> = {},
   account?: string,

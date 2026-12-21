@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=202612211103">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -118,11 +118,11 @@
         <aside class="side" aria-hidden="true">
           <div class="side__ws"><img class="ws-logo" src="img/jess.jpg" alt="" width="24" height="24"><span>Jess Carter Coaching</span><svg width="14" height="14"><use href="#i-updown"/></svg></div>
           <div class="side__search"><svg width="15" height="15"><use href="#i-search"/></svg>Search<kbd>⌘</kbd><kbd>K</kbd></div>
-          <span class="side__item"><svg width="16" height="16"><use href="#i-home"/></svg>Home</span>
+          <span class="side__item is-on" data-nav-home><svg width="16" height="16"><use href="#i-home"/></svg>Home</span>
           <span class="side__item" data-nav-inbox><svg width="16" height="16"><use href="#i-inbox"/></svg>Inbox<em data-meta-inbox>2</em></span>
           <span class="side__item"><svg width="16" height="16"><use href="#i-cal"/></svg>Calendar<em>Check-in 14:00</em></span>
           <p class="side__label">Coaching</p>
-          <span class="side__item is-on"><svg width="16" height="16"><use href="#i-users"/></svg>Clients</span>
+          <span class="side__item" data-nav-clients><svg width="16" height="16"><use href="#i-users"/></svg>Clients</span>
           <span class="side__item"><svg width="16" height="16"><use href="#i-dumbbell"/></svg>Training</span>
           <span class="side__item"><svg width="16" height="16"><use href="#i-salad"/></svg>Nutrition</span>
           <span class="side__item"><svg width="16" height="16"><use href="#i-library"/></svg>Content</span>
@@ -206,6 +206,37 @@
             </div>
           </div>
 
+          <!-- Home: shown at the start of the demo, until the cursor opens Clients -->
+          <div class="dhome is-on" data-home aria-hidden="true">
+            <div class="main__top"><b class="main__title">Home</b></div>
+            <div class="dhome__body">
+              <b class="dhome__h">Good morning, Jess</b>
+              <div class="dhome__stats">
+                <span><small>Active clients</small><b>14</b><svg viewBox="0 0 60 16" preserveAspectRatio="none"><path d="M0 13 L8 12 L17 12 L25 10 L34 9 L42 7 L51 6 L60 3"/></svg></span>
+                <span><small>Sessions this week</small><b>9</b><em>4 done</em></span>
+                <span><small>Paid this month</small><b>£1,840</b><em>£215 outstanding</em></span>
+                <span><small>New enquiries</small><b>2</b><em>Waiting in your inbox</em></span>
+              </div>
+              <div class="dhome__cols">
+                <div>
+                  <small class="dhome__label">Coming up</small>
+                  <ul class="dhome__list">
+                    <li><i class="av" style="--av:#E3DAF5">EB</i><span><b>Check-in with Ella</b><small>Today 14:00 · Google Meet</small></span><span class="mini-btn mini-btn--line">Join</span></li>
+                    <li><i class="av" style="--av:#D5EBDD">DW</i><span><b>PT session with Dan</b><small>Today 18:00 · Gym</small></span><span class="mini-btn mini-btn--line">Notes</span></li>
+                    <li><i class="av" style="--av:#D9E4EA">BH</i><span><b>Check-in with Becky</b><small>Thu 10:00</small></span><span class="mini-btn mini-btn--line">Notes</span></li>
+                  </ul>
+                </div>
+                <div>
+                  <small class="dhome__label">Enquiries</small>
+                  <ul class="dhome__list">
+                    <li><i class="av" style="--av:#F3DCE4">GW</i><span><b>Gemma Wood</b><small>Online coaching · from your profile</small></span><span class="mini-btn mini-btn--line">Reply</span></li>
+                    <li><i class="av" style="--av:#E6E0D6">LB</i><span><b>Lee Barton</b><small>PT sessions · from your profile</small></span><span class="mini-btn mini-btn--line">Reply</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- the client: filled in by app.js. Like the app, the side panel covers the right of the page -->
           <aside class="drawer" data-drawer aria-label="Client" aria-hidden="true">
             <div class="drawer__head">
@@ -277,25 +308,25 @@
       <div class="hnote"><img src="img/app-icon.png" alt=""><b>Payment received</b><time>now</time><span>Becky Holmes paid £450</span></div>
       <div class="hnote"><img src="img/app-icon.png" alt=""><b>New enquiry</b><time>2m ago</time><span>Gemma Wood wants coaching</span></div>
     </div>
-    <figure class="phone phone--app phone--hero" aria-label="Practice's Home page on a phone">
+    <figure class="phone phone--app phone--hero" aria-label="Jess's Practice profile on a phone">
       <div class="phone__screen">
         <div class="sb" aria-hidden="true"><span>9:41</span><span class="sb__r"><svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="7" width="2.6" height="3" rx=".7"/><rect x="4" y="5" width="2.6" height="5" rx=".7"/><rect x="8" y="2.6" width="2.6" height="7.4" rx=".7"/><rect x="12" y="0" width="2.6" height="10" rx=".7"/></svg><svg width="13" height="10" viewBox="0 0 13 10" fill="currentColor"><path d="M6.5 2.3c1.9 0 3.6.7 4.9 1.9l1-1A8.4 8.4 0 0 0 6.5.9 8.4 8.4 0 0 0 .6 3.2l1 1a7 7 0 0 1 4.9-1.9Zm0 2.8c1.1 0 2.1.4 2.9 1.1l1-1a5.6 5.6 0 0 0-7.8 0l1 1a4.2 4.2 0 0 1 2.9-1.1Zm0 2.8c.4 0 .8.2 1 .4L6.5 9.4 5.5 8.3c.2-.2.6-.4 1-.4Z"/></svg><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18.5" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15.5" height="7" rx="1.8" fill="currentColor"/><path d="M20.3 3.8v3.4c.7-.3 1.2-1 1.2-1.7s-.5-1.4-1.2-1.7Z" fill="currentColor" opacity=".45"/></svg></span></div>
-        <div class="mh-top"><img class="ws-logo" src="img/jess.jpg" alt=""><b>Jess Carter Coaching</b><svg width="15" height="15"><use href="#i-search"/></svg></div>
-        <div class="mh-body">
-          <b class="mh-h">Good morning, Jess</b>
-          <div class="mh-stats">
-            <span><small>Active clients</small><b>14</b><svg viewBox="0 0 60 16" preserveAspectRatio="none"><path d="M0 13 L8 12 L17 12 L25 10 L34 9 L42 7 L51 6 L60 3"/></svg></span>
-            <span><small>Sessions this week</small><b>9</b><em>4 done</em></span>
-            <span><small>Paid this month</small><b>£1,840</b><em>£215 outstanding</em></span>
-            <span><small>New enquiries</small><b>2</b><em>Waiting in your inbox</em></span>
+        <div class="mp-url" aria-hidden="true"><svg width="11" height="8"><use href="#logo"/></svg>ourpractice.co/jesscarter</div>
+        <div class="mp">
+          <div class="mp__cover"></div>
+          <div class="mp__body">
+            <img class="mp__photo" src="img/jess.jpg" alt="" width="52" height="52">
+            <div class="mp__name"><b>Jess Carter</b><svg class="pp__tick" width="13" height="13" aria-hidden="true"><use href="#i-badge"/></svg><span class="pp__taking"><i></i>Taking clients</span></div>
+            <div class="mp__meta"><span>Strength coach</span><span>Manchester</span><span>Online</span></div>
+            <p class="mp__bio">I help women get strong, lift with confidence and enjoy training for life.</p>
+            <ul class="mp__services">
+              <li><span><b>Online coaching</b><small>Plan, targets, check-in calls</small></span><b>£120/mo</b></li>
+              <li><span><b>PT session</b><small>60 minutes, in Manchester</small></span><b>£45</b></li>
+              <li><span><b>Form check</b><small>Send a video, get notes</small></span><b>£20</b></li>
+            </ul>
+            <span class="mp__cta">Work with me</span>
           </div>
-          <small class="mh-label">Coming up</small>
-          <ul class="mh-list">
-            <li><i class="av" style="--av:#E3DAF5">EB</i><span><b>Check-in with Ella</b><small>Today 14:00</small></span><span class="mini-btn mini-btn--line">Join</span></li>
-            <li><i class="av" style="--av:#D5EBDD">DW</i><span><b>PT session</b><small>Today 18:00 · Gym</small></span><span class="mini-btn mini-btn--line">Notes</span></li>
-          </ul>
         </div>
-        <div class="mh-tabs"><span class="is-on"><svg width="17" height="17"><use href="#i-home"/></svg>Home</span><span><svg width="17" height="17"><use href="#i-inbox"/></svg>Inbox<i>2</i></span><span><svg width="17" height="17"><use href="#i-users"/></svg>Clients</span><span><svg width="17" height="17"><use href="#i-cal"/></svg>Calendar</span><span><svg width="17" height="17"><use href="#i-more"/></svg>More</span></div>
       </div>
     </figure>
   </div>
@@ -704,6 +735,6 @@
   </div>
 </dialog>
 
-<script src="app.js"></script>
+<script src="app.js?v=202612211103"></script>
 </body>
 </html>

@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ExternalLink, Plus, Salad } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
+import { AppsCallout } from "@/components/apps/apps-callout"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
-import { ClientApps, WithoutPlan } from "@/components/programs/library-extras"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { listPlans } from "@/lib/data/programs"
@@ -19,17 +19,12 @@ export default function Page() {
         title="Nutrition"
         actions={<Button size="sm" asChild><Link href="/nutrition/new"><Plus /> New nutrition plan</Link></Button>}
       />
-      <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <Suspense fallback={<div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>}>
-            <Plans />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
-            <WithoutPlan kind="nutrition" />
-          </Suspense>
-        </div>
-        <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
-          <ClientApps kind="nutrition" />
+      <div className="grid gap-8 px-4 py-5 sm:px-6 sm:py-6">
+        <Suspense fallback={null}>
+          <AppsCallout kind="nutrition" />
+        </Suspense>
+        <Suspense fallback={<div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>}>
+          <Plans />
         </Suspense>
       </div>
     </>

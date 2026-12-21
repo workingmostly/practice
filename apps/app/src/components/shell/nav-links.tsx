@@ -79,7 +79,10 @@ function NavRow({
   item, active, meta, collapsed, onNavigate, accent = false,
 }: { item: NavItem; active: boolean; meta: Promise<NavMeta>; collapsed: boolean; onNavigate?: () => void; accent?: boolean }) {
   const Icon = item.icon
+  // Whether this item's tooltip is showing. Only ever true while the sidebar is collapsed: hovering an item
+  // while it's expanded must not leave it set, or every hovered item's tooltip pops up on collapsing.
   const [tip, setTip] = useState(false)
+  if (tip && !collapsed) setTip(false)
   const link = (
     <Link
       href={item.href}
@@ -107,7 +110,7 @@ function NavRow({
     <li>
       {/* Always wrapped, and only allowed to open when collapsed: swapping the wrapper in and out
           would rebuild the link, and a rebuilt link can't fade its label. */}
-      <Tooltip open={collapsed && tip} onOpenChange={setTip}>
+      <Tooltip open={collapsed && tip} onOpenChange={(v) => setTip(collapsed && v)}>
         <TooltipTrigger asChild>{link}</TooltipTrigger>
         <TooltipContent side="right">{item.label}</TooltipContent>
       </Tooltip>

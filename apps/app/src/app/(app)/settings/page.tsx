@@ -66,11 +66,26 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/settings">
   )
 }
 
-const CONNECTIONS: { provider: string; label: string; icon: string; detail: string }[] = [
-  { provider: "google", label: "Google", icon: "/icons/google.svg", detail: "Calendar sync with Meet links, Meet transcripts, and Gmail and Google Forms in your Inbox." },
-  { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
-  { provider: "typeform", label: "Typeform", icon: "", detail: "Form responses arrive in your Inbox." },
-  { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
+type Connection = { provider: string; label: string; icon: string; detail: string }
+
+/** Connections by what they're for: running the business, and the apps clients train and track in. */
+const CONNECTION_GROUPS: { title: string; description: string; items: Connection[] }[] = [
+  {
+    title: "Business",
+    description: "Your calendar, payments and enquiries.",
+    items: [
+      { provider: "google", label: "Google", icon: "/icons/google.svg", detail: "Calendar sync with Meet links, Meet transcripts, and Gmail and Google Forms in your Inbox." },
+      { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
+      { provider: "typeform", label: "Typeform", icon: "", detail: "Form responses arrive in your Inbox." },
+    ],
+  },
+  {
+    title: "Training and nutrition",
+    description: "Apps your clients train and log food in.",
+    items: [
+      { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
+    ],
+  },
 ]
 
 /** The practice and the people in it. */
@@ -111,7 +126,7 @@ async function General() {
   )
 }
 
-/** The apps the practice is connected to: Google, Stripe, Typeform and Hevy. */
+/** The accounts the practice is connected to, grouped by what they're for. */
 async function Connections() {
   const { supabase, wsId, workspace } = await getScope()
   const owner = workspace.role === "owner"
@@ -120,38 +135,48 @@ async function Connections() {
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
   ])
   return (
-    <Section id="connections" title="Connections" description="Apps Practice works with. Connect them to bring their data in, or send yours out.">
+    <div className="grid gap-10">
       <GoogleResult />
-      <ul className="divide-y divide-hairline rounded-xl border border-hairline">
-        {CONNECTIONS.map((c) => {
-          const row = integrations?.find((i) => i.provider === c.provider)
-          const connected = c.provider === "stripe" ? Boolean(stripeAcct?.charges_enabled) : row?.status === "connected"
-          return (
-            <li key={c.provider} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              {c.icon ? <img src={c.icon} alt="" className="size-8 rounded-md" /> : <div className="grid size-8 place-items-center rounded-md bg-foreground text-xs font-semibold text-background">T</div>}
-              <div className="min-w-48 flex-1">
-                <div className="flex items-center gap-2 font-medium">
-                  {c.label}
-                  <span className={connected ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-normal text-emerald-800" : "rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground"}>
-                    {connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}
-                  </span>
-                </div>
-                <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
-              </div>
-              {c.provider === "stripe" ? (
-                <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
-              ) : connected && owner ? (
-                <DisconnectButton provider={c.provider} label={c.label} />
-              ) : c.provider === "google" && owner && googleConfigured() ? (
-                <Button size="sm" variant="outline" asChild><a href="/api/google/connect?next=%2Fsettings%3Ftab%3Dconnections">Connect</a></Button>
-              ) : (
-                <Button size="sm" variant="outline" disabled>Coming soon</Button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </Section>
+      {CONNECTION_GROUPS.map((group) => (
+        <Section key={group.title} id={group.title === "Business" ? "business" : "coaching"} title={group.title} description={group.description}>
+          <ul className="divide-y divide-hairline rounded-xl border border-hairline">
+            {group.items.map((c) => {
+              const row = integrations?.find((i) => i.provider === c.provider)
+              const connected = c.provider === "stripe" ? Boolean(stripeAcct?.charges_enabled) : row?.status === "connected"
+              return (
+                <li key={c.provider} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  {c.icon ? <img src={c.icon} alt="" className="size-8 rounded-md" /> : <div className="grid size-8 place-items-center rounded-md bg-foreground text-xs font-semibold text-background">T</div>}
+                  <div className="min-w-48 flex-1">
+                    <div className="flex items-center gap-2 font-medium">
+                      {c.label}
+                      <span className={connected ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-normal text-emerald-800" : "rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground"}>
+                        {connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}
+                      </span>
+                    </div>
+                    <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
+                  </div>
+                  {c.provider === "stripe" ? (
+                    <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
+                  ) : connected && owner ? (
+                    <DisconnectButton provider={c.provider} label={c.label} />
+                  ) : c.provider === "google" && owner && googleConfigured() ? (
+                    <Button size="sm" variant="outline" asChild><a href="/api/google/connect?next=%2Fsettings%3Ftab%3Dconnections">Connect</a></Button>
+                  ) : (
+                    <Button size="sm" variant="outline" disabled>Coming soon</Button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          {group.title !== "Business" ? (
+            <p className="text-sm text-muted-foreground">
+              Choose every app your practice works with, and see how to keep up with clients in each, in{" "}
+              <Link href="/apps" className="underline underline-offset-2">Apps</Link>.
+            </p>
+          ) : null}
+        </Section>
+      ))}
+    </div>
   )
 }
 

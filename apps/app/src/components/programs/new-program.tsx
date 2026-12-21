@@ -45,7 +45,7 @@ export function NewProgram({ templates, size = "sm" }: { templates: { id: string
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>New program</DialogTitle>
-            <DialogDescription>Start blank, or from one of your templates. Practice&rsquo;s ready-made templates are on the Training page.</DialogDescription>
+            <DialogDescription>Start blank, or from one of your templates. Ready-made templates are on the Training page.</DialogDescription>
           </DialogHeader>
           {open ? <NewProgramForm templates={templates} /> : null}
         </DialogContent>

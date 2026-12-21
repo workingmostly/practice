@@ -3,7 +3,8 @@
 import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronRight, LayoutGrid, LifeBuoy, Search, Settings } from "lucide-react"
+import { BookOpen, ChevronRight, LayoutGrid, LifeBuoy, MessageSquareHeart, Search, Settings } from "lucide-react"
+import { openFeedback } from "@/components/feedback/feedback-dialog"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { ALL_NAV, HELP_URL, MOBILE_TABS, NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
@@ -97,7 +98,9 @@ function TabBar({ meta, offers, pathname }: BarProps & { pathname: string }) {
           </Suspense>
           <ul className="mt-3 overflow-hidden rounded-2xl bg-muted/60">
             <MoreRow href="/settings" icon={<Settings />} label="Settings" active={pathname.startsWith("/settings")} onNavigate={() => setMore(false)} />
-            <MoreRow href={HELP_URL} icon={<LifeBuoy />} label="Help centre" external onNavigate={() => setMore(false)} />
+            <MoreRow href={HELP_URL} icon={<BookOpen />} label="Help centre" external onNavigate={() => setMore(false)} />
+            <MoreButton icon={<LifeBuoy />} label="Support" onClick={() => { setMore(false); openFeedback("support") }} />
+            <MoreButton icon={<MessageSquareHeart />} label="Feedback" onClick={() => { setMore(false); openFeedback("feedback") }} />
           </ul>
         </SheetContent>
       </Sheet>
@@ -144,6 +147,16 @@ function Tile({ item, note, active, onNavigate }: { item: NavItem; note?: string
           <span className={cn("block h-4 truncate text-[11px]/4", active ? "text-background/70" : "text-muted-foreground")}>{note}</span>
         </span>
       </Link>
+    </li>
+  )
+}
+
+function MoreButton({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+  return (
+    <li className="border-b border-background/70 last:border-0">
+      <button type="button" onClick={onClick} className="flex h-12 w-full items-center gap-3 px-4 text-left text-sm font-medium [&>svg:first-child]:size-5 [&>svg:first-child]:text-muted-foreground">
+        {icon}<span className="flex-1">{label}</span><ChevronRight className="size-4 text-muted-foreground/60" />
+      </button>
     </li>
   )
 }

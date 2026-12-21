@@ -29,7 +29,7 @@ async function Play({ params, searchParams }: Pick<PageProps<"/training/[id]/pla
 
   const wanted = typeof sp.client === "string" ? sp.client : null
   const client = wanted ? data.clients.find((c) => c.id === wanted) ?? null : null
-  const { supabase } = await getScope()
+  const { supabase, workspace } = await getScope()
   const { data: logs } = client
     ? await supabase.from("workout_logs").select("day_position, entries")
         .eq("client_id", client.id).eq("program_id", id).order("finished_at", { ascending: false }).limit(60)
@@ -48,6 +48,7 @@ async function Play({ params, searchParams }: Pick<PageProps<"/training/[id]/pla
       onSave={logWorkout.bind(null, id)}
       clients={client ? [] : data.onProgram.map((c) => ({ id: c.id, name: c.name }))}
       clientId={client?.id ?? null}
+      apps={workspace.apps ?? []}
     />
   )
 }

@@ -4,9 +4,12 @@ import Link from "next/link"
 import { Play, Plus } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { PageHeader } from "@/components/page-header"
-import { WithoutPlan } from "@/components/programs/library-extras"
+import { AppsCallout } from "@/components/apps/apps-callout"
 import { NewProgram } from "@/components/programs/new-program"
 import { TemplateGallery } from "@/components/training/template-gallery"
+import { TemplateLabel } from "@/components/training/template-label"
+import { WeekBalance } from "@/components/training/week-balance"
+import { templateBalances } from "@/lib/data/balance"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
@@ -28,16 +31,14 @@ export default function Page() {
           </Suspense>
         }
       />
-      <div className="grid gap-12 px-4 py-5 sm:px-6 sm:py-6">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <Suspense fallback={<GridSkeleton />}>
-            <Programs />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
-            <WithoutPlan kind="training" />
-          </Suspense>
-        </div>
-        <TemplateGallery />
+      <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
+        <Suspense fallback={null}>
+          <AppsCallout kind="training" />
+        </Suspense>
+        <Suspense fallback={<GridSkeleton />}>
+          <Programs />
+        </Suspense>
+        <TemplateGallery balances={templateBalances()} />
       </div>
     </>
   )
@@ -65,7 +66,7 @@ async function Programs() {
           <div className="rounded-xl border border-dashed border-input px-5 py-8 text-center">
             <p className="font-medium">No programs yet</p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              Start from one of Practice&rsquo;s templates below, or build your own from a blank program.
+              Start from one of the templates below, or build your own from a blank program.
             </p>
           </div>
         )}
@@ -93,10 +94,15 @@ function ProgramGrid({ items }: { items: Program[] }) {
     <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
       {items.map((p) => (
         <li key={p.id} className="relative flex flex-col rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
-          <Link href={`/training/${p.id}`} className="font-medium after:absolute after:inset-0">{p.name}</Link>
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {p.dayNames.length ? p.dayNames.join(" · ") : "No days yet"}
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <Link href={`/training/${p.id}`} className="font-medium after:absolute after:inset-0">{p.name}</Link>
+            {p.isTemplate ? <TemplateLabel /> : null}
+          </div>
+          {p.balance.length ? (
+            <WeekBalance days={p.balance} className="mt-3" />
+          ) : (
+            <p className="mt-0.5 text-sm text-muted-foreground">No days yet</p>
+          )}
           <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
             {p.clients.length ? (
               <>
@@ -105,7 +111,7 @@ function ProgramGrid({ items }: { items: Program[] }) {
                 </span>
                 {p.clients.length} client{p.clients.length === 1 ? "" : "s"}
               </>
-            ) : p.isTemplate ? "Template" : "No clients yet"}
+            ) : p.isTemplate ? "Start new programs from it" : "No clients yet"}
             {p.days ? (
               <Button asChild size="sm" variant="outline" className="relative z-10 ml-auto h-7 gap-1 px-2 text-xs">
                 <Link href={`/training/${p.id}/play`}><Play className="size-3" /> Play</Link>

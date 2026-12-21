@@ -14,7 +14,7 @@ let token: string
 
 type Shared = {
   client: string
-  practice: { name: string; handle: string; accent: string }
+  practice: { name: string; handle: string; accent: string; apps: string[] }
   program: { name: string }
   days: { name: string; program_exercises: { name: string; sets: number }[] }[]
   last: Record<string, unknown[]>
@@ -53,6 +53,11 @@ describe("plan links", () => {
     expect(p).toMatchObject({ client: "Dan", practice: { name: "Rob Coaching", handle: "rob" }, program: { name: "Upper / lower" } })
     expect(p?.days).toMatchObject([{ name: "Upper", program_exercises: [{ name: "Bench Press", sets: 4 }] }])
     expect(JSON.stringify(p)).not.toContain(client)
+  })
+
+  it("carry the apps the practice offers its clients", async () => {
+    await asUser(db, COACH, () => db.query(`update public.workspaces set apps = '{strong}' where id = $1`, [ws]))
+    expect((await shared(token))?.practice.apps).toEqual(["strong"])
   })
 
   it("show nothing for an unknown link, or once the program has ended", async () => {

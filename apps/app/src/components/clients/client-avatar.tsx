@@ -1,3 +1,4 @@
+import { LIGHT_ICONS } from "@/lib/clients"
 import { initials, tint } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -14,7 +15,7 @@ export function ClientAvatar({ name, src, className }: { name: string; src?: str
 
 export function AppIcon({ src, label, className }: { src: string | null; label: string; className?: string }) {
   return src ? (
-    <img src={src} alt={label} title={label} className={cn("size-5 rounded-[5px]", className)} />
+    <img src={src} alt={label} title={label} className={cn("size-5 rounded-[5px]", LIGHT_ICONS.has(src) && "border border-black/10", className)} />
   ) : (
     <span title={label} className={cn("grid size-5 place-items-center rounded-[5px] bg-muted text-[10px] font-semibold text-muted-foreground", className)}>
       {label.slice(0, 2)}

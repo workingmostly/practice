@@ -3,13 +3,14 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
+import { BookOpen, Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
   DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { InstallMenuItem } from "@/components/install/install-guide"
+import { openFeedback } from "@/components/feedback/feedback-dialog"
 import { HELP_URL } from "@/lib/nav"
 import { PROFILE_HOST } from "@/lib/profile"
 import { toast } from "sonner"
@@ -81,8 +82,10 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <a href={HELP_URL} target="_blank" rel="noreferrer"><LifeBuoy /> Help centre</a>
+          <a href={HELP_URL} target="_blank" rel="noreferrer"><BookOpen /> Help centre</a>
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openFeedback("support")}><LifeBuoy /> Support</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openFeedback("feedback")}><MessageSquareHeart /> Feedback</DropdownMenuItem>
         {admin ? (
           <DropdownMenuItem asChild>
             <Link href="/admin"><ShieldCheck /> Admin</Link>

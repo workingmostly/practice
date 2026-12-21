@@ -1,39 +1,30 @@
 "use client"
 
 import { useActionState, useState } from "react"
-import { BicepsFlexed, CalendarDays, Dumbbell, Flame, Footprints, House, Loader2, Sprout, type LucideIcon } from "lucide-react"
+import { CalendarDays, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createProgram } from "@/app/(app)/training/actions"
 import { PRACTICE_TEMPLATES, TEMPLATE_GOALS, type PracticeTemplate, type TemplateGoal } from "@/lib/practice-templates"
+import type { DayBalance } from "@/lib/exercises/balance"
 import { cn } from "@/lib/utils"
-
-/** Each goal's look: an icon on a soft tint, so the gallery scans by goal at a glance. */
-const GOAL_LOOK: Record<TemplateGoal, { icon: LucideIcon; tile: string }> = {
-  start: { icon: Sprout, tile: "bg-emerald-50 text-emerald-700" },
-  strength: { icon: Dumbbell, tile: "bg-stone-100 text-stone-700" },
-  muscle: { icon: BicepsFlexed, tile: "bg-orange-50 text-orange-700" },
-  home: { icon: House, tile: "bg-sky-50 text-sky-700" },
-  conditioning: { icon: Flame, tile: "bg-rose-50 text-rose-700" },
-  running: { icon: Footprints, tile: "bg-violet-50 text-violet-700" },
-}
+import { TemplateLabel } from "./template-label"
+import { WeekBalance } from "./week-balance"
 
 const perWeek = (n: number) => `${n} day${n === 1 ? "" : "s"} a week`
 
 /** Practice's ready-made programs, filtered by goal. Opening one previews it, and "Use this" makes it the coach's own. */
-export function TemplateGallery() {
+export function TemplateGallery({ balances }: { balances: Record<string, DayBalance[]> }) {
   const [goal, setGoal] = useState<TemplateGoal | "all">("all")
   const [open, setOpen] = useState<PracticeTemplate | null>(null)
   const shown = PRACTICE_TEMPLATES.filter((t) => goal === "all" || t.goal === goal)
 
   return (
     <section>
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">Practice templates</h2>
-        <p className="text-sm text-muted-foreground">Ready to use. Each becomes your own copy to change.</p>
-      </div>
+      <h2 className="text-base font-semibold">Templates</h2>
+      <p className="mt-0.5 text-sm text-muted-foreground">Ready to use. Each becomes your own copy to change.</p>
       <div className="mt-3 mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by goal">
         {(["all", ...Object.keys(TEMPLATE_GOALS)] as const).map((g) => (
           <button
@@ -53,7 +44,6 @@ export function TemplateGallery() {
 
       <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
         {shown.map((t) => {
-          const { icon: Icon, tile } = GOAL_LOOK[t.goal]
           return (
             <li key={t.key}>
               <button
@@ -61,19 +51,13 @@ export function TemplateGallery() {
                 onClick={() => setOpen(t)}
                 className="group flex h-full w-full flex-col rounded-xl border border-hairline p-4 text-left transition-shadow hover:shadow-card"
               >
-                <div className="flex items-start gap-3">
-                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tile)}><Icon className="size-5" /></span>
-                  <div className="min-w-0">
-                    <p className="font-medium">{t.name}</p>
-                    <p className="text-xs text-muted-foreground">{[perWeek(t.perWeek), t.level, t.equipment].join(" · ")}</p>
-                  </div>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-medium">{t.name}</p>
+                  <TemplateLabel />
                 </div>
-                <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{t.summary}</p>
-                <div className="mt-auto flex flex-wrap gap-1 pt-3">
-                  {t.days.map((d) => (
-                    <span key={d.name} className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">{d.name}</span>
-                  ))}
-                </div>
+                <p className="text-xs text-muted-foreground">{[perWeek(t.perWeek), t.level, t.equipment].join(" · ")}</p>
+                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{t.summary}</p>
+                <WeekBalance days={balances[t.key] ?? []} className="mt-auto pt-4" />
               </button>
             </li>
           )
@@ -82,29 +66,27 @@ export function TemplateGallery() {
 
       <Dialog open={open !== null} onOpenChange={(v) => { if (!v) setOpen(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-          {open ? <Preview template={open} /> : null}
+          {open ? <Preview template={open} balance={balances[open.key] ?? []} /> : null}
         </DialogContent>
       </Dialog>
     </section>
   )
 }
 
-function Preview({ template: t }: { template: PracticeTemplate }) {
+function Preview({ template: t, balance }: { template: PracticeTemplate; balance: DayBalance[] }) {
   const [state, action, pending] = useActionState(createProgram, null)
-  const { icon: Icon, tile } = GOAL_LOOK[t.goal]
   return (
     <>
       <DialogHeader>
-        <div className="flex items-center gap-3">
-          <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", tile)}><Icon className="size-5" /></span>
-          <div>
-            <DialogTitle>{t.name}</DialogTitle>
-            <p className="text-sm text-muted-foreground">
-              {[perWeek(t.perWeek), t.level, t.equipment, t.weeks ? `${t.weeks} weeks` : null].filter(Boolean).join(" · ")}
-            </p>
-          </div>
+        <div className="flex items-center gap-2">
+          <DialogTitle>{t.name}</DialogTitle>
+          <TemplateLabel />
         </div>
+        <p className="text-sm text-muted-foreground">
+          {[perWeek(t.perWeek), t.level, t.equipment, t.weeks ? `${t.weeks} weeks` : null].filter(Boolean).join(" · ")}
+        </p>
         <DialogDescription className="pt-2">{t.summary}</DialogDescription>
+        <WeekBalance days={balance} className="pt-3" />
       </DialogHeader>
 
       <div className="grid gap-3 sm:grid-cols-2">

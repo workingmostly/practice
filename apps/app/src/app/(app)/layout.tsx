@@ -1,3 +1,4 @@
+import { FeedbackHost } from "@/components/feedback/feedback-dialog"
 import { Suspense } from "react"
 import { getNavMeta, getOffers, hasAiApp } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
@@ -56,6 +57,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <CommandPalette offers={offers} />
         </Suspense>
         <InstallGuideHost />
+        <FeedbackHost />
       </div>
     </PaletteProvider>
   )

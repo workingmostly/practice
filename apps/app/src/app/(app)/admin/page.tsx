@@ -6,7 +6,7 @@ import { QualificationReviews } from "@/components/admin/qualifications"
 import { InviteForm, WaitlistRows } from "@/components/admin/waitlist"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
-import { getAdmin, getIdentityReviews, getQualificationReviews, type Account } from "@/lib/data/admin"
+import { getAdmin, getFeedback, getIdentityReviews, getQualificationReviews, type Account, type FeedbackItem } from "@/lib/data/admin"
 import { formatDay, formatWhen } from "@/lib/format"
 import { PROFILE_HOST } from "@/lib/profile"
 
@@ -27,7 +27,8 @@ export default function Page() {
 }
 
 async function Admin() {
-  const [{ waitlist, accounts, activeThisWeek: active }, qualifications, identities] = await Promise.all([getAdmin(), getQualificationReviews(), getIdentityReviews()])
+  const [{ waitlist, accounts, activeThisWeek: active }, qualifications, identities, feedback] = await Promise.all([getAdmin(), getQualificationReviews(), getIdentityReviews(), getFeedback()])
+  const byId = new Map(accounts.map((a) => [a.id, a]))
   const toCheck = qualifications.filter((q) => q.status === "pending").length
   const practicesToCheck = identities.filter((c) => c.status === "pending").length
   const waiting = waitlist.filter((w) => !w.invitedAt && !w.signedUpAt).length
@@ -56,6 +57,14 @@ async function Admin() {
         <QualificationReviews list={qualifications} />
       </Card>
 
+      <Card title="Support and feedback" description="Sent from Support and Feedback in the practice menu. Reply to help requests by email.">
+        {feedback.length ? (
+          <ul className="divide-y divide-hairline">
+            {feedback.map((f) => <FeedbackRow key={f.id} item={f} from={byId.get(f.userId)} />)}
+          </ul>
+        ) : <p className="text-sm text-muted-foreground">Nothing yet.</p>}
+      </Card>
+
       <Card title="Invite someone" description="They can sign up with Google or email straight away. Practice doesn’t email them, so send them the invite message.">
         <InviteForm />
       </Card>
@@ -70,6 +79,23 @@ async function Admin() {
         </ul>
       </Card>
     </>
+  )
+}
+
+function FeedbackRow({ item: f, from }: { item: FeedbackItem; from?: Account }) {
+  return (
+    <li className="grid gap-1 py-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+        <span className={f.kind === "support" ? "rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-200" : "rounded-full bg-muted px-2 py-0.5 font-medium text-foreground"}>
+          {f.kind === "support" ? "Support" : "Feedback"}
+        </span>
+        <span className="font-medium text-foreground">{from?.name ?? from?.email ?? "Unknown account"}</span>
+        {from?.email ? (from.name ? <a href={`mailto:${from.email}`} className="hover:text-foreground hover:underline">{from.email}</a> : null) : null}
+        {from?.practice ? <span>· {from.practice}</span> : null}
+        <span className="ml-auto">{formatWhen(f.createdAt)}{f.page ? ` · ${f.page}` : ""}</span>
+      </div>
+      <p className="text-sm whitespace-pre-wrap">{f.message}</p>
+    </li>
   )
 }
 

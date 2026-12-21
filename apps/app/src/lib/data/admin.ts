@@ -75,3 +75,14 @@ export async function getIdentityReviews(): Promise<IdentityReview[]> {
     status: c.status, requestedAt: c.requested_at, reviewedAt: c.reviewed_at, reviewer: c.reviewer, note: c.review_note,
   }))
 }
+
+export type FeedbackItem = { id: string; userId: string; kind: "feedback" | "support"; message: string; page: string | null; createdAt: string }
+
+/** What coaches have sent from Support and Feedback, newest first. Admins only. */
+export async function getFeedback(): Promise<FeedbackItem[]> {
+  if (!(await isPlatformAdmin())) notFound()
+  const supabase = await createClient()
+  const { data, error } = await supabase.from("feedback").select("id, user_id, kind, message, page, created_at").order("created_at", { ascending: false }).limit(200)
+  if (error) throw error
+  return data.map((f) => ({ id: f.id, userId: f.user_id, kind: f.kind === "support" ? "support" : "feedback", message: f.message, page: f.page, createdAt: f.created_at }))
+}

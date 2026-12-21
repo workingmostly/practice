@@ -12,7 +12,7 @@ import { logSharedWorkout } from "./actions"
 
 type Shared = {
   client: string
-  practice: { name: string; handle: string; logo_url: string | null; accent: string }
+  practice: { name: string; handle: string; logo_url: string | null; accent: string; apps?: string[] }
   program: { id: string; name: string; description: string | null; weeks: number | null }
   days: SavedDay[]
   last: Record<string, LogEntry[]>
@@ -53,6 +53,7 @@ async function Plan({ params }: Pick<PageProps<"/w/[token]">, "params">) {
         return logSharedWorkout(token, log)
       }}
       accent={p.practice.accent}
+      apps={p.practice.apps ?? []}
     />
   )
 }

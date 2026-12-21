@@ -26,13 +26,13 @@ export const GOAL_PRESETS = [
 export const MAX_GOALS = 10
 export const MAX_GOAL_LENGTH = 60
 
+/** App icons that are white, so they need an edge to stand off a white page. */
+export const LIGHT_ICONS = new Set(["/icons/cronometer.png"])
+
 export const TRAINING_APPS = [
   { value: "hevy", label: "Hevy", icon: "/icons/hevy.png" },
   { value: "strong", label: "Strong", icon: "/icons/strong.png" },
-  { value: "runna", label: "Runna", icon: "/icons/runna.png" },
   { value: "garmin", label: "Garmin", icon: "/icons/garmin.png" },
-  { value: "strava", label: "Strava", icon: "/icons/strava.png" },
-  { value: "trainingpeaks", label: "TrainingPeaks", icon: "/icons/trainingpeaks.png" },
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },
 ] as const

@@ -34,6 +34,22 @@ type Props = {
   clientId?: string | null
   /** The practice's colour on a client's link. */
   accent?: string
+  /** The apps the practice offers its clients (Apps page). Those that take a program are offered here. */
+  apps?: string[]
+}
+
+/** Apps a client can copy a program into, in order. */
+const PROGRAM_APPS = [
+  { value: "hevy", label: "Hevy" },
+  { value: "strong", label: "Strong" },
+] as const
+type ProgramApp = (typeof PROGRAM_APPS)[number]["value"]
+
+/** The practice's chosen ones, or all of them if it hasn't chosen any training app yet. */
+const offeredApps = (apps: string[] | undefined) => {
+  const chosen = PROGRAM_APPS.filter((a) => apps?.includes(a.value))
+  const choseAny = (apps ?? []).some((a) => ["hevy", "strong", "garmin"].includes(a))
+  return choseAny ? chosen : [...PROGRAM_APPS]
 }
 
 type Saved = { day: number; current: number; startedAt: number; values: DoneSet[][] }
@@ -93,7 +109,8 @@ const clock = (ms: number) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`
 }
 
-function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref, onSave, clients = [], clientId = null }: Props) {
+function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref, onSave, clients = [], clientId = null, apps }: Props) {
+  const offered = offeredApps(apps)
   const saved = useMemo(() => load(storageKey), [storageKey])
   const startDay = saved?.day ?? (initialDay != null && days[initialDay] ? initialDay : null)
   const [day, setDay] = useState<number | null>(startDay)
@@ -165,8 +182,9 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
         last={last}
         exitHref={exitHref}
         onPick={begin}
+        offered={offered}
         onGuide={() => setGuide(true)}
-        guide={<AppGuide open={guide} onOpenChange={setGuide} days={days} />}
+        guide={offered.length ? <AppGuide open={guide} onOpenChange={setGuide} days={days} offered={offered} /> : null}
       />
     )
   }
@@ -464,7 +482,8 @@ function SetTable({ exercise, plan, sets, last, onEdit, onTick }: {
   )
 }
 
-function DayPicker({ title, subtitle, days, last, exitHref, onPick, onGuide, guide }: {
+function DayPicker({ title, subtitle, days, last, exitHref, offered, onPick, onGuide, guide }: {
+  offered: { value: ProgramApp; label: string }[]
   title: string
   subtitle?: string
   days: PlayerDay[]
@@ -511,17 +530,18 @@ function DayPicker({ title, subtitle, days, last, exitHref, onPick, onGuide, gui
         })}
       </ol>
       <div className="mt-auto px-4 pt-8 pb-[max(env(safe-area-inset-bottom),20px)]">
-        <button type="button" onClick={onGuide} className="flex w-full items-center gap-3 rounded-2xl bg-muted/50 p-3.5 text-left hover:bg-muted">
-          <span className="flex -space-x-1.5">
-            <img src="/icons/hevy.png" alt="" className="size-8 rounded-lg ring-2 ring-background" />
-            <img src="/icons/strong.png" alt="" className="size-8 rounded-lg ring-2 ring-background" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Prefer your own app?</span>
-            <span className="block text-xs text-muted-foreground">Set these workouts up in Hevy or Strong</span>
-          </span>
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </button>
+        {offered.length ? (
+          <button type="button" onClick={onGuide} className="flex w-full items-center gap-3 rounded-2xl bg-muted/50 p-3.5 text-left hover:bg-muted">
+            <span className="flex -space-x-1.5">
+              {offered.map((a) => <img key={a.value} src={`/icons/${a.value}.png`} alt="" className="size-8 rounded-lg ring-2 ring-background" />)}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">Prefer your own app?</span>
+              <span className="block text-xs text-muted-foreground">Set these workouts up in {offered.map((a) => a.label).join(" or ")}</span>
+            </span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </button>
+        ) : null}
       </div>
       {guide}
     </div>
@@ -538,9 +558,14 @@ const asPlanDay = (d: PlayerDay): PlanDay => ({
  * Setting the program up in Hevy or Strong: each exercise by the name it has in that app, so it's quick to
  * find, with its sets. Neither app lets anyone else add a routine for you, so this is the reliable way in.
  */
-function AppGuide({ open, onOpenChange, days }: { open: boolean; onOpenChange: (v: boolean) => void; days: PlayerDay[] }) {
-  const [app, setApp] = useState<"hevy" | "strong">("hevy")
-  const label = app === "hevy" ? "Hevy" : "Strong"
+function AppGuide({ open, onOpenChange, days, offered }: {
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  days: PlayerDay[]
+  offered: { value: ProgramApp; label: string }[]
+}) {
+  const [app, setApp] = useState<ProgramApp>(offered[0].value)
+  const label = offered.find((a) => a.value === app)?.label ?? app
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
@@ -550,19 +575,21 @@ function AppGuide({ open, onOpenChange, days }: { open: boolean; onOpenChange: (
             In {label}, make a routine for each day and add these exercises. They&rsquo;re named as {label} names them.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-          {(["hevy", "strong"] as const).map((a) => (
-            <button
-              key={a}
-              type="button"
-              onClick={() => setApp(a)}
-              aria-pressed={app === a}
-              className={cn("flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium", app === a ? "bg-background shadow-sm" : "text-muted-foreground")}
-            >
-              <img src={`/icons/${a}.png`} alt="" className="size-5 rounded" /> {a === "hevy" ? "Hevy" : "Strong"}
-            </button>
-          ))}
-        </div>
+        {offered.length > 1 ? (
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+            {offered.map((a) => (
+              <button
+                key={a.value}
+                type="button"
+                onClick={() => setApp(a.value)}
+                aria-pressed={app === a.value}
+                className={cn("flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium", app === a.value ? "bg-background shadow-sm" : "text-muted-foreground")}
+              >
+                <img src={`/icons/${a.value}.png`} alt="" className="size-5 rounded" /> {a.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="grid gap-3">
           {days.map((d) => (
             <div key={d.position} className="rounded-xl border border-hairline">

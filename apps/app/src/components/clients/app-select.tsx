@@ -2,7 +2,7 @@
 
 import { CircleSlash, Ellipsis } from "lucide-react"
 import { IconSelect, OptionTile, type IconOption } from "@/components/ui/icon-select"
-import { CONTACT_METHODS, NUTRITION_APPS, STATUSES, TRAINING_APPS } from "@/lib/clients"
+import { CONTACT_METHODS, LIGHT_ICONS, NUTRITION_APPS, STATUSES, TRAINING_APPS } from "@/lib/clients"
 import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
 
@@ -11,7 +11,7 @@ type App = { readonly value: string; readonly label: string; readonly icon: stri
 export function appOption(a: App): IconOption {
   if (a.value === "none") return { value: a.value, label: "Doesn't use one", icon: <OptionTile><CircleSlash /></OptionTile> }
   if (a.value === "other") return { value: a.value, label: "Something else", icon: <OptionTile><Ellipsis /></OptionTile> }
-  return { value: a.value, label: a.label, icon: <OptionTile src={a.icon}>{a.label.slice(0, 2)}</OptionTile> }
+  return { value: a.value, label: a.label, icon: <OptionTile src={a.icon} className={a.icon && LIGHT_ICONS.has(a.icon) ? "border border-black/10" : undefined}>{a.label.slice(0, 2)}</OptionTile> }
 }
 
 const brands = (apps: readonly App[]) => apps.filter((a) => a.value !== "other" && a.value !== "none")

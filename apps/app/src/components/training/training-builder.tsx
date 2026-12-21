@@ -30,7 +30,7 @@ function tidySupersets(day: PlanDay) {
 
 /**
  * Builds a plan's days set by set. Controlled: the page holds the days, so it can save them.
- * `aside` goes under the client view (clients on the plan, say).
+ * `aside` sits at the top of the right-hand column (clients on the plan, say), above the client view.
  */
 export function TrainingBuilder({
   library, days, onDaysChange, onCreateCustom, aside,
@@ -70,7 +70,7 @@ export function TrainingBuilder({
   const letters = supersetLetters(day)
 
   return (
-    <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
         {/* Days */}
         <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Days">
@@ -224,11 +224,12 @@ export function TrainingBuilder({
         </button>
       </div>
 
-      <aside className="grid gap-6 xl:sticky xl:top-20">
+      {/* Who it's for first, where it's seen; then how the day looks on a client's phone. */}
+      <aside className="grid gap-6 max-lg:-order-1 lg:sticky lg:top-20">
+        {aside}
         <div className="hidden xl:block">
           <ClientPreview day={day} dayIndex={active} byId={byId} minutes={minutes} />
         </div>
-        {aside}
       </aside>
 
       <ExercisePicker

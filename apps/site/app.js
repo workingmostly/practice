@@ -113,7 +113,7 @@
   var win = $('.win');
   var drawer = $('[data-drawer]');
   if (win && drawer) {
-    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', runna: 'Runna', myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', macro: 'Macro' };
+    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', macro: 'Macro' };
     // In the same order as the rows: sorted by name, as the app sorts them.
     var CLIENTS = [
       { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Competition prep', email: 'ella@example.com', since: 'Mon 4 Aug', apps: ['hevy', 'macro'],
@@ -254,7 +254,7 @@
       var r = doc.createElement('div');
       r.className = 'tr is-new'; r.setAttribute('role', 'row');
       r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">GW</i>Gemma Wood</span><span role="cell"><span class="none">None booked</span></span>'
-        + '<span role="cell" class="prog"><span class="none">Not set</span></span><span role="cell" class="apps2"><img src="icons/strava.png" alt=""></span>'
+        + '<span role="cell" class="prog"><span class="none">Not set</span></span><span role="cell" class="apps2"><img src="icons/hevy.png" alt=""></span>'
         + '<span role="cell" class="goals"><span class="tag">Get fitter</span></span><span role="cell"><span class="none">Not set</span></span>'
         + '<span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>';
       header.after(r);

@@ -1,20 +1,16 @@
 import { poseByName, poseFor } from "@/lib/exercises/figure"
+import { REGION, type Region } from "@/lib/exercises/balance"
 import { MUSCLES, type Exercise, type Muscle } from "@/lib/exercises/types"
 import { ExerciseFigure } from "./exercise-figure"
 import { cn } from "@/lib/utils"
 
-/** Muscle groups grouped into regions, each with a soft tint, so a day's balance is readable at a glance. */
-const REGION: Record<Muscle, "push" | "pull" | "legs" | "core" | "other"> = {
-  chest: "push", shoulders: "push", triceps: "push",
-  lats: "pull", upper_back: "pull", lower_back: "pull", traps: "pull", biceps: "pull", forearms: "pull",
-  quadriceps: "legs", hamstrings: "legs", glutes: "legs", calves: "legs", adductors: "legs", abductors: "legs",
-  abdominals: "core", full_body: "other", cardio: "other",
-}
-const TINT = {
+/** A soft tint for each region (see lib/exercises/balance), so a day reads at a glance. */
+const TINT: Record<Region, string> = {
   push: "bg-[oklch(0.94_0.035_45)] text-[oklch(0.45_0.09_45)]",
   pull: "bg-[oklch(0.94_0.03_240)] text-[oklch(0.42_0.08_240)]",
   legs: "bg-[oklch(0.94_0.035_150)] text-[oklch(0.42_0.08_150)]",
   core: "bg-[oklch(0.94_0.03_300)] text-[oklch(0.44_0.08_300)]",
+  cardio: "bg-[oklch(0.94_0.03_10)] text-[oklch(0.45_0.09_10)]",
   other: "bg-muted text-muted-foreground",
 }
 export const muscleTint = (m: Muscle) => TINT[REGION[m]]

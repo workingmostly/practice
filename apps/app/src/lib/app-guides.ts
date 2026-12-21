@@ -8,21 +8,9 @@ export const APP_GUIDES: Record<string, { how: string; steps: string[] }> = {
     how: "Strong has no sharing feed, so clients export or screenshot workouts.",
     steps: ["Ask the client to share a workout from Strong's history (Share > Image or Text).", "Or export everything from Settings > Export data as a CSV and send it before check-ins."],
   },
-  runna: {
-    how: "Runna syncs runs to Strava and Garmin, so follow the client there.",
-    steps: ["Ask the client to connect Runna to Strava in Runna's settings.", "Follow them on Strava to see each run with pace and heart rate."],
-  },
   garmin: {
     how: "Connect with the client in Garmin Connect.",
     steps: ["Send a connection request to the client in Garmin Connect.", "Ask them to share activities with connections in their privacy settings."],
-  },
-  strava: {
-    how: "Follow the client on Strava.",
-    steps: ["Follow the client on Strava and ask them to approve you if their profile is private.", "Check their activities before each check-in."],
-  },
-  trainingpeaks: {
-    how: "Coach the client inside TrainingPeaks.",
-    steps: ["Invite the client to your TrainingPeaks coach account.", "Their completed workouts and metrics show in your calendar there."],
   },
   myfitnesspal: {
     how: "Become friends with the client and they can share their diary.",

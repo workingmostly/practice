@@ -292,8 +292,8 @@ function ConnectGoogle({ state }: { state: "ready" | "unavailable" | "owner" }) 
             <span className="relative">
               <img src="/icons/googlecalendar.png" alt="" className="size-12 rounded-xl bg-white shadow-sm ring-1 ring-black/5" />
               {/* One fine grey edge, so it stands off the Calendar icon behind it. */}
-              <span className="absolute -right-2 -bottom-2 size-6 overflow-hidden rounded-md bg-white after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/15 after:ring-inset">
-                <img src="/icons/googlemeet.png" alt="" className="size-full scale-[1.03] object-cover" />
+              <span className="absolute -right-2.5 -bottom-2.5 grid size-7 place-items-center rounded-lg bg-white shadow-sm ring-1 ring-black/10">
+                <img src="/icons/googlemeet.png" alt="" className="size-5 object-contain" />
               </span>
             </span>
           </div>

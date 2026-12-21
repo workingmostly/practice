@@ -2,6 +2,7 @@ import "server-only"
 import { getScope } from "@/lib/dal"
 import { env } from "@/lib/env"
 import type { SavedDay } from "@/lib/exercises/convert"
+import { programBalance } from "./balance"
 
 type Person = { id: string; name: string; avatar_url: string | null }
 
@@ -9,7 +10,7 @@ export async function listPrograms() {
   const { supabase, wsId } = await getScope()
   const { data } = await supabase
     .from("programs")
-    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(name, position), client_programs(is_current, clients(id, name, avatar_url))")
+    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(name, position, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset)), client_programs(is_current, clients(id, name, avatar_url))")
     .eq("workspace_id", wsId)
     .order("updated_at", { ascending: false })
   return (data ?? []).map((p) => ({
@@ -20,6 +21,7 @@ export async function listPrograms() {
     archived: Boolean(p.archived_at),
     days: p.program_days.length,
     dayNames: [...p.program_days].sort((a, b) => a.position - b.position).map((d) => d.name),
+    balance: programBalance(p.program_days as SavedDay[]),
     clients: p.client_programs.filter((c) => c.is_current && c.clients).map((c) => c.clients as Person),
   }))
 }

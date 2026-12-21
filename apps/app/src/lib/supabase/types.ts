@@ -482,6 +482,45 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          message: string
+          page: string | null
+          user_id: string
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          message: string
+          page?: string | null
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          message?: string
+          page?: string | null
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inbox_items: {
         Row: {
           archived_at: string | null
@@ -1300,6 +1339,7 @@ export type Database = {
       }
       workspaces: {
         Row: {
+          apps: string[]
           accepting_clients: boolean
           bio: string | null
           booking_url: string | null
@@ -1329,6 +1369,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          apps?: string[]
           accepting_clients?: boolean
           bio?: string | null
           booking_url?: string | null
@@ -1356,6 +1397,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          apps?: string[]
           accepting_clients?: boolean
           bio?: string | null
           booking_url?: string | null

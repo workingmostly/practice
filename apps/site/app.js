@@ -357,25 +357,100 @@
     chaps.forEach(function (c) { c.classList.add('is-in'); });
   }
 
-  /* ---------- Billing: a bank transfer is marked as paid, on a loop ---------- */
-  var billRow = $('[data-bill-row]');
-  if (billRow && !reduceMotion) {
-    var billStatus = $('[data-bill-status]'), billMenu = $('[data-bill-menu]'), billMark = $('[data-bill-mark]'), billTimers = [];
-    var bLater = function (ms, fn) { billTimers.push(setTimeout(fn, ms)); };
-    var setUnpaid = function () { billStatus.textContent = 'Unpaid'; billStatus.className = 'tag tag--amber'; billRow.classList.remove('is-hl'); billMenu.classList.remove('is-on'); billMark.classList.remove('is-press'); };
-    var billRun = function () {
-      setUnpaid();
-      bLater(1600, function () { billRow.classList.add('is-hl'); billMenu.classList.add('is-on'); });
-      bLater(2800, function () { billMark.classList.add('is-press'); });
-      bLater(3300, function () { billMenu.classList.remove('is-on'); billStatus.textContent = 'Paid'; billStatus.className = 'tag tag--green'; });
-      bLater(4200, function () { billRow.classList.remove('is-hl'); });
-      bLater(8200, billRun);
-    };
-    whenVisible(billRow, function (on) {
-      billTimers.forEach(clearTimeout); billTimers = [];
-      if (on) billRun(); else setUnpaid();
+  /* ---------- Why Practice: each chapter's scene fits its column, and plays when on screen ---------- */
+  var scenes = $$('.scn[data-scene]');
+  var fitScenes = function () {
+    scenes.forEach(function (s) {
+      if (innerWidth <= 640) { s.style.zoom = ''; return; }
+      var box = s.parentNode, cs = getComputedStyle(box);
+      var room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      // phone scenes sit 40px right of centre, so they need that much room again on each side
+      var w = parseFloat(getComputedStyle(s).width) / (parseFloat(s.style.zoom) || 1) + (s.classList.contains('scn--ph') ? 80 : 0);
+      s.style.zoom = Math.min(1.08, room / w).toFixed(3);
     });
-  }
+  };
+  if (scenes.length) { fitScenes(); addEventListener('resize', fitScenes); }
+
+  var loopScene = function (name, run) {
+    var s = $('.scn[data-scene="' + name + '"]');
+    if (!s) return;
+    var timers = [];
+    var later = function (ms, fn) { timers.push(setTimeout(fn, ms)); };
+    if (reduceMotion) { run(s, function (ms, fn) { fn(); }, true); return; }
+    whenVisible(s, function (on) {
+      timers.forEach(clearTimeout); timers = [];
+      if (on) run(s, later, false);
+    });
+  };
+
+  // 01: the plan is sent, and lands in each client's app
+  loopScene('train', function (s, later, still) {
+    var btn = $('[data-send]', s), dests = $$('[data-dest]', s);
+    var cycle = function () {
+      s.classList.remove('is-go'); dests.forEach(function (d) { d.classList.remove('is-got'); });
+      later(900, function () { btn.classList.add('is-press'); });
+      later(1150, function () { btn.classList.remove('is-press'); s.classList.add('is-go'); });
+      dests.forEach(function (d, i) { later(1700 + i * 450, function () { d.classList.add('is-got'); }); });
+      if (!still) later(8000, cycle);
+    };
+    cycle();
+  });
+
+  // 02: the targets land in each food app
+  loopScene('food', function (s, later) {
+    s.classList.add('is-go');
+    $$('[data-dest]', s).forEach(function (d, i) { later(900 + i * 500, function () { d.classList.add('is-got'); }); });
+  });
+
+  // 03: the client looks at both ways to pay, then pays
+  loopScene('pay', function (s, later, still) {
+    var seg = $('[data-pay-seg]', s), tabs = $$('span', seg);
+    var bank = function (on) { s.classList.toggle('is-bank', on); seg.classList.toggle('is-bank', on); tabs[0].classList.toggle('is-on', !on); tabs[1].classList.toggle('is-on', on); };
+    if (still) { s.classList.add('is-paid'); return; }
+    var cycle = function () {
+      bank(false); s.classList.remove('is-paid');
+      later(2600, function () { bank(true); });
+      later(5600, function () { bank(false); });
+      later(6600, function () { s.classList.add('is-paid'); });
+      later(10200, cycle);
+    };
+    cycle();
+  });
+
+  // 04: notes from the call appear on the check-in, a line at a time
+  loopScene('cal', function (s, later, still) {
+    if (still) return;
+    var items = $$('[data-notes] li', s);
+    var cycle = function () {
+      s.classList.add('is-typing'); items.forEach(function (li) { li.classList.remove('is-on'); });
+      items.forEach(function (li, i) { later(1000 + i * 800, function () { li.classList.add('is-on'); }); });
+      later(9000, cycle);
+    };
+    cycle();
+  });
+
+  // 05: Home, then the inbox, then a client; each step does something
+  loopScene('mob', function (s, later, still) {
+    var scrs = $$('[data-scr]', s), tabs = $$('[data-tabs] span', s), toasts = $$('[data-mtoast]', s);
+    var tabFor = [0, 1, 2];
+    var show = function (i) {
+      scrs.forEach(function (sc, j) { sc.classList.toggle('is-on', i === j); sc.classList.toggle('is-off', j < i); sc.classList.remove('is-tapped'); });
+      tabs.forEach(function (t, j) { t.classList.toggle('is-on', j === tabFor[i]); });
+    };
+    if (still) { toasts.forEach(function (t) { t.classList.add('is-on'); }); return; }
+    var cycle = function () {
+      toasts.forEach(function (t) { t.classList.remove('is-on'); });
+      show(0);
+      later(900, function () { toasts[0].classList.add('is-on'); });
+      later(3400, function () { show(1); });
+      later(4400, function () { toasts[1].classList.add('is-on'); });
+      later(6900, function () { show(2); });
+      later(8100, function () { scrs[2].classList.add('is-tapped'); });
+      later(8500, function () { toasts[2].classList.add('is-on'); });
+      later(11500, cycle);
+    };
+    cycle();
+  });
 
   /* ---------- AI: example questions ---------- */
   var promptBtns = $$('.prompts [data-thread]');

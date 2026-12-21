@@ -1536,3 +1536,38 @@ body, .nav { background: #fff; }
 /* swap: white nav, paper hero band */
 .nav { background: #fff; }
 .hero { background: var(--paper); }
+
+/* ================= Section containers: two alternating treatments =================
+   Panel = paper fill, no stroke (white things inside stand out).
+   Card  = white fill with a stroke (paper things inside stand out).
+   After the feature tour: Integrations (panel) → Pricing (card) → AI (panel) → Sign-up (card). */
+:root { --wrap: min(1200px, calc(100% - 48px)); }
+.apps .frame::before, .pricing .plans::before, .start .frame::before { display: none; }
+.apps { padding: 24px 0 64px; }
+.apps__grid { width: var(--wrap); border-radius: 32px; background: var(--paper); }
+.apps__grid .sec-head { padding: 88px 48px; }
+.apps__grid .apps__row { padding: 48px 48px 48px 0; }
+/* pricing: heading on the page, plans in a stroked white card, the main plan in paper */
+.plans { width: var(--wrap); padding: 10px; margin-bottom: 120px; border: 1px solid var(--line); border-radius: 32px; background: #fff; }
+.plan--main { border-radius: 24px; }
+/* sign-up: stroked white card, the switching half in paper */
+.start { padding: 24px 0 120px; }
+.start__grid { width: var(--wrap); padding: 10px; border: 1px solid var(--line); border-radius: 32px; background: #fff; }
+.start__cell--switch { border-left: 0; border-radius: 24px; background: var(--paper); }
+.start__cell--switch::before { background: #fff; }
+@media (max-width: 960px) {
+  :root { --wrap: calc(100% - 24px); }
+  .apps__grid, .plans, .start__grid { border-radius: 24px; }
+  .start__cell--switch { border-top: 0; border-radius: 18px; }
+  .apps__grid .sec-head { padding: 48px 24px 8px; }
+  .apps__grid .apps__row { padding: 24px; }
+}
+@media (max-width: 900px) { .plans { padding: 8px; margin-bottom: 72px; } .plan--main { margin: 0; border-radius: 18px; } }
+
+/* mockup chrome in white so it lifts off the paper hero */
+.win__bar, .win__body { background: #fff; }
+.phone--app .phone__screen { background: #fff; }
+.pricing .frame::before { display: none; }
+.pricing .sec-head { padding-top: 120px; }
+.apps { padding-top: 96px; }
+@media (max-width: 960px) { .apps { padding-top: 48px; } }

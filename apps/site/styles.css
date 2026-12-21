@@ -1756,3 +1756,16 @@ button.mp__cta:hover { background: #2B2A28; }
 /* the estimate sits in the plan, not in a box of its own */
 .est { margin: 4px 0 24px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; }
 #why-h { max-width: none; }
+/* Gyms contact form, in the same pop-up as the waitlist */
+.ct__form { display: grid; gap: 12px; margin-top: 22px; }
+.ct__form[hidden] { display: none; }
+.ct__f { display: grid; gap: 5px; font-size: 13px; font-weight: 500; color: var(--ink); }
+.ct__f em { font-style: normal; font-weight: 400; color: var(--grey); }
+.ct__f input, .ct__f textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 400 15px/1.4 var(--sans); box-shadow: 0 1px 2px rgba(17, 17, 17, .04); }
+.ct__f input { height: 42px; }
+.ct__f textarea { resize: vertical; min-height: 96px; }
+.ct__f input:focus, .ct__f textarea:focus { outline: none; border-color: var(--ink); }
+.ct__f textarea::placeholder { color: var(--grey-2); }
+.ct__form .btn { margin-top: 4px; justify-self: start; }
+.ct .ct__msg:empty { display: none; }
+.ct .ct__msg { color: var(--ink); }

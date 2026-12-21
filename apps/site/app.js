@@ -409,10 +409,10 @@
     if (still) { s.classList.add('is-paid'); return; }
     var cycle = function () {
       bank(false); s.classList.remove('is-paid');
-      later(2600, function () { bank(true); });
-      later(5600, function () { bank(false); });
-      later(6600, function () { s.classList.add('is-paid'); });
-      later(10200, cycle);
+      later(900, function () { s.classList.add('is-paid'); });
+      later(3400, function () { bank(true); });
+      later(6400, function () { bank(false); });
+      later(8600, cycle);
     };
     cycle();
   });

@@ -1576,7 +1576,8 @@ body, .nav { background: #fff; }
 .tour::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }
 .ai { padding-bottom: 120px; }
 @media (max-width: 900px) { .ai { padding-bottom: 56px; } }
-.phone--hero .phone__screen { background: linear-gradient(#fff 0 72px, var(--paper) 72px); }
+/* the chrome (status bar + address bar) is white, carried down behind the profile's rounded top corners */
+.phone--hero .phone__screen, .phone__screen:has(.mp-url) { background: linear-gradient(#fff 0 120px, var(--paper) 120px); }
 
 /* sign-up and footer links form one stroked card: sign-up on top, links below a divider */
 .start { padding-bottom: 0; }
@@ -1613,3 +1614,8 @@ body:has(.start) .foot__top::before { left: 0; right: 0; }
   .apps__grid .apps__row[data-hub] .apps__hub img { width: 68px; height: 68px; margin-top: -8px; border-radius: 18px; }
   .apps__grid .apps__row[data-hub] span { font-size: 12.5px; }
 }
+
+/* hero: soft light behind the headline over a fine paper grain */
+.hero { isolation: isolate; }
+.hero::before { display: block; content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-image: none; mask-image: none;
+  background: radial-gradient(60% 50% at 50% 15%, rgba(255, 255, 255, .7), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .06 0 0 0 0 .05 0 0 0 .26 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }

@@ -18,11 +18,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Practice. The home of your practice.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg?v=202612212013" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=202612212013">
+<link rel="icon" href="favicon.svg?v=202612212022" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=202612212022">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612212013">
+<link rel="stylesheet" href="styles.css?v=202612212022">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -601,7 +601,7 @@
     <p class="lead">Your first two clients are free. After that it’s <span data-price>£2</span> a month for each active client. Less than a coffee per client.</p>
   </div>
   <div class="frame plans">
-    <div class="plan">
+    <div class="plan plan--main plan--free">
       <p class="plan__name">Free</p>
       <p class="plan__price"><b>£0</b><span>a month</span></p>
       <p class="plan__desc">Everything you need to get your practice started.</p>
@@ -611,9 +611,9 @@
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Payments and calendar</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Your public profile</li>
       </ul>
-      <a class="btn btn--line" href="#start">Join the waitlist</a>
+      <a class="btn" href="#start">Join the waitlist</a>
     </div>
-    <div class="plan plan--main">
+    <div class="plan plan--pay">
       <p class="plan__name">Pay as you grow</p>
       <p class="plan__price"><b data-price>£2</b><span>per client<br>a month</span></p>
       <p class="plan__desc">For each active client after your first two. Never more than <span data-cap>£100</span> a month.</p>
@@ -628,7 +628,6 @@
         <input id="clients-range" class="est__range" type="range" min="1" max="80" value="12" style="--p: .1392">
         <div class="est__row est__res"><span id="calc-breakdown">You’d pay</span><span><b id="calc-cost">£20</b> a month</span></div>
       </div>
-      <a class="btn" href="#start">Join the waitlist</a>
     </div>
     <div class="plan plan--gym">
       <p class="plan__name">Gyms</p>
@@ -816,6 +815,6 @@
   </div>
 </dialog>
 
-<script src="app.js?v=202612212013"></script>
+<script src="app.js?v=202612212022"></script>
 </body>
 </html>

@@ -1774,3 +1774,9 @@ button.mp__cta:hover { background: #2B2A28; }
 .hero h1 { font-size: clamp(44px, 6.2vw, 80px); }
 /* pricing, two columns: the Gyms row sits under Free and Pay as you grow, so it needs its own dividing line */
 @media (max-width: 1000px) and (min-width: 641px) { .plans .plan--gym { border-top: 1px solid var(--line); } }
+/* pricing: Free is the highlighted plan, since everyone starts there; Pay as you grow explains what comes later, with no button of its own */
+.plan--pay .ticks { flex: 0; }
+.plan--pay .est { margin-bottom: 0; }
+@media (max-width: 1000px) { .plans .plan--gym { border-top: 1px solid var(--line); } }
+/* three columns: Pay as you grow and Gyms are both white, so a rule between them */
+@media (min-width: 1001px) { .plans .plan--gym { border-left: 1px solid var(--line); } }

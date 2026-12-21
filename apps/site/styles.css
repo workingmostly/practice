@@ -1574,3 +1574,11 @@ body, .nav { background: #fff; }
 .mp__cover { background-image: none; border-bottom: 0; }
 /* close the feature tour with a full-width rule, matching the one at its top */
 .tour::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }
+/* sign-up and footer share one paper band at the bottom, bookending the paper hero */
+.start, .foot { background: var(--paper); }
+.start { padding: 96px 0 72px; }
+.foot__top::before { display: none; }
+.foot__top { padding-top: 32px; }
+@media (max-width: 960px) { .start { padding: 56px 0 40px; } }
+.ai { padding-bottom: 120px; }
+@media (max-width: 900px) { .ai { padding-bottom: 56px; } }

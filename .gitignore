@@ -15,7 +15,7 @@ test-results/
 supabase/.temp/
 supabase/.branches/
 
-# Local-only feedback tool (Agentation): the toolbar bundle in apps/site/dev and its server in dev/
+# Local-only tools, never deployed
 dev/
 
 .DS_Store

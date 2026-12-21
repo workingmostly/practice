@@ -1530,3 +1530,6 @@ body, .nav { background: #fff; }
 @media (max-width: 900px) { .plans { padding: 0 12px 72px; } .plan--main { margin: 8px 0; } }
 /* let the mockup shadows fade out naturally at the sides instead of stopping at the old frame edge */
 .hero__stage { overflow: visible; clip-path: inset(-40px -50vw 0 -50vw); }
+/* paper nav over a plain white hero */
+.nav { background: var(--paper); }
+.hero::before { display: none; }

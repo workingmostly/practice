@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612211103">
+<link rel="stylesheet" href="styles.css?v=202612211113">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -89,7 +89,6 @@
     <nav class="nav__links" aria-label="Sections">
       <a href="#why">Features</a>
       <a href="#pricing">Pricing</a>
-      <a href="#ai">AI</a>
     </nav>
     <div class="nav__cta">
       <a class="btn btn--line btn--sm" href="https://app.ourpractice.co/login">Sign in</a>
@@ -581,10 +580,9 @@
 <section class="ai" id="ai" data-nav="dark" aria-labelledby="ai-h">
   <div class="frame ai__frame">
     <div class="ai__head">
-      <p class="ai__kicker"><svg width="14" height="14" aria-hidden="true"><use href="#i-sparkle"/></svg>AI assistants</p>
+      <p class="ai__kicker">AI assistants</p>
       <h2 id="ai-h">Ask AI about your practice</h2>
-      <p class="lead">Connect Claude or ChatGPT, then ask about your clients, calendar and payments in plain English. It can read your practice but can’t change, send or delete anything.</p>
-      <div class="ai__apps"><span><img src="icons/claude.png" alt="">Claude</span><span><img src="icons/chatgpt.png" alt="">ChatGPT</span></div>
+      <p class="lead">Connect <span class="ai__name"><img src="icons/claude-glyph.png" alt="">Claude</span> or <span class="ai__name"><img src="icons/chatgpt-glyph.png" alt="">ChatGPT</span> and ask about your clients, calendar and payments, the way you’d ask a colleague. It can read your practice, but it can’t change, send or delete anything.</p>
     </div>
 
     <div class="ai__demo">
@@ -601,7 +599,7 @@
           <div class="chat__thread" data-thread-body="0" role="tabpanel">
             <div class="msg msg--me">Who hasn’t checked in this week?</div>
             <div class="msg msg--ai">
-              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · list_check_ins</span>
+              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Looked at your check-ins</span>
               <p>Three clients haven’t had a check-in this week:</p>
               <ul class="chat__list">
                 <li><i class="av" style="--av:#D5EBDD">TF</i>Tom Fletcher <small>Missed on Monday</small></li>
@@ -615,7 +613,7 @@
           <div class="chat__thread" data-thread-body="1" role="tabpanel" hidden>
             <div class="msg msg--me">How much have I billed this month?</div>
             <div class="msg msg--ai">
-              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · billing_summary</span>
+              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Looked at your payments</span>
               <p>You’ve been paid <b>£1,840</b> so far in December.</p>
               <ul class="chat__list">
                 <li>Paid <small>12 payments · £1,840</small></li>
@@ -629,7 +627,7 @@
           <div class="chat__thread" data-thread-body="2" role="tabpanel" hidden>
             <div class="msg msg--me">Show me Dan’s current training plan</div>
             <div class="msg msg--ai">
-              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Practice · get_program</span>
+              <span class="tool"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>Looked at Dan’s plan</span>
               <p>Dan is on <b>Upper / lower</b>, 8 weeks, four days. Lower A:</p>
               <ul class="chat__list">
                 <li>Barbell Full Squat <small>3 × 5 · 100 kg</small></li>
@@ -689,6 +687,9 @@
           <span class="migrate__bar"><i data-import-bar></i></span>
         </div>
       </div>
+      <div class="switch-cta">
+        <a class="btn btn--line" href="#start" data-waitlist>Start switching<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      </div>
     </div>
   </div>
 </section>
@@ -735,6 +736,6 @@
   </div>
 </dialog>
 
-<script src="app.js?v=202612211103"></script>
+<script src="app.js?v=202612211113"></script>
 </body>
 </html>

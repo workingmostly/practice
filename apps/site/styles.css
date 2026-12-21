@@ -144,7 +144,7 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
   mask-image: linear-gradient(#000 45%, transparent 96%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
   mask-composite: intersect;
 }
-.hero__copy { border-top: 0; padding: 104px 24px 88px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero__copy { border-top: 0; padding: 88px 24px 72px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .hero h1 { margin: 0 0 18px; }
 .hero .lead { max-width: 36em; }
 /* the hero lead's second sentence gets its own line where there's room; on phones it just flows on */
@@ -309,7 +309,7 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
   .field:nth-child(3), .field--end { display: none; }
 }
 @media (max-width: 640px) {
-  .hero__copy { padding: 64px 20px 56px; }
+  .hero__copy { padding: 56px 20px 48px; }
   .hero__stage { padding: 0 16px; height: 470px; }
   .main__top, .main__bar { padding-left: 14px; padding-right: 14px; }
   .field:not(.field--search) { display: none; }
@@ -465,7 +465,7 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .ai__apps img { width: 24px; height: 24px; border-radius: 7px; }
 /* solid, so the grid behind the section doesn't show through */
 .ai__apps span { background: #1A1917; }
-.ai__demo { display: grid; grid-template-columns: 260px minmax(0, 460px); gap: 28px; align-items: center; margin-top: 56px; }
+.ai__demo { display: grid; grid-template-columns: 300px minmax(0, 460px); gap: 28px; align-items: center; margin-top: 56px; }
 .prompts { display: grid; gap: 8px; }
 .prompts button { padding: 12px 14px; border-radius: 12px; border: 1px solid #2C2A28; color: #A8A39C; font-size: 14.5px; font-weight: 500; line-height: 1.35; transition: border-color .2s, color .2s, background .2s; }
 .prompts button:hover { color: #fff; border-color: #44413D; }
@@ -1123,3 +1123,22 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .mp__services b { font-weight: 600; color: var(--ink); }
 .mp__services small { font-size: 9.5px; color: var(--grey); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp__cta { display: block; margin-top: 10px; padding: 8px; border-radius: 9px; background: var(--ink); color: #fff; font-weight: 500; text-align: center; }
+
+/* AI section, kept plain: a quiet label, the assistants' logos in the sentence, everyday wording in the chat */
+.ai__kicker { height: auto; padding: 0; border: 0; border-radius: 0; font: 500 15px var(--sans); letter-spacing: -.01em; text-transform: none; color: #A8A39C; }
+.ai__name { white-space: nowrap; color: #E7E3DD; }
+.ai__name img { display: inline-block; width: 19px; height: 19px; margin: 0 5px 0 3px; object-fit: contain; vertical-align: -3px; }
+.tool { font: 500 12px var(--sans); border: 0; padding: 0; gap: 6px; }
+
+/* AI questions as message bubbles, like the ones you send in the chat */
+.prompts { justify-items: end; gap: 10px; }
+.prompts button { max-width: 100%; white-space: nowrap; text-align: left; padding: 9px 14px; border: 0; border-radius: 18px 18px 5px 18px; background: #1F1E1C; color: #A8A39C; font-size: 14.5px; font-weight: 400; transition: background .2s, color .2s, transform .2s; }
+.prompts button:hover { color: #fff; border-color: transparent; background: #262523; }
+.prompts button[aria-selected="true"] { color: #fff; background: #3A3734; border-color: transparent; }
+@media (max-width: 860px) {
+  .prompts button { flex: none; padding: 8px 13px; font-size: 13.5px; }
+}
+
+/* switching: a way to start, under the import graphic */
+.switch-cta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
+.switch-cta p { flex: 1; min-width: 200px; font-size: 14px; color: var(--grey); }

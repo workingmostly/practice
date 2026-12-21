@@ -5,7 +5,7 @@ import { Check, ImagePlus, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { uploadImage } from "@/app/(app)/profile/actions"
 import { Input } from "@/components/ui/input"
-import { ACCENTS, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, PAGE_COLORS, type ProfileTheme } from "@/lib/profile-theme"
+import { ACCENTS, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, PAGE_COLORS, PAGE_PATTERN_LABEL, PAGE_PATTERNS, textOn, type ProfileTheme } from "@/lib/profile-theme"
 import { cn } from "@/lib/utils"
 import { profileFontVars } from "./profile-fonts"
 
@@ -138,6 +138,7 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
       </Row>
 
       <PageColourRow theme={theme} onChange={onChange} />
+      <PagePatternRow theme={theme} onChange={onChange} />
 
       <div className="grid gap-5 @md:grid-cols-2">
         <Row label="Button corners">
@@ -239,6 +240,34 @@ function PageColourRow({ theme, onChange }: { theme: ProfileTheme; onChange: (pa
             maxLength={7}
           />
         </label>
+      </div>
+    </Row>
+  )
+}
+
+/** The page behind the card: plain, dots or a grid, shown in the page colour picked above. */
+function PagePatternRow({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const page = theme.page_color ?? (theme.background === "night" ? "#121110" : "#f4f2ee")
+  const mark = textOn(page) === "#ffffff" ? "rgb(244 242 238 / .22)" : "rgb(17 17 17 / .16)"
+  const look: Record<ProfileTheme["page_pattern"], React.CSSProperties> = {
+    plain: { background: page },
+    dots: { background: page, backgroundImage: `radial-gradient(${mark} 1px, transparent 1.2px)`, backgroundSize: "7px 7px" },
+    grid: { background: page, backgroundImage: `linear-gradient(${mark} 1px, transparent 1px), linear-gradient(90deg, ${mark} 1px, transparent 1px)`, backgroundSize: "9px 9px" },
+  }
+  return (
+    <Row label="Page background" hint="Behind the card.">
+      <div className="grid grid-cols-3 gap-2 @md:grid-cols-6">
+        {PAGE_PATTERNS.map((p) => (
+          <button key={p} type="button" aria-pressed={theme.page_pattern === p} onClick={() => onChange({ page_pattern: p })} className="group grid gap-1.5 text-center text-xs outline-none">
+            <span
+              className="block h-12 rounded-lg border border-hairline ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-ring group-aria-pressed:ring-2 group-aria-pressed:ring-foreground"
+              style={look[p]}
+            >
+              <span className={cn("mx-auto mt-3 block h-6 w-1/2 rounded-t-md", theme.background === "night" ? "bg-[#1c1b19]" : "bg-white")} />
+            </span>
+            <span className={theme.page_pattern === p ? "font-medium" : "text-muted-foreground"}>{PAGE_PATTERN_LABEL[p]}</span>
+          </button>
+        ))}
       </div>
     </Row>
   )

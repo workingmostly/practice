@@ -10,6 +10,8 @@ export const BACKGROUNDS = ["paper", "dots", "grid", "tint", "night"] as const
 export const BUTTON_SHAPES = ["rounded", "square"] as const
 export const BUTTON_FILLS = ["filled", "outline"] as const
 export const FONTS = ["modern", "classic", "friendly"] as const
+/** A pattern on the page behind the card, drawn in a faint shade of the page colour. */
+export const PAGE_PATTERNS = ["plain", "dots", "grid"] as const
 
 export type ProfileTheme = {
   accent: string
@@ -21,9 +23,11 @@ export type ProfileTheme = {
   cover_url: string | null
   /** The page behind the card, in place of the background's own colour. Null: the background's. */
   page_color: string | null
+  /** A pattern on the page behind the card: plain, the website hero's dots, or a grid. */
+  page_pattern: (typeof PAGE_PATTERNS)[number]
 }
 
-export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null }
+export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null, page_pattern: "plain" }
 
 export const ACCENTS = [
   { name: "Ink", value: "#111111" },
@@ -48,6 +52,7 @@ export const PAGE_COLORS = [
 ] as const
 
 export const BACKGROUND_LABEL: Record<ProfileTheme["background"], string> = { paper: "Plain", dots: "Dots", grid: "Grid", tint: "Tint", night: "Night" }
+export const PAGE_PATTERN_LABEL: Record<ProfileTheme["page_pattern"], string> = { plain: "Plain", dots: "Dots", grid: "Grid" }
 export const FONT_LABEL: Record<ProfileTheme["font"], string> = { modern: "Modern", classic: "Classic", friendly: "Friendly" }
 
 const HEX = /^#[0-9a-f]{6}$/
@@ -64,6 +69,7 @@ export function normaliseTheme(t: Partial<Record<keyof ProfileTheme, unknown>> |
     font: pick(FONTS, t?.font, DEFAULT_THEME.font),
     cover_url: typeof t?.cover_url === "string" && t.cover_url.startsWith("https://") ? t.cover_url : null,
     page_color: typeof t?.page_color === "string" && HEX.test(t.page_color.toLowerCase()) ? t.page_color.toLowerCase() : null,
+    page_pattern: pick(PAGE_PATTERNS, t?.page_pattern, DEFAULT_THEME.page_pattern),
   }
 }
 
@@ -118,6 +124,8 @@ export function themeStyle(theme: ProfileTheme): CSSProperties {
     "--pp-page": page,
     "--pp-page-ink": darkPage ? "#f4f2ee" : "#111111",
     "--pp-page-muted": darkPage ? "rgb(244 242 238 / .68)" : "rgb(17 17 17 / .58)",
+    // The page's pattern (dots or grid lines), faint against whatever colour the page is.
+    "--pp-page-dot": darkPage ? "rgb(244 242 238 / .14)" : "rgb(17 17 17 / .12)",
     "--pp-card": p.card,
     "--pp-strip": p.strip,
     "--pp-dot": p.dot,

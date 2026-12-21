@@ -1622,3 +1622,5 @@ body:has(.start) .foot__top::before { left: 0; right: 0; }
 .apps__label { position: relative; z-index: 1; padding: 1px 6px; border-radius: 6px; background: var(--paper); font-style: normal; }
 /* AI panel: the same lighter base and peach-and-honey glow as the hero */
 .ai__frame { background: radial-gradient(45% 55% at 12% 20%, rgba(255, 196, 160, .26), transparent 70%), radial-gradient(42% 52% at 90% 16%, rgba(255, 224, 170, .24), transparent 70%), radial-gradient(50% 45% at 55% 85%, rgba(255, 210, 190, .16), transparent 70%), #F9F7F3; }
+/* the real Practice app icon on the switching graphic */
+img.migrate__logo { display: block; width: 48px; height: 48px; padding: 0; background: none; border-radius: 12px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .08), 0 6px 14px -6px rgba(17, 17, 17, .25); }

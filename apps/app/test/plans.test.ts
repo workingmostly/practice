@@ -3,7 +3,8 @@ import { parseRest, toPlanDays, toSavePayload, type SavedDay } from "@/lib/exerc
 import { EXERCISES } from "@/lib/exercises/library"
 import { drawFigure, poseByName, poseFor } from "@/lib/exercises/figure"
 import { searchExercises } from "@/lib/exercises/search"
-import { PRACTICE_TEMPLATES, starterDays, starterSaved } from "@/lib/starter-programs"
+import { PRACTICE_TEMPLATES } from "@/lib/practice-templates"
+import { starterDays, starterSaved } from "@/lib/starter-programs"
 
 const legacy: SavedDay[] = [{
   position: 0, name: "Upper",

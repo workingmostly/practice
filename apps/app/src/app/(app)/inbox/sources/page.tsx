@@ -42,19 +42,19 @@ async function Sources() {
       name: "Gmail",
       status: google ? "Available" : "Not connected",
       detail: "Messages from your clients' email addresses, read-only.",
-      action: <Button size="sm" variant="outline" asChild><Link href="/settings#connections">{google ? "Settings" : "Connect Google"}</Link></Button>,
+      action: <Button size="sm" variant="outline" asChild><Link href="/settings?tab=connections">{google ? "Settings" : "Connect Google"}</Link></Button>,
     },
     {
       name: "Google Forms",
       status: google ? "Available" : "Not connected",
       detail: "Responses to forms you choose.",
-      action: <Button size="sm" variant="outline" asChild><Link href="/settings#connections">{google ? "Settings" : "Connect Google"}</Link></Button>,
+      action: <Button size="sm" variant="outline" asChild><Link href="/settings?tab=connections">{google ? "Settings" : "Connect Google"}</Link></Button>,
     },
     {
       name: "Typeform",
       status: typeform ? "On" : "Not connected",
       detail: "Responses arrive as soon as someone submits.",
-      action: <Button size="sm" variant="outline" asChild><Link href="/settings#connections">{typeform ? "Settings" : "Connect"}</Link></Button>,
+      action: <Button size="sm" variant="outline" asChild><Link href="/settings?tab=connections">{typeform ? "Settings" : "Connect"}</Link></Button>,
     },
   ]
   return (

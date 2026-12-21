@@ -20,8 +20,8 @@ const int = (v: FormDataEntryValue | null) => {
 
 export async function createProgram(_: FormState, form: FormData): Promise<FormState> {
   const name = blank(form.get("name"))
-  if (!name) return { error: "Give the plan a name." }
-  // A plan starts from one of the coach's templates (copied), one of Practice's, or blank.
+  if (!name) return { error: "Give the program a name." }
+  // A program starts from one of the coach's templates (copied), one of Practice's, or blank.
   const starter = String(form.get("starter") ?? BLANK)
   const weeks = int(form.get("weeks"))
   if (weeks !== null && (Number.isNaN(weeks) || weeks < 1 || weeks > 52)) return { error: "Weeks should be between 1 and 52." }
@@ -40,7 +40,7 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
       .insert({ workspace_id: wsId, name: name.slice(0, 120), weeks, is_template: form.get("is_template") === "on" })
       .select("id")
       .single()
-    if (error || !data) return { error: "Couldn't create the plan. Please try again." }
+    if (error || !data) return { error: "Couldn't create the program. Try again." }
     id = data.id
     await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(isStarter(starter) ? starter : BLANK) })
   }
@@ -49,7 +49,7 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
 }
 
 const ProgramMeta = z.object({
-  name: z.string().trim().min(1, "Give the plan a name.").max(120),
+  name: z.string().trim().min(1, "Give the program a name.").max(120),
   description: z.string().max(2000).nullable(),
   weeks: z.number().int().min(1).max(52).nullable(),
   is_template: z.boolean(),
@@ -95,10 +95,10 @@ export async function duplicateProgram(id: string, asTemplate = false) {
   const { data: src } = await supabase.from("programs").select("name").eq("id", id).single()
   const { data, error } = await supabase.rpc("duplicate_program", {
     p_program: id,
-    p_name: `${src?.name ?? "Training plan"}${asTemplate ? " template" : " (copy)"}`.slice(0, 120),
+    p_name: `${src?.name ?? "Program"}${asTemplate ? " template" : " (copy)"}`.slice(0, 120),
     p_template: asTemplate,
   })
-  if (error || !data) throw new Error("Couldn't duplicate the plan.")
+  if (error || !data) throw new Error("Couldn't duplicate the program.")
   revalidatePath("/training")
   redirect(`/training/${data}`)
 }
@@ -134,4 +134,44 @@ export async function unassignProgram(programId: string, clientId: string) {
   await supabase.from("client_programs").update({ is_current: false, ends_on: new Date().toISOString().slice(0, 10) })
     .eq("workspace_id", wsId).eq("program_id", programId).eq("client_id", clientId).eq("is_current", true)
   revalidatePath("/", "layout")
+}
+
+// ---------------------------------------------------------------------------
+// Workouts played in Practice
+// ---------------------------------------------------------------------------
+
+const LogSet = z.object({ kind: z.enum(["warmup", "working", "drop", "failure"]), reps: short(6), weight: short(8), time: short(20), done: z.boolean() })
+const Log = z.object({
+  dayPosition: z.number().int().min(0).max(30),
+  dayName: z.string().trim().min(1).max(80),
+  startedAt: z.iso.datetime(),
+  entries: z.array(z.object({
+    exercise_id: z.string().max(80).nullable(),
+    name: z.string().trim().min(1).max(120),
+    measure: z.enum(["weight_reps", "reps_only", "bodyweight_reps", "duration", "distance_duration", "weight_duration"]),
+    sets: z.array(LogSet).max(30),
+  })).max(40),
+})
+export type LogInput = z.input<typeof Log>
+
+/** Saves a workout the coach played with a client to that client's record. */
+export async function logWorkout(programId: string, log: LogInput, clientId: string | null): Promise<{ error?: string }> {
+  if (!clientId) return { error: "Choose who to save it for." }
+  const parsed = Log.safeParse(log)
+  if (!parsed.success) return { error: "Something in the workout couldn't be saved." }
+  const { supabase, wsId } = await getScope()
+  const started = new Date(parsed.data.startedAt)
+  const { error } = await supabase.from("workout_logs").insert({
+    workspace_id: wsId,
+    client_id: clientId,
+    program_id: programId,
+    day_name: parsed.data.dayName,
+    day_position: parsed.data.dayPosition,
+    started_at: (started > new Date() ? new Date() : started).toISOString(),
+    entries: parsed.data.entries,
+    logged_by: "coach",
+  })
+  if (error) return { error: "Couldn't save the workout. Try again." }
+  revalidatePath(`/clients`)
+  return {}
 }

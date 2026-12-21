@@ -20,7 +20,7 @@ export async function WithoutPlan({ kind }: { kind: Kind }) {
   const clients = (data ?? []) as unknown as { id: string; name: string; avatar_url: string | null; [k: string]: unknown }[]
   if (!clients.length) return null
   const without = clients.filter((c) => !(c[rel] as { is_current: boolean }[]).some((a) => a.is_current))
-  const noun = kind === "training" ? "training plan" : "nutrition plan"
+  const noun = kind === "training" ? "program" : "nutrition plan"
 
   return (
     <section className="rounded-xl border border-hairline p-4">
@@ -28,7 +28,7 @@ export async function WithoutPlan({ kind }: { kind: Kind }) {
       {without.length ? (
         <>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {without.length} of {clients.length} active client{clients.length === 1 ? "" : "s"}. Open a client to give them a plan.
+            {without.length} of {clients.length} active client{clients.length === 1 ? "" : "s"}. Open a client to give them one.
           </p>
           <ul className="mt-3 grid gap-0.5">
             {without.slice(0, 8).map((c) => (

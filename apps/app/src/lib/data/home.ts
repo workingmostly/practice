@@ -15,15 +15,16 @@ export async function getHome() {
   const weeks = weekStarts(now, workspace.timezone, WEEKS)
   const months = monthStarts(now, workspace.timezone, MONTHS)
 
-  const [active, weekCheckIns, paid, outstanding, enquiries, clientStarts, checkInHistory, enquiryHistory, requests, upcoming, google, stripe, clientCount, programCount, planCount, bank, contentCount] = await Promise.all([
+  const [active, weekSessions, paid, outstanding, enquiries, clientStarts, enquiryHistory, requests, upcoming, google, stripe, clientCount, programCount, planCount, bank, contentCount] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
-    supabase.from("check_ins").select("status").eq("workspace_id", wsId).gte("scheduled_at", p.week.toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
+    // Sessions this week: coaching sessions and check-ins on the calendar, in person or on a call.
+    supabase.from("events").select("ends_at").eq("workspace_id", wsId).in("kind", ["session", "check_in"]).neq("status", "cancelled")
+      .gte("starts_at", p.week.toISOString()).lt("starts_at", p.nextWeek.toISOString()),
     supabase.from("invoices").select("amount_pence, paid_at").eq("workspace_id", wsId).eq("status", "paid").gte("paid_at", months[0].toISOString()).lt("paid_at", p.nextMonth.toISOString()),
     supabase.from("invoices").select("amount_pence").eq("workspace_id", wsId).in("status", ["open", "failed"]),
     supabase.from("inbox_items").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("kind", "enquiry").is("read_at", null).is("archived_at", null),
     // History for the stat cards' trend lines.
     supabase.from("clients").select("started_on, created_at").eq("workspace_id", wsId).eq("status", "active"),
-    supabase.from("check_ins").select("scheduled_at").eq("workspace_id", wsId).gte("scheduled_at", weeks[0].toISOString()).lt("scheduled_at", p.nextWeek.toISOString()),
     supabase.from("inbox_items").select("received_at").eq("workspace_id", wsId).eq("kind", "enquiry").gte("received_at", weeks[0].toISOString()).lt("received_at", p.nextWeek.toISOString()),
     // Enquiries from the profile's form, newest first, until they're archived.
     supabase.from("inbox_items").select("id, from_name, from_email, subject, body, received_at, read_at").eq("workspace_id", wsId).eq("kind", "enquiry").is("archived_at", null)
@@ -42,7 +43,7 @@ export async function getHome() {
   const training = coachesTraining(toOffers(workspace.offers))
 
   const sum = (rows: { amount_pence: number }[] | null) => (rows ?? []).reduce((t, r) => t + r.amount_pence, 0)
-  const checkIns = weekCheckIns.data ?? []
+  const sessions = weekSessions.data ?? []
   const paidRows = paid.data ?? []
   const paidByMonth = bucket(paidRows, months, (r) => r.paid_at, (r) => r.amount_pence)
   // This month is still under way, so judge it against last month up to the same point.
@@ -58,8 +59,8 @@ export async function getHome() {
     timezone: workspace.timezone,
     stats: {
       activeClients: active.count ?? 0,
-      checkInsThisWeek: checkIns.length,
-      checkInsDone: checkIns.filter((c) => c.status === "done").length,
+      sessionsThisWeek: sessions.length,
+      sessionsDone: sessions.filter((e) => new Date(e.ends_at) <= now).length,
       paidThisMonth: paidByMonth[MONTHS - 1],
       outstanding: sum(outstanding.data),
       outstandingCount: outstanding.data?.length ?? 0,
@@ -68,7 +69,6 @@ export async function getHome() {
     trends: {
       // Clients active today, by when they started. Clients who have since left aren't counted.
       activeClients: trend(cumulative((clientStarts.data ?? []).map((c) => c.started_on ?? c.created_at), weeks)),
-      checkIns: trend(bucket(checkInHistory.data ?? [], weeks, (r) => r.scheduled_at)),
       paid: trend(paidByMonth, { current: paidByMonth[MONTHS - 1], previous: lastMonthSoFar }),
       enquiries: trend(bucket(enquiryHistory.data ?? [], weeks, (r) => r.received_at)),
     },

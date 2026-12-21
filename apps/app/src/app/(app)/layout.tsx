@@ -1,6 +1,7 @@
 import { Suspense } from "react"
-import { getNavMeta, getOffers } from "@/lib/nav-meta"
+import { getNavMeta, getOffers, hasAiApp } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
+import { FeatureCard } from "@/components/shell/feature-card"
 import { InstallGuideHost } from "@/components/install/install-guide"
 import { MobileTabBar, MobileTopBar } from "@/components/shell/mobile-nav"
 import { NavLinks } from "@/components/shell/nav-links"
@@ -18,6 +19,7 @@ import { WorkspaceMenuServer, WorkspaceMenuSkeleton } from "@/components/shell/w
 export default function AppLayout({ children }: LayoutProps<"/">) {
   const meta = getNavMeta()
   const offers = getOffers()
+  const aiApp = hasAiApp()
 
   return (
     <PaletteProvider>
@@ -30,6 +32,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           }
           search={<SearchButton />}
           nav={<NavLinks meta={meta} offers={offers} />}
+          feature={<Suspense fallback={null}><FeatureCard skip={aiApp.then((on) => (on ? ["ai-assistants"] : []))} /></Suspense>}
         />
 
         <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">

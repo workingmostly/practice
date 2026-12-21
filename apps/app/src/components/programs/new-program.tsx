@@ -9,15 +9,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createProgram } from "@/app/(app)/training/actions"
-import { BLANK, PRACTICE_TEMPLATES } from "@/lib/starter-programs"
+const BLANK = "blank"
 import { cn } from "@/lib/utils"
 
 /** A starting point: one of the coach's templates (copied as it is), one of Practice's, or blank. */
 type Start = { key: string; title: string; detail: string; starter?: string; template?: string }
 
 /**
- * "New training plan" opens from the button, or from ?new=1 (the command palette, Home and the client panel
- * link there). Creating it goes straight to the program builder.
+ * "New program" opens from the button, or from ?new=1 (the command palette, Home and the client panel link
+ * there). It starts blank or from one of the coach's own templates; Practice's templates are on the page itself.
+ * Creating it goes straight to the program builder.
  */
 export function NewProgram({ templates, size = "sm" }: { templates: { id: string; name: string; days: string[] }[]; size?: "sm" | "default" }) {
   const router = useRouter()
@@ -38,13 +39,13 @@ export function NewProgram({ templates, size = "sm" }: { templates: { id: string
   return (
     <>
       <Button size={size} onClick={() => setOpen(true)}>
-        <Plus /> New training plan
+        <Plus /> New program
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>New training plan</DialogTitle>
-            <DialogDescription>Pick a starting point. You can change every day and exercise next.</DialogDescription>
+            <DialogTitle>New program</DialogTitle>
+            <DialogDescription>Start blank, or from one of your templates. Practice&rsquo;s ready-made templates are on the Training page.</DialogDescription>
           </DialogHeader>
           {open ? <NewProgramForm templates={templates} /> : null}
         </DialogContent>
@@ -56,9 +57,8 @@ export function NewProgram({ templates, size = "sm" }: { templates: { id: string
 function NewProgramForm({ templates }: { templates: { id: string; name: string; days: string[] }[] }) {
   const [state, action, pending] = useActionState(createProgram, null)
   const starts: Start[] = [
-    ...templates.map((t) => ({ key: `t:${t.id}`, title: t.name, detail: dayList(t.days), template: t.id })),
-    ...PRACTICE_TEMPLATES.map((t) => ({ key: t.key, title: t.name, detail: dayList(t.days.map((d) => d.name)), starter: t.key })),
     { key: BLANK, title: "Blank", detail: "One empty day to build from", starter: BLANK },
+    ...templates.map((t) => ({ key: `t:${t.id}`, title: t.name, detail: dayList(t.days), template: t.id })),
   ]
   const [key, setKey] = useState(starts[0].key)
   const start = starts.find((s) => s.key === key) ?? starts[0]
@@ -70,12 +70,11 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
     <form action={action} className="grid gap-5">
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Start from</legend>
-        {templates.length ? <p className="text-xs text-muted-foreground">Your templates</p> : null}
         <div className="grid gap-2 sm:grid-cols-2">
           {starts.map((s, i) => (
             <Fragment key={s.key}>
-              {templates.length && i === templates.length ? (
-                <p className="pt-2 text-xs text-muted-foreground sm:col-span-2">Practice templates</p>
+              {templates.length && i === 1 ? (
+                <p className="pt-2 text-xs text-muted-foreground sm:col-span-2">Your templates</p>
               ) : null}
               <label
                 className={cn(
@@ -115,7 +114,7 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
       {state?.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : null} Create plan
+          {pending ? <Loader2 className="animate-spin" /> : null} Create program
         </Button>
       </div>
     </form>

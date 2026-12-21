@@ -35,7 +35,8 @@ function NavList({ meta, offers, onNavigate, forceExpanded = false, pathname }: 
   return (
     <nav aria-label="Main" className="flex flex-col gap-5">
       {NAV_GROUPS.map((group) => (
-        <div key={group.label}>
+        <div key={group.label ?? "top"}>
+          {group.label === null ? null : <>
           {/* Same height in both states, so nothing below shifts. The heading and a short rule crossfade
               in one movement, on the same timing and easing as the sidebar's width, so they move with it. */}
           <div className="relative mb-1 h-5" aria-hidden={collapsed}>
@@ -55,6 +56,7 @@ function NavList({ meta, offers, onNavigate, forceExpanded = false, pathname }: 
               )}
             />
           </div>
+          </>}
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
             {group.items.map((item) => {
               const row = <NavRow key={item.key} item={item} active={isActive(item)} meta={meta} collapsed={collapsed} onNavigate={onNavigate} />

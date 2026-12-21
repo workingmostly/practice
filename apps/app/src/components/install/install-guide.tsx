@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import QRCode from "qrcode"
-import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Compass, Copy, Ellipsis, EllipsisVertical, Flower2, LogIn, Mail, Menu, Music2, Navigation, PlusSquare, Share, Smartphone, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Compass, Copy, Ellipsis, EllipsisVertical, LogIn, Mail, Menu, Navigation, PlusSquare, Settings, Share, Smartphone, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -133,59 +133,61 @@ export function InstallNudge() {
 
 /** The top of a phone, cut off by the card's foot: status bar, apps, and Practice arriving among them. */
 /**
- * The top of a phone peeking up from the banner's foot: a home screen with a few familiar apps, and
- * Practice landing among them as the new one (with the blue dot iOS puts beside a new app's name).
+ * The top of an iPhone peeking up from the banner's foot: the status bar either side of the Dynamic
+ * Island, and a home screen in iOS's grid of four, with Practice just added (the blue dot iOS puts
+ * beside a new app's name). Android gets a camera hole and no dot.
  */
 function PhonePeek({ android }: { android: boolean }) {
-  const apps: { label: string; bg: string; icon: React.ReactNode }[] = [
-    { label: "Mail", bg: "linear-gradient(180deg,#5BB4FF,#1E7CF2)", icon: <Mail /> },
-    { label: "Calendar", bg: "#fff", icon: <span className="flex flex-col items-center leading-none"><span className="text-[5px] font-semibold text-[#F2443A]">MON</span><span className="text-[13px] font-light text-black">9</span></span> },
-    { label: "Photos", bg: "#fff", icon: <Flower2 className="text-[#F5A524]" /> },
-    { label: "Maps", bg: "linear-gradient(135deg,#A8E6A1,#6FC3F7)", icon: <Navigation className="fill-white" /> },
-    { label: "Practice", bg: "", icon: null },
-    { label: "Music", bg: "linear-gradient(180deg,#FF6A7D,#FA2D48)", icon: <Music2 /> },
+  const label = "mt-[3px] block text-center whitespace-nowrap text-[5.5px] leading-none font-medium tracking-tight text-white [text-shadow:0_.5px_1.5px_rgba(0,0,0,.35)]"
+  const icon = "relative grid size-[23px] place-items-center overflow-hidden rounded-[6px] shadow-[0_1px_2px_rgba(0,0,0,.18)]"
+  const apps: { name: string; art: React.ReactNode; bg: string }[] = [
+    { name: "Messages", bg: "linear-gradient(180deg,#6CF27F,#2DC445)", art: <span className="h-[11px] w-[14px] rounded-[50%] bg-white" /> },
+    { name: "Calendar", bg: "#fff", art: <span className="flex flex-col items-center leading-none"><span className="text-[4px] font-bold text-[#F2443A]">MON</span><span className="mt-[1px] text-[11px] font-light text-black">9</span></span> },
+    { name: "Photos", bg: "#fff", art: <span className="size-[15px] rounded-full bg-[conic-gradient(#FDC12F,#F98A2B,#F3456B,#B85CE0,#4A8DF8,#34C3E6,#5ED35A,#FDC12F)] [mask-image:radial-gradient(circle,transparent_22%,#000_24%)]" /> },
+    { name: "Camera", bg: "linear-gradient(180deg,#E4E5E7,#AEB1B6)", art: <span className="grid size-[11px] place-items-center rounded-full bg-[#2b2c2e] ring-[1.5px] ring-[#5f6266]"><span className="size-[4px] rounded-full bg-[#4b5a7a]" /></span> },
+    { name: "Mail", bg: "linear-gradient(180deg,#5BB4FF,#1E7CF2)", art: <Mail className="size-[13px] text-white" strokeWidth={2.2} /> },
+    { name: "Practice", bg: "", art: null },
+    { name: "Maps", bg: "linear-gradient(135deg,#BDEBB5 0 45%,#F5E9C9 45% 55%,#9FD3F5 55%)", art: <Navigation className="size-[10px] fill-[#1E7CF2] text-[#1E7CF2]" /> },
+    { name: "Settings", bg: "linear-gradient(180deg,#A2A5AA,#7C7F85)", art: <Settings className="size-[15px] text-[#3a3b3e]" strokeWidth={2} /> },
   ]
   return (
-    <div aria-hidden className="relative mt-3.5 mr-3.5 w-[120px] shrink-0 self-stretch">
+    <div aria-hidden className="relative mt-3.5 mr-3 w-[140px] shrink-0 self-stretch">
       {/* Frame: a thin titanium edge around a black bezel, running off the bottom of the card. */}
-      <div className="absolute inset-x-0 top-0 -bottom-8 rounded-t-[26px] bg-gradient-to-b from-[#E4E1DC] to-[#C9C4BC] p-[2px] shadow-[0_14px_28px_-14px_rgba(0,0,0,.35)]">
-        <div className="h-full rounded-t-[24px] bg-[#0d0d0e] p-[3px] pb-0">
-          <div className="relative h-full overflow-hidden rounded-t-[21px] bg-[radial-gradient(90%_70%_at_15%_0%,#FBD3B4_0%,transparent_65%),radial-gradient(90%_80%_at_100%_35%,#A9C2EE_0%,transparent_65%),linear-gradient(180deg,#C3B2E0,#8FA2D6)]">
-            {/* Status bar, with the island (or a camera hole on Android) between the time and the battery. */}
-            <div className="flex h-[19px] items-center justify-between px-[11px] pt-[2px] text-[7.5px] font-semibold tracking-tight text-white">
-              <span>9:41</span>
-              <span className="flex items-center gap-[2px]">
-                <span className="h-[3px] w-[1.5px] rounded-[1px] bg-white" /><span className="h-[4px] w-[1.5px] rounded-[1px] bg-white" /><span className="h-[5px] w-[1.5px] rounded-[1px] bg-white" />
-                <span className="ml-[2px] h-[5.5px] w-[10px] rounded-[2px] border-[0.75px] border-white/90 p-[0.75px]"><span className="block h-full w-2/3 rounded-[0.5px] bg-white" /></span>
+      <div className="absolute inset-x-0 top-0 -bottom-10 rounded-t-[27px] bg-gradient-to-b from-[#E6E3DE] to-[#C9C4BC] p-[1.5px] shadow-[0_14px_28px_-14px_rgba(0,0,0,.35)]">
+        <div className="h-full rounded-t-[25.5px] bg-[#0d0d0e] p-[3px] pb-0">
+          <div className="relative h-full overflow-hidden rounded-t-[22.5px] bg-[radial-gradient(110%_60%_at_0%_0%,#F7C9A6_0%,transparent_60%),radial-gradient(100%_70%_at_100%_20%,#9DB9EC_0%,transparent_60%),linear-gradient(180deg,#B9A9DC,#7F95D0)]">
+            {/* Status bar: the time centred in the space left of the island, the icons in the space right of it. */}
+            <div className="grid h-[20px] grid-cols-[1fr_38px_1fr] items-center pt-[1px]">
+              <span className="text-center text-[7.5px] font-semibold tracking-tight text-white">9:41</span>
+              {android
+                ? <span className="mx-auto size-[6px] rounded-full bg-black" />
+                : <span className="h-[11px] rounded-full bg-black" />}
+              <span className="flex items-center justify-center gap-[2.5px] text-white">
+                <svg viewBox="0 0 17 11" className="h-[5px]" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8" /><rect x="4.5" y="5" width="3" height="6" rx=".8" /><rect x="9" y="2.5" width="3" height="8.5" rx=".8" /><rect x="13.5" y="0" width="3" height="11" rx=".8" /></svg>
+                <svg viewBox="0 0 15 11" className="h-[5px]" fill="currentColor"><path d="M7.5 2.3c2.2 0 4.2.8 5.7 2.2l1.1-1.1A9.6 9.6 0 0 0 7.5.7 9.6 9.6 0 0 0 .7 3.4l1.1 1.1a8 8 0 0 1 5.7-2.2Zm0 3.2c1.3 0 2.5.5 3.4 1.3L12 5.7a6.4 6.4 0 0 0-9 0l1.1 1.1c.9-.8 2.1-1.3 3.4-1.3Zm0 3.2c.5 0 .9.2 1.2.5L7.5 10.4 6.3 9.2c.3-.3.7-.5 1.2-.5Z" /></svg>
+                <span className="relative h-[5.5px] w-[10.5px] rounded-[1.8px] border-[.75px] border-white/60 p-[.75px]"><span className="block h-full w-[70%] rounded-[.8px] bg-white" /><span className="absolute top-1/2 -right-[2px] h-[2px] w-[1px] -translate-y-1/2 rounded-r-[1px] bg-white/60" /></span>
               </span>
             </div>
-            {android
-              ? <span className="absolute top-[6px] left-1/2 size-[6px] -translate-x-1/2 rounded-full bg-black" />
-              : <span className="absolute top-[4px] left-1/2 h-[10px] w-[32px] -translate-x-1/2 rounded-full bg-black" />}
 
-            <ul className="mt-[9px] grid grid-cols-3 gap-x-[9px] gap-y-[7px] px-[9px]">
-              {apps.map((a) =>
-                a.label === "Practice" ? (
-                  <li key={a.label} className="flex flex-col items-center gap-[3px]">
-                    {/* Grows into place with a little bounce. Scale only, no fade: if the animation never runs
-                        (reduced motion, a background tab), the icon is still there. */}
-                    <span className="relative block shrink-0 animate-in zoom-in-[.4] delay-500 duration-500 fill-mode-both [animation-timing-function:cubic-bezier(.3,1.5,.5,1)]">
-                      <span className="absolute -inset-[5px] rounded-[12px] bg-white/40 blur-[6px]" />
-                      <img src="/apple-icon.png" alt="" className="relative block size-[28px] max-w-none rounded-[7px] shadow-[0_2px_6px_rgba(0,0,0,.25)]" />
+            <ul className="mt-[8px] grid grid-cols-4 gap-x-[7px] gap-y-[7px] px-[9.5px]">
+              {apps.map((a) => (
+                <li key={a.name} className="flex flex-col items-center">
+                  {a.name === "Practice" ? (
+                    // Grows into place with a little bounce. Scale only, no fade: if the animation never
+                    // runs (reduced motion, a background tab), the icon is still there.
+                    <span className="relative block animate-in zoom-in-[.4] delay-500 duration-500 fill-mode-both [animation-timing-function:cubic-bezier(.3,1.5,.5,1)]">
+                      <span className="absolute -inset-[4px] rounded-[10px] bg-white/45 blur-[5px]" />
+                      <img src="/apple-icon.png" alt="" className="relative block size-[23px] max-w-none rounded-[6px] shadow-[0_1px_3px_rgba(0,0,0,.25)]" />
                     </span>
-                    <span className="flex items-center gap-[2px] text-[6px] leading-none font-medium text-white [text-shadow:0_1px_2px_rgba(0,0,0,.25)]">
-                      {android ? null : <span className="size-[3px] rounded-full bg-[#0A84FF]" />}Practice
-                    </span>
-                  </li>
-                ) : (
-                  <li key={a.label} className="flex flex-col items-center gap-[3px]">
-                    <span className="grid size-[28px] place-items-center rounded-[7px] text-white shadow-[0_1px_3px_rgba(0,0,0,.15)] [&_svg]:size-[14px] [&_svg]:stroke-[2.2]" style={{ background: a.bg }}>
-                      {a.icon}
-                    </span>
-                    <span className="text-[6px] leading-none font-medium text-white [text-shadow:0_1px_2px_rgba(0,0,0,.25)]">{a.label}</span>
-                  </li>
-                ),
-              )}
+                  ) : (
+                    <span className={icon} style={{ background: a.bg }}>{a.art}</span>
+                  )}
+                  <span className={label}>
+                    {a.name === "Practice" && !android ? <span className="mr-[1.5px] inline-block size-[3px] -translate-y-[.5px] rounded-full bg-[#0A84FF]" /> : null}
+                    {a.name}
+                  </span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

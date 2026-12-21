@@ -16,9 +16,11 @@ type Person = { id: string; name: string; avatar_url: string | null; since: stri
 
 /** Who's on this program or plan, with a dialog to add more clients. */
 export function AssignClients({
-  noun, assigned, clients, onAssign, onRemove,
+  noun, assigned, clients, onAssign, onRemove, actions,
 }: {
   noun: string
+  /** Extra buttons for each client on it, such as playing the workout with them. */
+  actions?: (person: Person) => React.ReactNode
   assigned: Person[]
   clients: { id: string; name: string }[]
   onAssign: (ids: string[]) => Promise<void>
@@ -43,7 +45,8 @@ export function AssignClients({
             <li key={a.id} className="flex items-center gap-2.5 px-3 py-2 text-sm">
               <ClientAvatar name={a.name} src={a.avatar_url} className="size-7" />
               <Link href={`/clients?client=${a.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{a.name}</Link>
-              <span className="text-xs text-muted-foreground">since {formatDay(a.since)}</span>
+              <span className="hidden text-xs text-muted-foreground sm:inline xl:hidden 2xl:inline">since {formatDay(a.since)}</span>
+              {actions?.(a)}
               <Button
                 size="icon-xs"
                 variant="ghost"
@@ -57,7 +60,7 @@ export function AssignClients({
           ))}
         </ul>
       ) : (
-        <EmptyState icon={Users} title="No clients on this plan yet" size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6" />
+        <EmptyState icon={Users} title={`No clients on this ${noun} yet`} size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6" />
       )}
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setPicked([]); setQ("") } }}>

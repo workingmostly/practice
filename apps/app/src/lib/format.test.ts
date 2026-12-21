@@ -13,8 +13,8 @@ describe("format", () => {
     expect(formatWhen("2026-12-16T07:00:00Z", "Europe/London", now)).toBe("Wed 16 Dec 07:00")
   })
   it("makes initials", () => {
-    expect(initials("Sam Moore")).toBe("SM")
-    expect(initials("Priya")).toBe("P")
+    expect(initials("Dan Walsh")).toBe("DW")
+    expect(initials("Hannah")).toBe("H")
     expect(initials("Ella Rose Brooks")).toBe("EB")
   })
 })

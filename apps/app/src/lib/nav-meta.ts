@@ -31,7 +31,8 @@ export async function getNavMeta(): Promise<NavMeta> {
     const label = next.data.kind === "check_in" ? "Check-in" : next.data.kind === "session" ? "Session" : "Next"
     meta.calendar = `${label} ${formatTime(next.data.starts_at, workspace.timezone)}`
   }
-  if (review.count) meta["check-ins"] = `${review.count} to review`
+  // Check-ins live in Calendar now: ones waiting for notes matter more than what's next today.
+  if (review.count) meta.calendar = `${review.count} to review`
   if (unpaid.count) meta.billing = `${unpaid.count} unpaid`
   return meta
 }
@@ -39,4 +40,10 @@ export async function getNavMeta(): Promise<NavMeta> {
 /** What the practice coaches, which decides whether Training and Nutrition are in the sidebar. */
 export async function getOffers(): Promise<Offers> {
   return toOffers((await getWorkspace()).offers)
+}
+
+/** Whether this coach has approved an AI app (ChatGPT, Claude) to read their practice, so the sidebar stops suggesting it. */
+export async function hasAiApp(): Promise<boolean> {
+  const { supabase } = await getScope()
+  return supabase.auth.oauth.listGrants().then((r) => (r.data ?? []).length > 0, () => false)
 }

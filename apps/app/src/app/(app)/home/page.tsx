@@ -47,8 +47,7 @@ async function Home() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Active clients" value={String(s.activeClients)} sub={s.activeClients ? "View all clients" : "None yet"} href="/clients"
             trend={t.activeClients} trendLabel="Active clients over the last 8 weeks" />
-          <Stat label="Check-ins this week" value={String(s.checkInsThisWeek)} sub={s.checkInsThisWeek ? `${s.checkInsDone} done` : "None booked"} href="/check-ins"
-            trend={t.checkIns} trendLabel="Check-ins per week over the last 8 weeks" />
+          <Stat label="Sessions this week" value={String(s.sessionsThisWeek)} sub={s.sessionsThisWeek ? `${s.sessionsDone} done` : "None booked"} href="/calendar" />
           <Stat
             label="Paid this month"
             value={formatMoney(s.paidThisMonth, data.currency)}

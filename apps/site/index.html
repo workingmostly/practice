@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612211202">
+<link rel="stylesheet" href="styles.css?v=202612211618">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -207,7 +207,7 @@
 
           <!-- Home: shown at the start of the demo, until the cursor opens Clients -->
           <div class="dhome is-on" data-home aria-hidden="true">
-            <div class="main__top"><b class="main__title">Home</b></div>
+            <div class="main__top"><b class="main__title">Home</b><span class="main__actions"><span class="mini-btn"><svg width="12" height="12"><use href="#i-plus"/></svg>Add client</span></span></div>
             <div class="dhome__body">
               <b class="dhome__h">Good morning, Jess</b>
               <div class="dhome__stats">
@@ -370,7 +370,7 @@
     </aside>
     <div class="tour__main">
       <article class="chap" id="why-training">
-        <div class="chap__text"><p class="chap__kicker">01 · Training plans</p><h3>Write the plan once. Clients follow it wherever they train.</h3><p>Start from a template and build from 887 exercises, each one drawn. Clients follow it in Practice’s workout player, or in Hevy or Strong.</p></div>
+        <div class="chap__text"><p class="chap__kicker">Training plans</p><h3>Write the plan once. Clients follow it wherever they train.</h3><p>Start from a template and build from 887 exercises, each one drawn. Clients follow it in Practice’s workout player, or in Hevy or Strong.</p></div>
         <div class="chap__art scene dots">
           <div class="scn sc-train" data-scene="train" aria-label="A plan written once in the builder, sent to each client's app">
             <div class="bwin">
@@ -403,7 +403,7 @@
       </article>
 
       <article class="chap" id="why-nutrition">
-        <div class="chap__text"><p class="chap__kicker">02 · Nutrition</p><h3>Set the targets. Clients track them in their own app.</h3><p>Set calories and macros, link the full plan you keep in Notion or Google Docs, and clients copy their targets into MyFitnessPal, Cronometer or MacroFactor.</p></div>
+        <div class="chap__text"><p class="chap__kicker">Nutrition</p><h3>Set the targets. Clients track them in their own app.</h3><p>Set calories and macros, link the full plan you keep in Notion or Google Docs, and clients copy their targets into MyFitnessPal, Cronometer or MacroFactor.</p></div>
         <div class="chap__art scene dots">
           <div class="scn sc-food" data-scene="food" aria-label="Nutrition targets copied into each client's food app">
             <div class="bwin bwin--food">
@@ -432,7 +432,7 @@
       </article>
 
       <article class="chap" id="why-billing">
-        <div class="chap__text"><p class="chap__kicker">03 · Billing</p><h3>Get paid, by card or bank transfer</h3><p>Send a payment link or set up a subscription. Clients pay by card, Apple Pay or bank transfer. Card payments go to your own Stripe account, bank transfers straight to you, and Practice takes no cut.</p></div>
+        <div class="chap__text"><p class="chap__kicker">Billing</p><h3>Get paid, by card or bank transfer</h3><p>Send a payment link or set up a subscription. Clients pay by card, Apple Pay or bank transfer. Card payments go to your own Stripe account, bank transfers straight to you, and Practice takes no cut.</p></div>
         <div class="chap__art scene scene--ph dots">
           <div class="scn scn--ph sc-pay" data-scene="pay" aria-label="A payment link: the client pays by card, Apple Pay or bank transfer">
             <div class="ph-clip">
@@ -482,7 +482,7 @@
       </article>
 
       <article class="chap" id="why-calendar">
-        <div class="chap__text"><p class="chap__kicker">04 · Calendar and check-ins</p><h3>Your week, and every check-in, in one calendar</h3><p>Book sessions and check-ins against each client and join them on Google Meet. Notes from the call are added to the check-in for you.</p></div>
+        <div class="chap__text"><p class="chap__kicker">Calendar and check-ins</p><h3>Your week, and every check-in, in one calendar</h3><p>Book sessions and check-ins against each client and join them on Google Meet. Notes from the call are added to the check-in for you.</p></div>
         <div class="chap__art scene scene--ph dots">
           <div class="scn scn--ph sc-cal" data-scene="cal" aria-label="The calendar on a phone, a check-in on Google Meet and its notes">
             <div class="ph-clip">
@@ -515,7 +515,7 @@
       </article>
 
       <article class="chap" id="why-profile">
-        <div class="chap__text"><p class="chap__kicker">05 · Your profile</p><h3>One link for your bio</h3><p>A page that says who you help, what you offer and what it costs. Enquiries go straight to your inbox, so there’s no website to keep up and no Linktree.</p></div>
+        <div class="chap__text"><p class="chap__kicker">Your profile</p><h3>One link for your bio</h3><p>A page that says who you help, what you offer and what it costs. Enquiries go straight to your inbox, so there’s no website to keep up and no Linktree.</p></div>
         <div class="chap__art scene scene--ph dots">
           <div class="scn scn--ph sc-prof" data-scene="prof" aria-label="Your profile on a phone, and an enquiry arriving in your inbox">
             <div class="ph-clip">
@@ -567,11 +567,12 @@
     <h2 id="apps-h">Works with the tools you already use.</h2>
     <p class="lead">Take payments through Stripe, keep plans in Notion or Google Docs, and ask Claude or ChatGPT about your practice.</p>
   </div>
-  <div class="apps__row">
+  <div class="apps__row" data-hub>
     <span><img src="icons/stripe.png" alt="">Stripe</span>
     <span><img src="icons/googlecalendar.png" alt="">Google Calendar</span>
     <span><img src="icons/googlemeet.png" alt="">Google Meet</span>
     <span><img src="icons/calendly.png" alt="">Calendly</span>
+    <span class="apps__hub"><img src="icons/practice-app.png" alt="">Practice</span>
     <span><img src="icons/notion.png" alt="">Notion</span>
     <span><img src="icons/googledocs.svg" alt="">Google Docs</span>
     <span><img src="icons/claude.png" alt="">Claude</span>
@@ -627,7 +628,7 @@
 </section>
 
 <!-- ============ AI ============ -->
-<section class="ai" id="ai" data-nav="dark" aria-labelledby="ai-h">
+<section class="ai" id="ai" data-nav="paper" aria-labelledby="ai-h">
   <div class="frame ai__frame">
     <div class="ai__head">
       <p class="ai__kicker">AI assistants</p>
@@ -716,7 +717,7 @@
     <div class="start__cell start__cell--switch">
       <p class="start__kicker">Already using something else?</p>
       <h3>Switch in a few minutes</h3>
-      <p class="start__p">Bring your client list from TrueCoach, Everfit or a Google Sheet.</p>
+      <p class="start__p">Bring your clients from TrueCoach, Everfit or Google Sheets in a couple of clicks.</p>
       <div class="migrate" aria-label="Importing clients from TrueCoach, Everfit or Google Sheets into Practice">
         <div class="migrate__from">
           <span><img src="icons/truecoach.png" alt="">TrueCoach</span>
@@ -731,7 +732,7 @@
           <circle class="migrate__join" cx="48" cy="75" r="3"/>
         </svg>
         <div class="migrate__to">
-          <span class="migrate__logo"><svg width="24" height="18" aria-hidden="true"><use href="#logo"/></svg></span>
+          <img class="migrate__logo" src="icons/practice-app.png" alt="">
           <b data-import-title>Importing clients</b>
           <small data-import-count>0 of 12 clients</small>
           <span class="migrate__bar"><i data-import-bar></i></span>
@@ -786,6 +787,6 @@
   </div>
 </dialog>
 
-<script src="app.js?v=202612211202"></script>
+<script src="app.js?v=202612211618"></script>
 </body>
 </html>

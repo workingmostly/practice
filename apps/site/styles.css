@@ -1431,3 +1431,196 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 /* phone scenes: the cards sit a little lower beside the phone */
 .ph-side { padding: 30px 0 0; }
 @media (max-width: 640px) { .ph-side { padding: 0; } }
+
+/* ================= Friendlier: plainer labels, no rails, softer shapes, a light AI section ================= */
+/* labels in the normal font, sentence case */
+.kicker, .start__kicker, .chap__kicker { font: 500 15px var(--sans); letter-spacing: -.01em; text-transform: none; color: var(--grey); }
+/* headings a touch less tight */
+h1, h2, h3 { letter-spacing: -.025em; }
+h1 { letter-spacing: -.035em; }
+/* no blueprint rails: spacing separates the sections */
+.frame { border-inline: 0; border-top: 0; }
+/* soft dots behind the hero, instead of a grid */
+.hero::before { background-image: radial-gradient(#D6D1C9 1px, transparent 1.2px); background-size: 18px 18px; background-position: center top; }
+/* rounder shapes */
+.btn, .btn--sm { border-radius: 999px; }
+.btn--sm { padding: 0 15px; }
+.card, .win, .migrate__to { border-radius: 18px; }
+
+/* AI: a light, rounded panel on the page, like the rest of it */
+.ai { background: var(--paper); color: var(--ink); padding: 24px 0; }
+.ai::before, .ai::after { display: none; }
+.ai__frame { width: min(1200px, calc(100% - 48px)); padding: 88px 48px; border-radius: 32px; background: #ECE8E1; }
+.ai h2 { color: var(--ink); }
+.ai .lead { color: var(--body); }
+.ai__kicker { color: var(--grey); }
+.ai__name { color: var(--ink); }
+.ai__name img { filter: brightness(0); }
+.prompts button { background: #fff; color: var(--body); box-shadow: 0 1px 2px rgba(17, 17, 17, .06); }
+.prompts button:hover { background: #fff; color: var(--ink); }
+.prompts button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.chat-wrap { padding: 0; background: none; box-shadow: 0 30px 60px -30px rgba(17, 17, 17, .3); border-radius: 22px; }
+.chat { background: #fff; border: 0; border-radius: 22px; color: var(--text); box-shadow: 0 0 0 1px rgba(17, 17, 17, .05); }
+.chat__head { color: var(--ink); border-bottom-color: var(--line-2); }
+.chat__conn { color: var(--grey); border-color: var(--line); border-radius: 99px; padding: 2px 9px; }
+.msg--me { background: #F1EEE9; color: var(--ink); border-radius: 18px 18px 5px 18px; padding: 9px 14px; }
+.msg--ai { color: var(--text); }
+.msg--ai b { color: var(--ink); }
+.tool { color: var(--grey); }
+.chat__list { background: #FAF9F7; border-color: var(--line-2); border-radius: 14px; }
+.chat__list li { color: var(--ink); border-bottom-color: var(--line-2); }
+.chat__list small { color: var(--grey); }
+.chat__input { border-color: var(--line); border-radius: 99px; color: #A6A19A; padding: 6px 6px 6px 16px; }
+.chat__input span { background: var(--ink); color: #fff; border-radius: 50%; }
+@media (max-width: 860px) {
+  .ai__frame { width: calc(100% - 24px); padding: 56px 20px; border-radius: 24px; }
+}
+body::before { display: none; }
+.chat__input { background: #fff; }
+.ai__head { max-width: 760px; }
+.plan--main { border-radius: 24px; }
+.signup input { border-radius: 999px; padding-left: 16px; }
+
+/* sections are split by full-width rules, like the nav's own line; no side rails */
+.frame::before { content: ''; position: absolute; top: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }
+.hero__copy::before, .hero__stage::before, .ai__frame::before, .ai + section > .frame:first-child::before { display: none; }
+body { overflow-x: clip; }
+/* the hero's own bottom line would stop at the old rails; the next section's full-width rule takes over */
+.hero__stage::after { display: none; }
+/* quotes run the full width of the window */
+.quotes__frame { width: 100%; }
+/* feature chapters: the art is a rounded panel, and spacing (not rules) separates the chapters */
+.chap { border-bottom: 0; padding-bottom: 40px; }
+.chap__art { margin: 0 40px 0 48px; border: 0 !important; border-radius: 24px; }
+@media (max-width: 900px) { .chap__art { margin: 0 16px; border-radius: 20px; } }
+
+/* ================= White page; paper only for the big rounded wrappers; more room ================= */
+body, .nav { background: #fff; }
+.ai { background: #fff; padding: 72px 0; }
+.ai__frame { background: var(--paper); }
+.chap__art.dots { background-color: var(--paper); }
+.plan--main { background: var(--paper); }
+/* sign-up and switching sit in one rounded paper wrapper, like the AI panel */
+.start { padding: 0 0 96px; }
+.start__grid { width: min(1200px, calc(100% - 48px)); border: 0; border-radius: 32px; background: var(--paper); }
+.start__grid::before { display: none; }
+/* more breathing room */
+.sec-head { padding: 136px 48px 64px; }
+.apps__grid .sec-head { padding-bottom: 136px; }
+.chap { padding-bottom: 72px; }
+.chap__text { padding-top: 72px; }
+.start__cell { padding: 96px 56px 88px; }
+.plan { padding: 48px; }
+@media (max-width: 900px) {
+  .sec-head { padding: 88px 24px 40px; }
+  .apps__grid .sec-head { padding-bottom: 40px; }
+  .chap { padding-bottom: 48px; }
+  .chap__text { padding-top: 56px; }
+  .ai { padding: 40px 0; }
+}
+@media (max-width: 960px) {
+  .start__grid { width: calc(100% - 24px); border-radius: 24px; }
+  .start__cell { padding: 56px 24px; }
+}
+@media (max-width: 640px) { .plan { padding: 32px 24px; } }
+/* plans float on white: no rule or dividers, the middle plan is a rounded paper card */
+.plans::before { display: none; }
+.plans { padding-bottom: 120px; gap: 0; }
+.plan + .plan { border-left: 0; border-top: 0; }
+@media (max-width: 900px) { .plans { padding: 0 12px 72px; } .plan--main { margin: 8px 0; } }
+/* let the mockup shadows fade out naturally at the sides instead of stopping at the old frame edge */
+.hero__stage { overflow: visible; clip-path: inset(-40px -50vw 0 -50vw); }
+/* paper nav over a plain white hero */
+.nav { background: var(--paper); }
+.hero::before { display: none; }
+/* swap: white nav, paper hero band */
+.nav { background: #fff; }
+.hero { background: var(--paper); }
+
+/* ================= Section containers: two alternating treatments =================
+   Panel = paper fill, no stroke (white things inside stand out).
+   Card  = white fill with a stroke (paper things inside stand out).
+   After the feature tour: Integrations (panel) → Pricing (card) → AI (panel) → Sign-up (card). */
+:root { --wrap: min(1200px, calc(100% - 48px)); }
+.apps .frame::before, .pricing .plans::before, .start .frame::before { display: none; }
+.apps { padding: 24px 0 64px; }
+.apps__grid { width: var(--wrap); border-radius: 32px; background: var(--paper); }
+.apps__grid .sec-head { padding: 88px 48px; }
+.apps__grid .apps__row { padding: 48px 48px 48px 0; }
+/* pricing: heading on the page, plans in a stroked white card, the main plan in paper */
+.plans { width: var(--wrap); padding: 10px; margin-bottom: 120px; border: 1px solid var(--line); border-radius: 32px; background: #fff; }
+.plan--main { border-radius: 24px; }
+/* sign-up: stroked white card, the switching half in paper */
+.start { padding: 24px 0 120px; }
+.start__grid { width: var(--wrap); padding: 10px; border: 1px solid var(--line); border-radius: 32px; background: #fff; }
+.start__cell--switch { border-left: 0; border-radius: 24px; background: var(--paper); }
+.start__cell--switch::before { background: #fff; }
+@media (max-width: 960px) {
+  :root { --wrap: calc(100% - 24px); }
+  .apps__grid, .plans, .start__grid { border-radius: 24px; }
+  .start__cell--switch { border-top: 0; border-radius: 18px; }
+  .apps__grid .sec-head { padding: 48px 24px 8px; }
+  .apps__grid .apps__row { padding: 24px; }
+}
+@media (max-width: 900px) { .plans { padding: 8px; margin-bottom: 72px; } .plan--main { margin: 0; border-radius: 18px; } }
+
+/* mockup chrome in white so it lifts off the paper hero */
+/* only the browser/phone chrome is white; the app inside keeps its own paper background */
+.win__bar { background: #fff; }
+.pricing .frame::before { display: none; }
+.pricing .sec-head { padding-top: 120px; }
+.apps { padding-top: 96px; }
+@media (max-width: 960px) { .apps { padding-top: 48px; } }
+.mp__cover { background-image: none; border-bottom: 0; }
+/* close the feature tour with a full-width rule, matching the one at its top */
+.tour::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }
+.ai { padding-bottom: 120px; }
+@media (max-width: 900px) { .ai { padding-bottom: 56px; } }
+/* the chrome (status bar + address bar) is white, carried down behind the profile's rounded top corners */
+.phone--hero .phone__screen, .phone__screen:has(.mp-url) { background: linear-gradient(#fff 0 120px, var(--paper) 120px); }
+
+/* sign-up and footer links form one stroked card: sign-up on top, links below a divider */
+.start { padding-bottom: 0; }
+.start__grid { border-bottom: 0; border-radius: 32px 32px 0 0; padding-bottom: 0; }
+body:has(.start) .foot__top { width: var(--wrap); padding: 56px 58px 48px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 32px 32px; position: relative; }
+body:has(.start) .foot__top::before { display: block; left: 58px; right: 58px; width: auto; transform: none; }
+body:has(.start) .foot__legal { width: var(--wrap); padding: 24px 58px 32px; }
+body:has(.start) .foot__legal::before { display: none; }
+.start__cell--switch { margin-bottom: 0; }
+@media (max-width: 960px) {
+  .start__grid { border-radius: 24px 24px 0 0; }
+  body:has(.start) .foot__top { padding: 40px 24px 32px; border-radius: 0 0 24px 24px; }
+  body:has(.start) .foot__top::before { left: 24px; right: 24px; }
+  body:has(.start) .foot__legal { padding: 20px 24px 28px; }
+}
+.start__grid { padding-bottom: 10px; }
+body:has(.start) .foot__top::before { left: 0; right: 0; }
+@media (max-width: 960px) { body:has(.start) .foot__top::before { left: 0; right: 0; } }
+
+/* ================= Integrations: Practice in the middle, the apps around it ================= */
+.apps__grid .apps__row[data-hub] { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 8px; padding: 56px 56px 56px 0; }
+.apps__grid .apps__row[data-hub] span { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; height: auto; padding: 0; background: none; border: 0; border-radius: 0; font: 500 13.5px var(--sans); color: var(--ink); text-align: center; }
+.apps__grid .apps__row[data-hub] span::after { content: none; }
+.apps__grid .apps__row[data-hub] img { width: 58px; height: 58px; border-radius: 15px; background: #fff; box-shadow: 0 0 0 1px rgba(17, 17, 17, .07), 0 8px 18px -8px rgba(17, 17, 17, .25); }
+.apps__grid .apps__row[data-hub] .apps__hub img { width: 76px; height: 76px; margin-top: -9px; border-radius: 20px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .08), 0 0 0 8px rgba(17, 17, 17, .04), 0 16px 32px -12px rgba(17, 17, 17, .4); }
+/* labels sit on a paper patch so the connecting lines pass behind them */
+.apps__grid .apps__row[data-hub] span { line-height: 1.3; }
+.apps__grid .apps__row[data-hub] span > img + * , .apps__grid .apps__row[data-hub] span { background: none; }
+.apps__lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none; }
+.apps__lines line { stroke: #C9C4BC; stroke-width: 1; stroke-dasharray: 3 4; }
+@media (max-width: 960px) {
+  .apps__grid .apps__row[data-hub] { padding: 24px 16px 40px; gap: 24px 4px; }
+  .apps__grid .apps__row[data-hub] img { width: 52px; height: 52px; border-radius: 13px; }
+  .apps__grid .apps__row[data-hub] .apps__hub img { width: 68px; height: 68px; margin-top: -8px; border-radius: 18px; }
+  .apps__grid .apps__row[data-hub] span { font-size: 12.5px; }
+}
+
+/* hero: a lighter paper with a soft peach-and-honey glow */
+.hero { background: #F9F7F3; isolation: isolate; }
+.hero::before { display: block; content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; -webkit-mask-image: none; mask-image: none; filter: blur(12px);
+  background: radial-gradient(42% 48% at 14% 26%, rgba(255, 196, 160, .26), transparent 70%), radial-gradient(40% 46% at 88% 20%, rgba(255, 224, 170, .24), transparent 70%), radial-gradient(46% 40% at 55% 70%, rgba(255, 210, 190, .16), transparent 70%); }
+.apps__label { position: relative; z-index: 1; padding: 1px 6px; border-radius: 6px; background: var(--paper); font-style: normal; }
+/* AI panel: the same lighter base and peach-and-honey glow as the hero */
+.ai__frame { background: radial-gradient(45% 55% at 12% 20%, rgba(255, 196, 160, .26), transparent 70%), radial-gradient(42% 52% at 90% 16%, rgba(255, 224, 170, .24), transparent 70%), radial-gradient(50% 45% at 55% 85%, rgba(255, 210, 190, .16), transparent 70%), #F9F7F3; }
+/* the real Practice app icon on the switching graphic */
+img.migrate__logo { display: block; width: 48px; height: 48px; padding: 0; background: none; border-radius: 12px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .08), 0 6px 14px -6px rgba(17, 17, 17, .25); }

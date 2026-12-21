@@ -409,10 +409,10 @@
     if (still) { s.classList.add('is-paid'); return; }
     var cycle = function () {
       bank(false); s.classList.remove('is-paid');
-      later(2600, function () { bank(true); });
-      later(5600, function () { bank(false); });
-      later(6600, function () { s.classList.add('is-paid'); });
-      later(10200, cycle);
+      later(900, function () { s.classList.add('is-paid'); });
+      later(3400, function () { bank(true); });
+      later(6400, function () { bank(false); });
+      later(8600, cycle);
     };
     cycle();
   });
@@ -685,6 +685,36 @@
    machine; dev/ is git-ignored, so it is never part of the live site. */
 (function () {
   if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+  // Integrations: dotted lines from the Practice icon out to each app, kept clear of the labels
+  (function () {
+    var q = function (sel, el) { return (el || document).querySelector(sel); }, qa = function (sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); };
+    var hubRow = q('[data-hub]');
+    if (!hubRow) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    qa('span', hubRow).forEach(function (sp) {
+      var t = sp.lastChild; if (t && t.nodeType === 3) { var i = document.createElement('i'); i.className = 'apps__label'; i.textContent = t.textContent; sp.replaceChild(i, t); }
+    });
+    var draw = function () {
+      var old = q('.apps__lines', hubRow); if (old) old.remove();
+      var r = hubRow.getBoundingClientRect();
+      var hubImg = q('.apps__hub img', hubRow).getBoundingClientRect();
+      var cx = hubImg.left + hubImg.width / 2 - r.left, cy = hubImg.top + hubImg.height / 2 - r.top;
+      var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'apps__lines'); svg.setAttribute('aria-hidden', 'true');
+      var g = document.createElementNS(NS, 'g');
+      qa('span:not(.apps__hub) img', hubRow).forEach(function (img) {
+        var b = img.getBoundingClientRect(), l = document.createElementNS(NS, 'line');
+        l.setAttribute('x1', cx); l.setAttribute('y1', cy);
+        l.setAttribute('x2', b.left + b.width / 2 - r.left); l.setAttribute('y2', b.top + b.height / 2 - r.top);
+        g.appendChild(l);
+      });
+      svg.appendChild(g);
+      hubRow.prepend(svg);
+    };
+    var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 120); });
+    if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  })();
+
   var s = document.createElement('script');
   s.src = 'dev/agentation.js';
   s.defer = true;

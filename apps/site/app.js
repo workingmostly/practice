@@ -89,7 +89,7 @@
         checkins: [['Mon 21 Dec', 'To review'], ['Mon 14 Dec', 'Done'], ['Mon 7 Dec', 'Done']],
         subs: [['Online coaching', '£120 every month · card', 'Payment failed']],
         bills: [['Online coaching', '1 Dec · card', '£120', 'Failed'], ['Online coaching', '1 Nov · card', '£120', 'Paid']], notes: 'Hip thrust up to 110 kg. Add 100 kcal on training days.' },
-      { name: 'Hannah Price', ini: 'HP', av: '#CFE0F7', goal: 'Run a race', email: 'hannah@example.com', since: 'Mon 2 Jun', contact: 'wa', apps: ['garmin', 'cronometer'],
+      { name: 'Hannah Price', ini: 'HP', av: '#CFE0F7', goal: 'Run a race', email: 'hannah@example.com', since: 'Mon 2 Jun', contact: 'insta', apps: ['garmin', 'cronometer'],
         program: ['Strength for runners', '12 weeks · 2 days'], past: [['Running base', 'Jun – Aug']],
         plan: ['Endurance', 2100, 130, 260, 65],
         upcoming: [['Check-in with Hannah', 'Wed 09:30', true]],
@@ -110,7 +110,7 @@
         checkins: [['Mon 21 Dec', 'Missed'], ['Mon 14 Dec', 'Done']],
         subs: [['PT sessions', '£180 every month · card', 'Active']],
         bills: [['PT sessions', '28 Nov · card', '£180', 'Paid']], notes: 'Left shoulder niggle: dumbbells instead of barbell bench this block.' },
-      { name: 'Sophie Owen', ini: 'SO', av: '#F2E6BE', goal: 'Lose fat', email: 'sophie@example.com', since: 'Mon 6 Oct', contact: 'wa', apps: ['strong', 'myfitnesspal'],
+      { name: 'Sophie Owen', ini: 'SO', av: '#F2E6BE', goal: 'Lose fat', email: 'sophie@example.com', since: 'Mon 6 Oct', contact: 'insta', apps: ['strong', 'myfitnesspal'],
         program: ['Full body', '8 weeks · 3 days'], past: [],
         plan: ['Cut: 1,700 kcal', 1700, 140, 160, 55],
         upcoming: [],
@@ -376,11 +376,14 @@
     if (!s) return;
     var timers = [];
     var later = function (ms, fn) { timers.push(setTimeout(fn, ms)); };
-    if (reduceMotion) { run(s, function (ms, fn) { fn(); }, true); return; }
+    // a scene stops looping for good once a visitor takes over
+    var ctl = { el: s, manual: false, stop: function () { ctl.manual = true; timers.forEach(clearTimeout); timers = []; } };
+    if (reduceMotion) { run(s, function (ms, fn) { fn(); }, true); return ctl; }
     whenVisible(s, function (on) {
       timers.forEach(clearTimeout); timers = [];
-      if (on) run(s, later, false);
+      if (on && !ctl.manual) run(s, later, false);
     });
+    return ctl;
   };
 
   // 01: the plan is sent, and lands in each client's app
@@ -403,7 +406,7 @@
   });
 
   // 03: the client looks at both ways to pay, then pays
-  loopScene('pay', function (s, later, still) {
+  var payCtl = loopScene('pay', function (s, later, still) {
     var seg = $('[data-pay-seg]', s), tabs = $$('span', seg);
     var bank = function (on) { s.classList.toggle('is-bank', on); seg.classList.toggle('is-bank', on); tabs[0].classList.toggle('is-on', !on); tabs[1].classList.toggle('is-on', on); };
     if (still) { s.classList.add('is-paid'); return; }
@@ -452,24 +455,142 @@
     cycle();
   });
 
-  /* ---------- AI: example questions ---------- */
-  var promptBtns = $$('.prompts [data-thread]');
-  if (promptBtns.length) {
-    var showThread = function (i) {
-      promptBtns.forEach(function (b, j) { b.setAttribute('aria-selected', i === j); });
-      $$('[data-thread-body]').forEach(function (t, j) { t.hidden = i !== j; });
+  /* ---------- Why Practice: the scenes can be played with ----------
+     The loops keep running on their own; a click takes over where a loop would fight it. */
+  var tappable = function (el, fn) {
+    el.setAttribute('role', 'button'); el.tabIndex = 0; el.classList.add('is-tap');
+    el.addEventListener('click', fn);
+    el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fn.call(el, ev); } });
+  };
+
+  // Training: the day tabs switch the exercises, and the plan each app receives
+  var trainS = $('.scn[data-scene="train"]');
+  if (trainS) {
+    var DAYS = {
+      'Upper A': { ex: [['bench', 'Bench Press', '4 × 8–10'], ['pulldown', 'Lat Pulldown', '3 × 10–12'], ['ohp', 'Shoulder Press', '3 × 8–10']], set: 'Set 2 of 4 · 70 kg × 8' },
+      'Lower A': { ex: [['squat', 'Barbell Full Squat', '3 × 5'], ['rdl', 'Romanian Deadlift', '3 × 8'], ['hipthrust', 'Barbell Hip Thrust', '3 × 10']], set: 'Set 2 of 3 · 100 kg × 5' },
+      'Upper B': { ex: [['pullup', 'Pull-up', '3 × 6–8'], ['row', 'Barbell Row', '4 × 8'], ['facepull', 'Face Pull', '3 × 12–15']], set: 'Set 2 of 3 · bodyweight × 7' }
     };
-    var aiTimer = null, aiI = 0;
-    promptBtns.forEach(function (b, i) {
-      b.addEventListener('click', function () { clearInterval(aiTimer); aiTimer = 'stopped'; showThread(i); });
-    });
-    if (!reduceMotion) {
-      whenVisible($('.chat'), function (on) {
-        if (aiTimer === 'stopped') return;
-        clearInterval(aiTimer);
-        if (on) aiTimer = setInterval(function () { aiI = (aiI + 1) % promptBtns.length; showThread(aiI); }, 7000);
+    var dayTabs = $$('.bdays span', trainS), trainRows = $('.brows', trainS);
+    var showDay = function (name) {
+      var d = DAYS[name]; if (!d) return;
+      dayTabs.forEach(function (t) { t.classList.toggle('is-on', t.textContent === name); t.setAttribute('aria-pressed', t.textContent === name); });
+      trainRows.innerHTML = d.ex.map(function (e) { return '<li><img src="img/ex/' + e[0] + '.svg" alt=""><span><b>' + e[1] + '</b><small>' + e[2] + '</small></span></li>'; }).join('');
+      trainRows.classList.remove('is-swap'); void trainRows.offsetWidth; trainRows.classList.add('is-swap');
+      $$('.dest b', trainS).forEach(function (b) { if (!b.closest('.pl')) b.textContent = name; });
+      var pl = $('.pl', trainS);
+      if (pl) { $('img', pl).src = 'img/ex/' + d.ex[0][0] + '.svg'; $('b', pl).textContent = d.ex[0][1]; $('small', pl).textContent = d.set; }
+    };
+    dayTabs.forEach(function (t) { tappable(t, function () { showDay(t.textContent); }); });
+  }
+
+  // Billing: Card or Bank transfer, by hand (this stops the scene's own loop)
+  if (payCtl) {
+    var payS = payCtl.el, paySeg = $('[data-pay-seg]', payS), payTabs = $$('span', paySeg);
+    payTabs.forEach(function (t, i) {
+      tappable(t, function () {
+        payCtl.stop();
+        var on = i === 1;
+        payS.classList.toggle('is-bank', on); paySeg.classList.toggle('is-bank', on);
+        payTabs[0].classList.toggle('is-on', !on); payTabs[1].classList.toggle('is-on', on);
+        payS.classList.add('is-paid');
       });
-    }
+    });
+  }
+
+  // Calendar: pick a day to see what's booked; today is the 18th
+  var calS = $('.scn[data-scene="cal"]');
+  if (calS) {
+    var calDay = $('.mcal__day', calS), todayHTML = calDay.innerHTML;
+    var hours = $$('.hr', calDay).map(function (h) { return h.outerHTML; }).join('');
+    var calEv = function (c, t, h, b, sm) { return '<span class="ev ev--' + c + '" style="--t:' + t + ';--h:' + h + '"><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</span>'; };
+    var CAL = {
+      14: [calEv('green', .1, .9, 'PT session · Dan', '09:00 · Gym'), calEv('lilac', 2, .5, 'Check-in · Tom'), calEv('green', 4.1, .9, 'PT session · Hannah', '13:00 · Park')],
+      15: [calEv('green', 1.1, .9, 'PT session · Ella', '10:00 · Gym'), calEv('blue', 3, .5, 'Consult · Lee'), calEv('lilac', 6, .5, 'Check-in · Becky')],
+      16: [calEv('green', .6, .9, 'PT session · Hannah', '09:30 · Park'), calEv('lilac', 5, .5, 'Check-in · Dan'), calEv('green', 6.1, .9, 'PT session · Tom', '15:00 · Gym')],
+      17: [calEv('green', 1.1, .9, 'PT session · Becky', '10:00 · Gym'), calEv('blue', 2.5, .5, 'Consult · Gemma'), calEv('green', 4.1, .9, 'PT session · Tom', '13:00 · Gym')],
+      19: [calEv('green', 1.1, .9, 'PT session · Sophie', '10:00 · Gym')],
+      20: []
+    };
+    var calTabs = $$('.mcal__week span', calS);
+    calTabs.forEach(function (t) {
+      tappable(t, function () {
+        var n = parseInt(t.lastChild.textContent, 10);
+        calTabs.forEach(function (x) { x.classList.toggle('is-on', x === t); x.setAttribute('aria-pressed', x === t); });
+        calDay.innerHTML = n === 18 ? todayHTML : hours + (CAL[n] && CAL[n].length ? CAL[n].join('') : '<span class="mcal__free">Nothing booked</span>');
+        calDay.classList.remove('is-swap'); void calDay.offsetWidth; calDay.classList.add('is-swap');
+      });
+    });
+  }
+
+  // Profile: Work with me opens the enquiry form, as on a real profile
+  var profS = $('.scn[data-scene="prof"]');
+  if (profS) {
+    var mpProfile = $('[data-mp-profile]', profS), mpForm = $('[data-mp-form]', profS), mpDone = $('[data-mp-done]', profS);
+    var mpStep = function (which) {
+      mpProfile.hidden = which !== 'profile'; mpForm.hidden = which !== 'form'; mpDone.hidden = which !== 'done';
+      $$('input, select, button', mpForm).forEach(function (f) { f.tabIndex = which === 'form' ? 0 : -1; });
+      var shown = which === 'profile' ? mpProfile : which === 'form' ? mpForm : mpDone;
+      shown.classList.remove('is-swap'); void shown.offsetWidth; shown.classList.add('is-swap');
+    };
+    $('[data-mp-open]', profS).addEventListener('click', function () { mpStep('form'); });
+    $$('[data-mp-back]', profS).forEach(function (b) { b.addEventListener('click', function () { mpForm.reset(); mpStep('profile'); }); });
+    mpForm.addEventListener('submit', function (ev) { ev.preventDefault(); mpStep('done'); });
+  }
+
+  /* ---------- AI: a conversation you can drive ----------
+     Suggested questions sit in the chat. Asking one adds it to the conversation, Claude "looks"
+     for a moment, then answers. On its own it asks them in turn; a click hands control to the visitor. */
+  var chatLog = $('[data-chat-log]');
+  if (chatLog) {
+    var askBtns = $$('[data-ask]'), resetBtn = $('[data-chat-reset]'), answers = $$('template[data-answer]');
+    var chatBusy = false, asked = [], chatAuto = null, chatMine = false, chatOn = false;
+    var toEnd = function () { chatLog.scrollTo({ top: chatLog.scrollHeight, behavior: reduceMotion ? 'auto' : 'smooth' }); };
+    var queue;
+    var ask = function (i) {
+      if (chatBusy || asked.indexOf(i) > -1) return;
+      chatBusy = true; asked.push(i);
+      askBtns[i].hidden = true;
+      var frag = answers[i].content.cloneNode(true), me = $('.msg--me', frag), ai = $('.msg--ai', frag);
+      chatLog.appendChild(me); toEnd();
+      var finish = function () {
+        chatBusy = false;
+        if (asked.length === askBtns.length) resetBtn.hidden = false;
+        if (!chatMine) queue(asked.length === askBtns.length ? 9000 : 5200);
+      };
+      if (reduceMotion) { chatLog.appendChild(ai); toEnd(); finish(); return; }
+      var tool = $('.tool', ai), typing = document.createElement('div');
+      typing.className = 'msg msg--ai msg--typing';
+      var tl = tool.cloneNode(true);
+      tl.lastChild.textContent = tl.lastChild.textContent.replace('Looked at', 'Looking at');
+      var dots = document.createElement('i'); dots.className = 'dots';
+      for (var d = 0; d < 3; d++) dots.appendChild(document.createElement('i'));
+      tl.appendChild(dots); typing.appendChild(tl);
+      setTimeout(function () { chatLog.appendChild(typing); toEnd(); }, 450);
+      setTimeout(function () { typing.replaceWith(ai); toEnd(); setTimeout(toEnd, 900); finish(); }, 1900);
+    };
+    var clearLog = function () {
+      while (chatLog.firstChild) chatLog.removeChild(chatLog.firstChild);
+      asked = [];
+      askBtns.forEach(function (b) { b.hidden = false; });
+      resetBtn.hidden = true;
+    };
+    queue = function (ms) {
+      clearTimeout(chatAuto);
+      if (chatMine || !chatOn || reduceMotion) return;
+      chatAuto = setTimeout(function () {
+        if (asked.length === askBtns.length) { clearLog(); queue(900); return; }
+        for (var k = 0; k < askBtns.length; k++) if (asked.indexOf(k) < 0) { ask(k); return; }
+      }, ms);
+    };
+    askBtns.forEach(function (b, i) { b.addEventListener('click', function () { chatMine = true; clearTimeout(chatAuto); ask(i); }); });
+    resetBtn.addEventListener('click', function () { chatMine = true; clearTimeout(chatAuto); clearLog(); });
+    if (reduceMotion) ask(0);
+    else whenVisible($('.chat'), function (on) {
+      chatOn = on;
+      if (!on) { clearTimeout(chatAuto); return; }
+      if (!chatBusy) queue(asked.length ? 3000 : 700);
+    });
   }
 
   /* ---------- switching: a calm import on a loop ----------
@@ -681,40 +802,108 @@
   }
 })();
 
+/* Integrations: dotted lines from the Practice icon out to each app. Each line runs the whole way,
+   and fades out briefly wherever it passes behind a label or the Practice icon's shadow. */
+(function () {
+  var q = function (sel, el) { return (el || document).querySelector(sel); }, qa = function (sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); };
+  var hubRow = q('[data-hub]');
+  if (!hubRow) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  qa('span', hubRow).forEach(function (sp) {
+    var t = sp.lastChild; if (t && t.nodeType === 3) { var i = document.createElement('i'); i.className = 'apps__label'; i.textContent = t.textContent; sp.replaceChild(i, t); }
+  });
+  var rect = function (el, r, pad) { var k = el.getBoundingClientRect(); return { l: k.left - r.left - pad, t: k.top - r.top - pad, r: k.right - r.left + pad, b: k.bottom - r.top + pad }; };
+  // where the segment p -> p + d (t from 0 to 1) is inside rect k, or null
+  var span = function (px, py, dx, dy, k) {
+    var lo = 0, hi = 1, clip = function (p, q2) { if (p === 0) return q2 >= 0; var t = q2 / p; if (p < 0) { if (t > hi) return false; if (t > lo) lo = t; } else { if (t < lo) return false; if (t < hi) hi = t; } return true; };
+    if (clip(-dx, px - k.l) && clip(dx, k.r - px) && clip(-dy, py - k.t) && clip(dy, k.b - py) && hi > lo) return [lo, hi];
+    return null;
+  };
+  var draw = function () {
+    var old = q('.apps__lines', hubRow); if (old) old.remove();
+    var r = hubRow.getBoundingClientRect(), hub = q('.apps__hub', hubRow), hi = q('img', hub).getBoundingClientRect();
+    var cx = hi.left + hi.width / 2 - r.left, cy = hi.top + hi.height / 2 - r.top;
+    var hides = [rect(q('.apps__label', hub), r, 5)];
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'apps__lines'); svg.setAttribute('aria-hidden', 'true');
+    var defs = document.createElementNS(NS, 'defs'), g = document.createElementNS(NS, 'g');
+    qa('span:not(.apps__hub) img', hubRow).forEach(function (img, n) {
+      var ib = img.getBoundingClientRect(), tx = ib.left + ib.width / 2 - r.left, ty = ib.top + ib.height / 2 - r.top;
+      var dx = tx - cx, dy = ty - cy;
+      // a line that would cross its own app's label stops just short of it instead
+      var own = Math.abs(dx) < 4 && span(cx, cy, dx, dy, rect(q('.apps__label', img.parentNode), r, 6));
+      if (own) { tx = cx + dx * own[0]; ty = cy + dy * own[0]; dx = tx - cx; dy = ty - cy; }
+      var len = Math.hypot(dx, dy), ramp = 10 / len;
+      var gaps = hides.map(function (k) { return span(cx, cy, dx, dy, k); }).filter(Boolean).sort(function (a, b) { return a[0] - b[0]; });
+      var stops = [[0, 1]];
+      gaps.forEach(function (gp) { stops.push([Math.max(0, gp[0] - ramp), 1], [gp[0], 0], [gp[1], 0], [Math.min(1, gp[1] + ramp), 1]); });
+      stops.push([1, 1]);
+      var id = 'apps-fade-' + n, gr = document.createElementNS(NS, 'linearGradient');
+      gr.setAttribute('id', id); gr.setAttribute('gradientUnits', 'userSpaceOnUse');
+      gr.setAttribute('x1', cx); gr.setAttribute('y1', cy); gr.setAttribute('x2', tx); gr.setAttribute('y2', ty);
+      var last = 0;
+      stops.forEach(function (st) { var o = Math.max(last, Math.min(1, st[0])); last = o; var e = document.createElementNS(NS, 'stop'); e.setAttribute('offset', o); e.setAttribute('stop-color', '#B9B3AA'); e.setAttribute('stop-opacity', st[1]); gr.appendChild(e); });
+      defs.appendChild(gr);
+      var l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', cx); l.setAttribute('y1', cy); l.setAttribute('x2', tx); l.setAttribute('y2', ty); l.style.stroke = 'url(#' + id + ')';
+      g.appendChild(l);
+    });
+    svg.appendChild(defs); svg.appendChild(g);
+    hubRow.prepend(svg);
+  };
+  var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 120); });
+  if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+})();
+
+/* Nav: the waitlist button stays hidden while the hero's own one is on screen, and slides in once you scroll past the hero */
+(function () {
+  var nav = document.querySelector('.nav'), hero = document.querySelector('.hero');
+  var busy = [].slice.call(document.querySelectorAll('.plans, .start'));
+  if (!nav || !hero) return;
+  var on = null, check = function () {
+    var nh = nav.offsetHeight, past = hero.getBoundingClientRect().bottom <= nh;
+    // also step aside while a section with its own waitlist button (pricing, sign-up) is on screen
+    if (past) busy.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > nh) past = false; });
+    if (past !== on) { on = past; nav.classList.toggle('nav--cta', past); }
+  };
+  nav.classList.add('nav--cta-ready');
+  check();
+  window.addEventListener('scroll', check, { passive: true });
+  window.addEventListener('resize', check);
+})();
+
+/* Hero: on desktop the mockup runs to the bottom of the window, so the testimonials start just below the fold
+   (between 400px and 640px tall, so it never gets squashed or silly on very short or tall windows) */
+(function () {
+  var stage = document.querySelector('.hero__stage');
+  if (!stage) return;
+  var fit = function () {
+    if (window.innerWidth <= 900) { stage.style.height = ''; return; }
+    var top = stage.getBoundingClientRect().top + window.scrollY;
+    stage.style.height = Math.round(Math.max(400, Math.min(640, window.innerHeight - top))) + 'px';
+  };
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('load', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+})();
+
+/* "Back to top" links (the logo) go right to the top of the page, not just to the hero below the nav */
+(function () {
+  [].slice.call(document.querySelectorAll('a[href="#top"]')).forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    });
+  });
+})();
+
 /* Local feedback toolbar (Agentation). Loads only when the site is opened on this
    machine; dev/ is git-ignored, so it is never part of the live site. */
 (function () {
   if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  // Integrations: dotted lines from the Practice icon out to each app, kept clear of the labels
-  (function () {
-    var q = function (sel, el) { return (el || document).querySelector(sel); }, qa = function (sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); };
-    var hubRow = q('[data-hub]');
-    if (!hubRow) return;
-    var NS = 'http://www.w3.org/2000/svg';
-    qa('span', hubRow).forEach(function (sp) {
-      var t = sp.lastChild; if (t && t.nodeType === 3) { var i = document.createElement('i'); i.className = 'apps__label'; i.textContent = t.textContent; sp.replaceChild(i, t); }
-    });
-    var draw = function () {
-      var old = q('.apps__lines', hubRow); if (old) old.remove();
-      var r = hubRow.getBoundingClientRect();
-      var hubImg = q('.apps__hub img', hubRow).getBoundingClientRect();
-      var cx = hubImg.left + hubImg.width / 2 - r.left, cy = hubImg.top + hubImg.height / 2 - r.top;
-      var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'apps__lines'); svg.setAttribute('aria-hidden', 'true');
-      var g = document.createElementNS(NS, 'g');
-      qa('span:not(.apps__hub) img', hubRow).forEach(function (img) {
-        var b = img.getBoundingClientRect(), l = document.createElementNS(NS, 'line');
-        l.setAttribute('x1', cx); l.setAttribute('y1', cy);
-        l.setAttribute('x2', b.left + b.width / 2 - r.left); l.setAttribute('y2', b.top + b.height / 2 - r.top);
-        g.appendChild(l);
-      });
-      svg.appendChild(g);
-      hubRow.prepend(svg);
-    };
-    var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 120); });
-    if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
-  })();
-
   var s = document.createElement('script');
   s.src = 'dev/agentation.js';
   s.defer = true;

@@ -63,37 +63,6 @@
     updateEst();
   }
 
-  /* ---------- announcement pill: a light that runs round the edge ----------
-     Like attio.com: the centre of a conic wedge travels along the pill's midline
-     at a steady speed and swings 180 degrees round each rounded end. */
-  var glow = $('[data-glow]');
-  if (glow && !reduceMotion) {
-    var SPEED = 70; // px per second
-    var t0 = null, running = false, w = glow.offsetWidth, h = glow.offsetHeight;
-    // Measure the pill only when its size changes: reading it every frame forces a layout.
-    if (window.ResizeObserver) new ResizeObserver(function () { w = glow.offsetWidth; h = glow.offsetHeight; }).observe(glow);
-    var frame = function (t) {
-      if (!running) return;
-      if (t0 === null) t0 = t;
-      var r = h / 2;
-      var line = Math.max(w - 2 * r, 0), arc = Math.PI * r, loop = 2 * line + 2 * arc;
-      var d = ((t - t0) / 1000 * SPEED) % loop, x, ang;
-      if (d < line) { x = r + d; ang = -80; }                                        // along the top, left to right
-      else if (d < line + arc) { x = w - r; ang = -80 + 180 * (d - line) / arc; }     // round the right end
-      else if (d < 2 * line + arc) { x = w - r - (d - line - arc); ang = 100; }       // along the bottom, right to left
-      else { x = r; ang = 100 + 180 * (d - 2 * line - arc) / arc; }                   // round the left end
-      glow.style.setProperty('--x', x.toFixed(2) + 'px');
-      glow.style.setProperty('--y', r.toFixed(2) + 'px');
-      glow.style.setProperty('--angle', ang.toFixed(2) + 'deg');
-      requestAnimationFrame(frame);
-    };
-    // Only run while the pill is on screen.
-    whenVisible(glow, function (on) {
-      if (on && !running) { running = true; requestAnimationFrame(frame); }
-      else if (!on) running = false;
-    });
-  }
-
   /* ---------- hero: the client list, as it looks in the app ----------
      Jess's cursor opens a client and looks through their tabs, a payment lands and an enquiry
      arrives from her profile, on a loop. When a visitor
@@ -479,12 +448,13 @@
       };
       if (doc.readyState === 'complete') load(); else w.addEventListener('load', load, false);
     })();
-    $$('[data-chat]').forEach(function (b) { b.addEventListener('click', function () { window.Intercom('show'); }); });
+    $$('[data-chat]').forEach(function (b) { b.addEventListener('click', function (ev) { ev.preventDefault(); window.Intercom('show'); }); });
   } else {
-    // No chat yet: "Chat with us" links are hidden and "Get in touch" reads as plain text.
+    // No chat yet: "Chat with us" links are hidden, links with an email fallback keep it, and the rest read as plain text.
     $$('[data-chat]').forEach(function (b) {
       var li = b.closest('.foot__cols li');
       if (li) { li.hidden = true; return; }
+      if (b.hasAttribute('href')) return; // a link with its own fallback, such as an email, stays as it is
       var plain = doc.createElement('span'); plain.textContent = b.textContent; b.replaceWith(plain);
     });
   }

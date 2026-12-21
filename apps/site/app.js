@@ -1,4 +1,4 @@
-/* Practice vision site. Plain JavaScript, no dependencies. */
+/* Practice marketing site. Plain JavaScript, no dependencies. */
 (function () {
   'use strict';
 
@@ -11,10 +11,7 @@
     pricePerClient: 2,   // per active client, per month, after the free ones
     monthlyCap: 100,     // the most a coach ever pays in a month. 0 = no cap
     formEndpoint: '/api/waitlist', // where the waitlist form posts { email, company }; forwarded to the app (see vercel.json). Empty = preview mode: nothing is sent.
-    intercomAppId: '',   // your Intercom workspace ID (Settings > Installation). Empty = no chat widget
-    icons: {
-      macro: 'icons/macro.png' // path to Macro's app icon. Empty = the placeholder "M" tile
-    }
+    intercomAppId: ''    // your Intercom workspace ID (Settings > Installation). Empty = no chat widget
   };
 
   var doc = document;
@@ -97,61 +94,60 @@
     });
   }
 
-  /* ---------- Macro icon, once supplied ---------- */
-  if (CONFIG.icons.macro) {
-    $$('[data-app="macro"]').forEach(function (n) {
-      var img = doc.createElement('img');
-      img.src = CONFIG.icons.macro; img.alt = '';
-      n.replaceWith(img);
-    });
-  }
-
   /* ---------- hero: the client list, as it looks in the app ----------
-     Jess's cursor opens a client's profile and looks through its tabs, a payment lands, a check-in
-     comes in and a new client is added, on a loop. When a visitor moves over the window the demo
-     pauses and the rows and tabs are theirs; it carries on a few seconds after they leave. */
+     Jess's cursor opens a client and looks through their tabs, a payment lands and an enquiry
+     arrives from her profile, on a loop. When a visitor
+     moves over the window the demo pauses and the rows and tabs are theirs; it carries on a few
+     seconds after they leave. Labels follow the app's. */
   var win = $('.win');
   var drawer = $('[data-drawer]');
   if (win && drawer) {
-    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', macro: 'Macro' };
-    // In the same order as the rows: sorted by name, as the app sorts them.
+    var APP = { hevy: 'Hevy', strong: 'Strong', garmin: 'Garmin', myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', macrofactor: 'MacroFactor', macro: 'Macro' };
+    var CONTACT = { wa: ['i-wa', 'WhatsApp'], insta: ['i-insta', 'Instagram'], mail: ['i-mail', 'Email'] };
+    // In the same order as the rows.
     var CLIENTS = [
-      { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Competition prep', email: 'ella@example.com', since: 'Mon 4 Aug', apps: ['hevy', 'macro'],
-        program: ['Comp prep', 'Body part · 12 weeks'], past: [['Off-season', 'Apr – Jul']],
-        plan: ['Prep phase 2', 1900, 160, 180, 55], next: ['Today 19:30', 'Check-in with Ella'],
-        upcoming: [['Check-in with Ella', 'Today 19:30', true], ['Posing practice', 'Sat 10:00 · Studio', false]],
-        checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
-        bills: [['Comp prep', '1 Dec', '£120', 'Retrying'], ['Comp prep', '1 Nov', '£120', 'Paid']], notes: 'Peak week plan agreed. Water and sodium from Monday.' },
-      { name: 'Tom Fletcher', ini: 'TF', av: '#D5EBDD', goal: 'Build muscle, Get stronger', email: 'tom@example.com', since: 'Mon 6 Jan', apps: ['strong', 'myfitnesspal'],
-        program: ['Hypertrophy', 'Upper / lower · 8 weeks'], past: [['Foundations', 'Jan – Mar']],
-        plan: ['Lean gain', 2800, 190, 330, 80], next: ['Wed 07:00', 'PT session'],
-        upcoming: [['PT session', 'Wed 07:00 · Gym', false], ['Check-in with Tom', 'Sun 18:00', true]],
-        checkins: [['Sun 7 Dec', 'Done'], ['Sun 30 Nov', 'Missed'], ['Sun 23 Nov', 'Done']],
-        bills: [['In-person sessions', '28 Nov', '£180', 'Paid'], ['In-person sessions', '28 Oct', '£180', 'Paid']], notes: 'Left shoulder niggle: swap barbell bench for dumbbells this block.' },
-      { name: 'Becky Holmes', ini: 'BH', av: '#D9E4EA', goal: 'Improve gut health', email: 'becky@example.com', since: 'Thu 13 Nov', apps: [null, 'cronometer'],
+      { name: 'Dan Walsh', ini: 'DW', av: '#D5EBDD', goal: 'Build muscle', email: 'dan@example.com', since: 'Mon 3 Mar', contact: 'wa', apps: ['hevy', 'myfitnesspal'],
+        program: ['Upper / lower', '8 weeks · 4 days'], past: [['Full body', 'Mar – Aug'], ['Simple strength', 'Sep – Oct']],
+        plan: ['Lean gain', 2400, 180, 280, 70],
+        upcoming: [['PT session', 'Today 18:00 · Gym', false], ['Check-in with Dan', 'Mon 09:00', true]],
+        checkins: [['Mon 14 Dec', 'Done'], ['Mon 7 Dec', 'Done'], ['Mon 30 Nov', 'Done']],
+        subs: [['Online coaching', '£150 every month · card', 'Active']],
+        bills: [['Online coaching', '1 Dec · card', '£150', 'Paid'], ['Online coaching', '1 Nov · card', '£150', 'Paid']], notes: 'Squat depth much better. Pause reps on the squat this block.' },
+      { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Build muscle, Get stronger', email: 'ella@example.com', since: 'Mon 4 Aug', contact: 'insta', apps: ['strong', 'macro'],
+        program: ['Glute focus', '12 weeks · 4 days'], past: [['Beginner full body', 'Aug – Oct']],
+        plan: ['Lean gain', 1900, 140, 210, 60],
+        upcoming: [['PT session', 'Tue 07:00 · Gym', false], ['Check-in with Ella', 'Mon 14:00', true]],
+        checkins: [['Mon 21 Dec', 'To review'], ['Mon 14 Dec', 'Done'], ['Mon 7 Dec', 'Done']],
+        subs: [['Online coaching', '£120 every month · card', 'Payment failed']],
+        bills: [['Online coaching', '1 Dec · card', '£120', 'Failed'], ['Online coaching', '1 Nov · card', '£120', 'Paid']], notes: 'Hip thrust up to 110 kg. Add 100 kcal on training days.' },
+      { name: 'Hannah Price', ini: 'HP', av: '#CFE0F7', goal: 'Run a race', email: 'hannah@example.com', since: 'Mon 2 Jun', contact: 'wa', apps: ['garmin', 'cronometer'],
+        program: ['Strength for runners', '12 weeks · 2 days'], past: [['Running base', 'Jun – Aug']],
+        plan: ['Endurance', 2100, 130, 260, 65],
+        upcoming: [['Check-in with Hannah', 'Wed 09:30', true]],
+        checkins: [['Wed 16 Dec', 'Done'], ['Wed 9 Dec', 'Done'], ['Wed 2 Dec', 'Missed']],
+        subs: [['Online coaching', '£95 every 4 weeks · bank transfer', 'Active']],
+        bills: [['Online coaching', '3 Dec · bank transfer', '£95', 'Paid'], ['Online coaching', '5 Nov · bank transfer', '£95', 'Paid']], notes: 'Half marathon on 15 March. Taper from 1 March.' },
+      { name: 'Becky Holmes', ini: 'BH', av: '#D9E4EA', goal: 'General health', email: 'becky@example.com', since: 'Thu 13 Nov', contact: 'mail', apps: [null, 'macrofactor'],
         program: null, past: [],
-        plan: ['Gut health reset', 1800, 110, 200, 65], next: ['Thu 10:00', 'Follow-up consultation'],
-        upcoming: [['Follow-up consultation', 'Thu 10:00', true]],
-        checkins: [['Thu 4 Dec', 'Done'], ['Thu 20 Nov', 'Done']],
-        bills: [['Follow-up consultation', 'Due 18 Dec', '£65', 'Requested'], ['Initial consultation', '13 Nov', '£95', 'Paid']], notes: 'Bloating eases on low FODMAP. Reintroduce one food group a week and keep the diary going.' },
-      { name: 'Hannah Price', ini: 'HP', av: '#CFE0F7', goal: 'Run a half marathon', email: 'hannah@example.com', since: 'Mon 2 Jun', apps: ['garmin', 'macro'],
-        program: ['Half marathon', 'Running · 12 weeks'], past: [['10k build', 'Jun – Aug']],
-        plan: ['Endurance', 2100, 130, 260, 65], next: ['Tue 09:30', 'Check-in with Hannah'],
-        upcoming: [['Check-in with Hannah', 'Tue 09:30', true], ['Long run review', 'Sun 17:00', true]],
-        checkins: [['Tue 9 Dec', 'Done'], ['Tue 2 Dec', 'Done'], ['Tue 25 Nov', 'Done']],
-        bills: [['Online coaching', '3 Dec', '£150', 'Paid'], ['Online coaching', '3 Nov', '£150', 'Paid']], notes: 'Race is 15 March. Taper from 1 March.' },
-      { name: 'Dan Walsh', ini: 'DW', av: '#F6D7C8', goal: 'Build muscle', email: 'dan@example.com', since: 'Mon 3 Mar', apps: ['hevy', 'myfitnesspal'],
-        program: ['Strength block 2', 'Push / pull / legs · 8 weeks'], past: [['Strength block 1', 'Sep – Oct'], ['Foundations', 'Mar – Aug']],
-        plan: ['Lean gain', 2400, 180, 280, 70], next: ['Today 18:00', 'Check-in with Dan'],
-        upcoming: [['Check-in with Dan', 'Today 18:00', true], ['PT session', 'Thu 07:00 · Gym', false]],
-        checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
-        bills: [['Online coaching', '1 Dec', '£150', 'Paid'], ['Online coaching', '1 Nov', '£150', 'Paid']], notes: 'Squat depth much better. Add a pause rep next block.' },
-      { name: 'Tom Walsh', ini: 'TW', av: '#F2E6BE', goal: 'Lose fat', email: 'tom@example.com', since: 'Mon 6 Oct', apps: [null, 'myfitnesspal'],
-        program: null, past: [],
-        plan: ['Weight loss', 2000, 170, 190, 60], next: ['Fri 12:00', 'Follow-up consultation'],
-        upcoming: [['Follow-up consultation', 'Fri 12:00', true]],
-        checkins: [['Fri 5 Dec', 'Done'], ['Fri 28 Nov', 'Done']],
-        bills: [['Nutrition package', '5 Dec', '£120', 'Paid']], notes: 'Steps up to 10k a day. Happy with the pace of loss.' }
+        plan: ['Gut health reset', 1800, 110, 200, 65],
+        upcoming: [['Check-in with Becky', 'Thu 10:00', true]],
+        checkins: [['Thu 10 Dec', 'Done'], ['Thu 26 Nov', 'Done']],
+        subs: [],
+        bills: [['10 sessions', 'Due 24 Dec · bank transfer', '£450', 'Unpaid'], ['First consultation', '13 Nov · card', '£95', 'Paid']], notes: 'Bloating eases on low FODMAP. Reintroduce one food group a week.' },
+      { name: 'Tom Fletcher', ini: 'TF', av: '#D5EBDD', goal: 'Get stronger', email: 'tom@example.com', since: 'Mon 6 Jan', contact: 'wa', apps: ['hevy', 'myfitnesspal'],
+        program: ['Simple strength', '6 weeks · 3 days'], past: [['Full body', 'Jan – Mar']],
+        plan: ['Maintain', 2800, 190, 330, 80],
+        upcoming: [['PT session', 'Fri 06:30 · Gym', false]],
+        checkins: [['Mon 21 Dec', 'Missed'], ['Mon 14 Dec', 'Done']],
+        subs: [['PT sessions', '£180 every month · card', 'Active']],
+        bills: [['PT sessions', '28 Nov · card', '£180', 'Paid']], notes: 'Left shoulder niggle: dumbbells instead of barbell bench this block.' },
+      { name: 'Sophie Owen', ini: 'SO', av: '#F2E6BE', goal: 'Lose fat', email: 'sophie@example.com', since: 'Mon 6 Oct', contact: 'wa', apps: ['strong', 'myfitnesspal'],
+        program: ['Full body', '8 weeks · 3 days'], past: [],
+        plan: ['Cut: 1,700 kcal', 1700, 140, 160, 55],
+        upcoming: [],
+        checkins: [['Mon 7 Dec', 'Done']],
+        subs: [],
+        bills: [['PT session', '18 Dec · cash', '£45', 'Unpaid']], notes: 'Steps up to 10k a day. Happy with the pace of loss.' }
     ];
 
     var rows = $$('.tr[data-client]', win);
@@ -160,6 +156,8 @@
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var appImg = function (a) { return '<img src="icons/' + a + '.png" alt="">' + APP[a]; };
     var empty = function (t) { return '<li><small>' + t + '</small></li>'; };
+    var STATUS = { 'Paid': 'tag--green', 'Failed': 'tag--red', 'Unpaid': 'tag--amber', 'Active': 'tag--green', 'Payment failed': 'tag--red' };
+    var CHIP = { 'Missed': ' chip--miss', 'To review': ' chip--rev' };
 
     var setTab = function (tab) {
       $$('[data-tab]', drawer).forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab); });
@@ -172,27 +170,26 @@
       var av = D('d-av'); av.textContent = c.ini; av.style.setProperty('--av', c.av);
       D('d-name').textContent = c.name;
       D('d-goal').textContent = c.goal;
-      var plan = c.plan;
-      D('d-stats').innerHTML = [
-        ['Program', c.program ? c.program[0] : 'None', c.program ? c.program[1].split(' · ')[0] : 'Nutrition only'],
-        ['Nutrition', plan ? plan[1] + ' kcal' : 'Not set', plan ? plan[2] + 'g protein' : ''],
-        ['Next session', c.next[0], c.next[1]]
-      ].map(function (st) { return '<div><small>' + st[0] + '</small><b>' + esc(st[1]) + '</b><em>' + esc(st[2]) + '</em></div>'; }).join('');
+      D('d-contact').innerHTML = '<svg width="13" height="13"><use href="#' + CONTACT[c.contact][0] + '"/></svg>';
       D('d-upcoming').innerHTML = c.upcoming.length ? c.upcoming.map(function (u) {
         return '<li><span><b>' + esc(u[0]) + '</b><small>' + esc(u[1]) + '</small></span>' + (u[2] ? '<span class="mini-btn mini-btn--line"><svg width="12" height="12"><use href="#i-video"/></svg>Join</span>' : '') + '</li>';
-      }).join('') : empty('No sessions booked.');
+      }).join('') : empty('Nothing booked.');
       D('d-details').innerHTML = [
-        ['Email', esc(c.email)], ['Preferred contact', 'WhatsApp'], ['Started', esc(c.since)],
-        ['Training app', c.apps[0] ? appImg(c.apps[0]) : '<span class="none">Not set</span>'], ['Nutrition app', c.apps[1] ? appImg(c.apps[1]) : '<span class="none">Not set</span>']
+        ['Email', esc(c.email)], ['Preferred contact', CONTACT[c.contact][1]], ['Started', esc(c.since)], ['Goals', esc(c.goal)],
+        ['Training app', c.apps[0] ? appImg(c.apps[0]) : '<span class="none">None</span>'], ['Nutrition app', c.apps[1] ? appImg(c.apps[1]) : '<span class="none">None</span>']
       ].map(function (d) { return '<div><dt>' + d[0] + '</dt><dd>' + d[1] + '</dd></div>'; }).join('');
-      D('p-current').innerHTML = c.program ? '<b>' + esc(c.program[0]) + '</b><small>' + esc(c.program[1]) + '</small>' : '<small>No training program. Nutrition only.</small>';
+      D('p-current').innerHTML = c.program
+        ? '<b>' + esc(c.program[0]) + '</b><small>' + esc(c.program[1]) + '</small>' + (c.apps[0] ? '<span class="link-row"><img src="icons/' + c.apps[0] + '.png" alt="">Follows it in ' + APP[c.apps[0]] + '</span>' : '')
+        : '<small>No training plan assigned.</small>';
       D('p-history').innerHTML = c.past.length ? c.past.map(function (h) { return '<li><b>' + esc(h[0]) + '</b><small>' + esc(h[1]) + '</small></li>'; }).join('') : empty('None yet.');
-      D('n-current').innerHTML = plan
-        ? '<b>' + esc(plan[0]) + '</b><div class="macros">' + [['Calories', plan[1], ' kcal'], ['Protein', plan[2], 'g'], ['Carbs', plan[3], 'g'], ['Fat', plan[4], 'g']].map(function (m) {
-          return '<span>' + m[0] + '<br><b>' + m[1] + m[2] + '</b></span>';
-        }).join('') + '</div>'
-        : '<small>No nutrition plan assigned.</small>';
-      D('c-list').innerHTML = c.checkins.length ? c.checkins.map(function (x) { return '<li><b>' + x[0] + '</b><span class="chip">' + x[1] + '</span></li>'; }).join('') : empty('No check-ins yet.');
+      var plan = c.plan;
+      D('n-current').innerHTML = '<b>' + esc(plan[0]) + '</b><div class="macros">' + [['Calories', plan[1], ' kcal'], ['Protein', plan[2], 'g'], ['Carbs', plan[3], 'g'], ['Fat', plan[4], 'g']].map(function (m) {
+        return '<span>' + m[0] + '<br><b>' + m[1].toLocaleString('en-GB') + m[2] + '</b></span>';
+      }).join('') + '</div>';
+      D('c-list').innerHTML = c.checkins.length ? c.checkins.map(function (x) { return '<li><b>' + x[0] + '</b><span class="chip' + (CHIP[x[1]] || '') + '">' + x[1] + '</span></li>'; }).join('') : empty('No check-ins yet.');
+      D('b-subs').innerHTML = c.subs.length ? c.subs.map(function (x) {
+        return '<li><span><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span><span class="tag ' + (STATUS[x[2]] || '') + '">' + x[2] + '</span></li>';
+      }).join('') : empty('No subscriptions.');
       D('b-list').innerHTML = c.bills.map(function (x) {
         return '<li><span><b>' + esc(x[0]) + '</b><small>' + esc(x[1]) + '</small></span><span class="paid">' + x[2] + '<small' + (x[3] === 'Paid' ? '' : ' class="is-due"') + '>' + x[3] + '</small></span></li>';
       }).join('');
@@ -222,19 +219,25 @@
     // ---- the demo, and handing over to the visitor ----
     var cursor = $('[data-cursor]');
     var table = $('.table', win), header = $('.th', table);
-    var metaBill = $('[data-meta-billing]', win), navChk = $('[data-nav-checkins]', win);
-    var initialBill = metaBill.textContent;
+    var metaBill = $('[data-meta-billing]', win), metaInbox = $('[data-meta-inbox]', win), navInbox = $('[data-nav-inbox]', win);
+    var initialBill = metaBill.textContent, initialInbox = metaInbox.textContent;
     var demoOn = false, timers = [], resumeTimer = null, inside = false;
     var at = function (ms, fn) { timers.push(setTimeout(function () { if (demoOn) fn(); }, ms)); };
+    var stage = win.closest('.hero__stage') || win;
     var moveTo = function (el, dx, dy) {
-      var w = win.getBoundingClientRect(), r = el.getBoundingClientRect();
-      cursor.style.transform = 'translate(' + (r.left - w.left + dx) + 'px,' + (r.top - w.top + dy) + 'px)';
+      var w = win.getBoundingClientRect(), r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+      var x = r.left - w.left + dx, y = r.top - w.top + dy;
+      // the label hangs right of and below the pointer; flip it where the window or the hero's
+      // bottom edge would cut it off
+      var right = w.width - 12, bottom = Math.min(w.height, s.bottom - w.top) - 12;
+      cursor.classList.toggle('is-flip-x', x + 72 > right);
+      cursor.classList.toggle('is-flip-y', y + 40 > bottom);
+      cursor.style.transform = 'translate(' + x + 'px,' + y + 'px)';
     };
     var click = function () { cursor.classList.add('is-click'); setTimeout(function () { cursor.classList.remove('is-click'); }, 160); };
     var setMeta = function (el, text) { el.style.opacity = 0; setTimeout(function () { el.textContent = text; el.style.opacity = ''; }, 250); };
     var resetTable = function () {
-      metaBill.textContent = initialBill;
-      if (CLIENTS[1].checkins[0][1] === 'New') CLIENTS[1].checkins.shift();
+      metaBill.textContent = initialBill; metaInbox.textContent = initialInbox;
       $$('.tr.is-new', table).forEach(function (r) { r.remove(); });
     };
     var stopDemo = function () {
@@ -253,10 +256,10 @@
     var addRow = function () {
       var r = doc.createElement('div');
       r.className = 'tr is-new'; r.setAttribute('role', 'row');
-      r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">GW</i>Gemma Wood</span><span role="cell"><span class="none">None booked</span></span>'
-        + '<span role="cell" class="prog"><span class="none">Not set</span></span><span role="cell" class="apps2"><img src="icons/hevy.png" alt=""></span>'
-        + '<span role="cell" class="goals"><span class="tag">Get fitter</span></span><span role="cell"><span class="none">Not set</span></span>'
-        + '<span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>';
+      r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">GW</i>Gemma Wood</span><span role="cell" class="goals"><span class="tag">Get stronger</span></span>'
+        + '<span role="cell"><span class="none">None booked</span></span><span role="cell" class="appcell"><span class="none">None</span></span>'
+        + '<span role="cell" class="appcell"><span class="none">None</span></span>'
+        + '<span role="cell" class="contact"><span class="msg" title="Email"><svg width="14" height="14"><use href="#i-mail"/></svg></span></span>';
       header.after(r);
     };
     var runDemo = function () {
@@ -266,39 +269,42 @@
       at(200, function () { cursor.classList.add('is-on'); moveTo(who(0), 40, 12); });
       at(1200, click);
       at(1300, function () { openClient(0); });
-      at(3900, function () { moveTo(tab('program'), 18, 10); });
+      at(3900, function () { moveTo(tab('training'), 18, 10); });
       at(4700, click);
-      at(4800, function () { setTab('program'); });
+      at(4800, function () { setTab('training'); });
       at(6600, function () { moveTo(tab('nutrition'), 20, 10); });
       at(7400, click);
       at(7500, function () { setTab('nutrition'); });
-      at(9400, function () { moveTo(D('d-close'), 10, 10); });
-      at(10100, click);
-      at(10200, closeClient);
-      at(10800, function () { moveTo(metaBill, 10, 6); });
-      at(11800, function () {
+      at(11000, function () { moveTo(D('d-close'), 10, 10); });
+      at(11700, click);
+      at(11800, closeClient);
+      at(12400, function () { moveTo(metaBill, 10, 6); });
+      at(13400, function () {
         setMeta(metaBill, '');
-        showToast('<img src="icons/stripe.png" alt="">', 'Ella Brooks paid £120', 'Card retried automatically · Stripe');
+        showToast('<img src="icons/stripe.png" alt="">', 'Becky Holmes paid £450', '10 sessions · payment link');
       });
-      at(13600, function () { moveTo(navChk, 60, 8); });
-      at(14500, function () {
-        if (CLIENTS[1].checkins[0][1] !== 'New') CLIENTS[1].checkins.unshift(['Today', 'New']);
-        showToast('<i class="av" style="--av:#D5EBDD">TF</i>', 'Tom Fletcher sent a check-in', 'Weight, photos and notes');
+      at(15400, function () { moveTo(who(1), 44, 12); });
+      at(16400, click);
+      at(16500, function () { openClient(1); });
+      at(18900, function () { moveTo(tab('checkins'), 22, 10); });
+      at(19700, click);
+      at(19800, function () { setTab('checkins'); });
+      at(21600, function () { moveTo(tab('billing'), 18, 10); });
+      at(22400, click);
+      at(22500, function () { setTab('billing'); });
+      at(24300, function () { moveTo(D('d-close'), 10, 10); });
+      at(25000, click);
+      at(25100, closeClient);
+      at(25600, function () { moveTo(navInbox, 60, 8); });
+      at(26400, function () {
+        setMeta(metaInbox, '3');
+        showToast('<i class="av" style="--av:#F3DCE4">GW</i>', 'New enquiry from Gemma Wood', 'From your profile’s form');
       });
-      at(16500, function () { moveTo(who(1), 44, 12); });
-      at(17500, click);
-      at(17600, function () { openClient(1); });
-      at(20000, function () { moveTo(tab('checkins'), 22, 10); });
-      at(20800, click);
-      at(20900, function () { setTab('checkins'); });
-      at(22900, function () { moveTo(D('d-close'), 10, 10); });
-      at(23600, click);
-      at(23700, closeClient);
-      at(24300, function () { moveTo($('[data-add]', win), 30, 12); });
-      at(25300, click);
-      at(25400, function () { addRow(); showToast('<i class="av" style="--av:#F3DCE4">GW</i>', 'Gemma Wood added', 'Free while you have 2 clients or fewer'); });
-      at(27600, function () { cursor.classList.remove('is-on'); });
-      at(29500, function () { demoOn = false; startDemo(); });
+      at(28400, function () { moveTo($('[data-add]', win), 30, 12); });
+      at(29400, click);
+      at(29500, function () { addRow(); setMeta(metaInbox, initialInbox); showToast('<i class="av" style="--av:#F3DCE4">GW</i>', 'Gemma Wood is now a client', 'Converted from her enquiry'); });
+      at(31600, function () { cursor.classList.remove('is-on'); });
+      at(33500, function () { demoOn = false; startDemo(); });
     };
 
     rows.forEach(function (r, i) {
@@ -358,74 +364,23 @@
     chaps.forEach(function (c) { c.classList.add('is-in'); });
   }
 
-  /* 01: new things Practice has handled keep arriving */
-  var feed = $('[data-feed]');
-  var feedCount = $('[data-feed-count]');
-  if (feed && !reduceMotion) {
-    var pool = [
-      ['<img src="icons/stripe.png" alt="">', 'Tom Fletcher paid £120', 'Monthly coaching · Stripe', '<span class="tag tag--green">Paid</span>'],
-      ['<span class="feed__av av" style="--av:#E3DAF5">EB</span>', 'Ella sent her check-in', 'Weight, sleep and notes', '<span class="tag tag--amber">New</span>'],
-      ['<img src="icons/googlemeet.png" alt="">', 'Check-in call with Becky', 'Today, 6:30pm · Google Meet', '<span class="tag tag--blue">Today</span>'],
-      ['<img src="icons/hevy.png" alt="">', 'Dan finished Lower body A', 'Logged in Hevy · 46 min', '<span class="tag">Synced</span>'],
-      ['<span class="feed__logo"><svg width="14" height="11"><use href="#logo"/></svg></span>', 'Reminder sent to Tom', 'Check-in due tomorrow', '<span class="tag">Sent</span>'],
-      ['<img src="icons/calendly.png" alt="">', 'New intro call booked', 'Fri 18 Dec, 12:00pm · Calendly', '<span class="tag tag--blue">Booked</span>']
-    ];
-    var poolI = 0, count = +feedCount.textContent, feedTimer = null;
-    var addFeed = function () {
-      var d = pool[poolI++ % pool.length];
-      var li = doc.createElement('li');
-      li.className = 'is-new';
-      li.innerHTML = d[0] + '<span><b>' + d[1] + '</b><small>' + d[2] + '</small></span>' + d[3];
-      feed.insertBefore(li, feed.firstChild);
-      while (feed.children.length > 5) feed.removeChild(feed.lastChild);
-      feedCount.textContent = ++count;
+  /* ---------- Billing: a bank transfer is marked as paid, on a loop ---------- */
+  var billRow = $('[data-bill-row]');
+  if (billRow && !reduceMotion) {
+    var billStatus = $('[data-bill-status]'), billMenu = $('[data-bill-menu]'), billMark = $('[data-bill-mark]'), billTimers = [];
+    var bLater = function (ms, fn) { billTimers.push(setTimeout(fn, ms)); };
+    var setUnpaid = function () { billStatus.textContent = 'Unpaid'; billStatus.className = 'tag tag--amber'; billRow.classList.remove('is-hl'); billMenu.classList.remove('is-on'); billMark.classList.remove('is-press'); };
+    var billRun = function () {
+      setUnpaid();
+      bLater(1600, function () { billRow.classList.add('is-hl'); billMenu.classList.add('is-on'); });
+      bLater(2800, function () { billMark.classList.add('is-press'); });
+      bLater(3300, function () { billMenu.classList.remove('is-on'); billStatus.textContent = 'Paid'; billStatus.className = 'tag tag--green'; });
+      bLater(4200, function () { billRow.classList.remove('is-hl'); });
+      bLater(8200, billRun);
     };
-    whenVisible(feed, function (on) {
-      clearInterval(feedTimer);
-      if (on) feedTimer = setInterval(addFeed, 2600);
-    });
-  }
-
-  /* 03: one client's first day ticks through the tools you already use, on a loop */
-  var journey = $('[data-journey]');
-  if (journey && !reduceMotion) {
-    var jSteps = $$('li', journey), jFill = $('.journey__fill', journey), jTimers = [], jOn = false;
-    var jLater = function (ms, fn) { jTimers.push(setTimeout(fn, ms)); };
-    var jCentre = function (li) { return li.offsetTop + li.offsetHeight / 2; };
-    var jReach = function (n) { // the first n steps are done
-      jSteps.forEach(function (li, k) { li.classList.toggle('is-done', k < n); li.classList.toggle('is-now', k === n - 1); });
-      jFill.style.top = jCentre(jSteps[0]) + 'px';
-      jFill.style.height = n > 1 ? (jCentre(jSteps[n - 1]) - jCentre(jSteps[0])) + 'px' : '0px';
-    };
-    var STEP = 1100, HOLD = 3200;
-    var jRun = function () {
-      jReach(0);
-      for (var k = 1; k <= jSteps.length; k++) { (function (n) { jLater(500 + (n - 1) * STEP, function () { jReach(n); }); })(k); }
-      var end = 500 + jSteps.length * STEP + HOLD;
-      jLater(end, function () { journey.classList.add('is-fading'); });
-      jLater(end + 450, function () { journey.classList.remove('is-fading'); if (jOn) jRun(); });
-    };
-    whenVisible(journey, function (on) {
-      if (on === jOn) return;
-      jOn = on;
-      jTimers.forEach(clearTimeout); jTimers = [];
-      journey.classList.remove('is-fading');
-      if (on) jRun(); else jReach(jSteps.length);
-    });
-  }
-
-  /* 04: booking an intro call */
-  var book = $('[data-book]');
-  if (book) {
-    var slots = $('[data-slots]'), booked = $('[data-booked]');
-    book.addEventListener('click', function () { book.hidden = true; slots.hidden = false; });
-    $$('button', slots).forEach(function (s) {
-      s.addEventListener('click', function () {
-        slots.hidden = true;
-        $('span', booked).textContent = 'Intro call booked for ' + s.textContent;
-        booked.hidden = false;
-        setTimeout(function () { booked.hidden = true; book.hidden = false; }, 4000);
-      });
+    whenVisible(billRow, function (on) {
+      billTimers.forEach(clearTimeout); billTimers = [];
+      if (on) billRun(); else setUnpaid();
     });
   }
 
@@ -491,7 +446,7 @@
 
   /* ---------- reveal sections as they scroll in ---------- */
   if (hasIO && !reduceMotion) {
-    var targets = $$('.sec-head, .plans, .grow, .start__grid, .ai__head, .ai__demo, .foot__top');
+    var targets = $$('.sec-head, .apps__row, .plans, .start__grid, .ai__head, .ai__demo, .foot__top');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
@@ -534,10 +489,9 @@
     });
   }
 
-  /* ---------- sign-up ---------- */
-  var form = $('.signup');
-  var msg = $('.signup__msg');
-  if (form) {
+  /* ---------- sign-up: the form at the foot of the page and the one in the pop-up ---------- */
+  $$('.signup').forEach(function (form) {
+    var msg = $('.signup__msg', form.parentNode);
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var input = $('input[type=email]', form);
@@ -566,6 +520,90 @@
         msg.textContent = 'Something went wrong. Please try again.';
       }).then(function () { button.disabled = false; });
     });
+  });
+
+  /* ---------- hero: notifications arrive on Jess's phone, stay a moment, then go ---------- */
+  var heroNotes = $('.hnotes');
+  if (heroNotes && !reduceMotion) {
+    var hnNOTES = [
+      ['Payment received', 'Becky Holmes paid £450'],
+      ['New enquiry', 'Gemma Wood wants coaching'],
+      ['Payment received', 'Dan Walsh paid £120'],
+      ['New enquiry', 'Lee Barton wants PT sessions'],
+      ['Payment received', 'Ella Brooks paid £45'],
+      ['New enquiry', 'Kerry Doyle wants a nutrition plan']
+    ];
+    var hnLive = [], hnNext = 0, hnRunning = false, hnLoop = null, HN_MAX = 2;
+    var hnPlace = function () {
+      // the newest sits in front; older ones peek out underneath as slimmer slivers, as on iOS
+      hnLive.forEach(function (n, i) {
+        n.el.style.zIndex = 10 - i;
+        n.el.classList.toggle('is-back', i > 0);
+        n.el.style.transform = 'translateY(' + (i * 10) + 'px) scale(' + (1 - i * .05) + ')';
+      });
+    };
+    var hnDismiss = function (n) {
+      if (n.gone) return;
+      n.gone = true;
+      var front = hnLive[0] === n;
+      // the front one slides up and away; one at the back fades out where it is
+      n.el.style.transform = front ? 'translateY(-28px) scale(.96)' : n.el.style.transform + ' scale(.94)';
+      n.el.classList.add('is-leave');
+      hnLive = hnLive.filter(function (x) { return x !== n; });
+      hnPlace();
+      setTimeout(function () { n.el.remove(); }, 600);
+    };
+    var hnPush = function () {
+      var m = hnNOTES[hnNext++ % hnNOTES.length];
+      var el = doc.createElement('div');
+      el.className = 'hnote is-enter';
+      el.innerHTML = '<img src="img/app-icon.png" alt=""><b>' + m[0] + '</b><time>now</time><span>' + m[1] + '</span>';
+      heroNotes.appendChild(el);
+      var n = { el: el };
+      hnLive.unshift(n);
+      while (hnLive.length > HN_MAX) hnDismiss(hnLive[hnLive.length - 1]);
+      void el.offsetWidth;
+      el.classList.remove('is-enter');
+      hnPlace();
+      setTimeout(function () { hnDismiss(n); }, 9000);
+    };
+    var hnStart = function () {
+      if (hnRunning) return;
+      hnRunning = true;
+      hnPush();
+      // a second one shortly after the first, then one every five seconds
+      hnLoop = setTimeout(function () { if (!hnRunning) return; hnPush(); hnLoop = setInterval(hnPush, 5000); }, 2400);
+    };
+    var hnStop = function () {
+      hnRunning = false; clearTimeout(hnLoop); clearInterval(hnLoop);
+      hnLive.slice().forEach(hnDismiss);
+    };
+    // swap the static pair for live ones once the phone has risen
+    $$('.hnote', heroNotes).forEach(function (el) { el.remove(); });
+    heroNotes.classList.add('is-live');
+    setTimeout(function () {
+      if (!('IntersectionObserver' in window)) { hnStart(); return; }
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting && !doc.hidden) hnStart(); else hnStop(); });
+      }).observe(heroNotes);
+    }, 1000);
+    doc.addEventListener('visibilitychange', function () { if (doc.hidden) hnStop(); });
+  }
+
+  /* ---------- the waitlist pop-up, opened from the buttons at the top ---------- */
+  var wl = $('.wl');
+  if (wl && typeof wl.showModal === 'function') {
+    $$('[data-waitlist]').forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        $('.signup__msg', wl).textContent = '';
+        wl.showModal();
+        $('input[type=email]', wl).focus();
+      });
+    });
+    $('[data-wl-close]', wl).addEventListener('click', function () { wl.close(); });
+    // a click on the dimmed backdrop closes it
+    wl.addEventListener('click', function (ev) { if (ev.target === wl) wl.close(); });
   }
 })();
 

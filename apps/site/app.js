@@ -800,6 +800,41 @@
     // a click on the dimmed backdrop closes it
     wl.addEventListener('click', function (ev) { if (ev.target === wl) wl.close(); });
   }
+
+  /* ---------- Gyms: "Get in touch" opens a contact form that emails us (see /api/contact) ---------- */
+  var ct = $('.ct');
+  if (ct && typeof ct.showModal === 'function') {
+    var ctForm = $('.ct__form', ct), ctMsg = $('.ct__msg', ct);
+    $$('[data-contact]').forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ctMsg.textContent = ''; ctForm.hidden = false;
+        ct.showModal();
+        $('input[name=name]', ct).focus();
+      });
+    });
+    $('[data-ct-close]', ct).addEventListener('click', function () { ct.close(); });
+    ctForm.addEventListener('input', function () { if (!ctForm.hidden) ctMsg.textContent = ''; });
+    ct.addEventListener('click', function (ev) { if (ev.target === ct) ct.close(); });
+    ctForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var val = function (n) { return ($('[name=' + n + ']', ctForm).value || '').trim(); };
+      var data = { name: val('name'), email: val('email'), gym: val('gym'), message: val('message'), company: val('company') };
+      var bad = !data.name ? 'name' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) ? 'email' : data.message.length < 2 ? 'message' : '';
+      if (bad) {
+        ctMsg.textContent = bad === 'name' ? 'Please add your name.' : bad === 'email' ? 'Please enter a valid email address.' : 'Please add a message.';
+        $('[name=' + bad + ']', ctForm).focus();
+        return;
+      }
+      var btn = $('button[type=submit]', ctForm);
+      btn.disabled = true; ctMsg.textContent = 'Sending…';
+      fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ''); }); })
+        .then(function () { ctForm.reset(); ctForm.hidden = true; ctMsg.textContent = 'Thanks, we’ll be in touch soon.'; })
+        .catch(function (e) { ctMsg.textContent = e.message || 'Something went wrong. Please try again.'; })
+        .then(function () { btn.disabled = false; });
+    });
+  }
 })();
 
 /* Integrations: dotted lines from the Practice icon out to each app. Each line runs the whole way,

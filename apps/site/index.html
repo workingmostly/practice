@@ -18,11 +18,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Practice. The home of your practice.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg?v=202612211900" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=202612211900">
+<link rel="icon" href="favicon.svg?v=2026122119262" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2026122119262">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612211900">
+<link rel="stylesheet" href="styles.css?v=2026122119262">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -634,7 +634,7 @@
       <p class="plan__name">Gyms</p>
       <p class="plan__price"><b>Let’s talk</b></p>
       <p class="plan__desc">Running a gym? Get in touch.</p>
-      <a class="btn btn--line" href="mailto:williamanthonygreen@gmail.com?subject=Practice%20for%20my%20gym" data-chat><svg class="btn__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>Get in touch</a>
+      <a class="btn btn--line" href="mailto:williamanthonygreen@gmail.com?subject=Practice%20for%20my%20gym" data-contact><svg class="btn__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>Get in touch</a>
     </div>
   </div>
 </section>
@@ -797,6 +797,25 @@
   </div>
 </dialog>
 
-<script src="app.js?v=202612211900"></script>
+<dialog class="wl ct" aria-labelledby="ct-h">
+  <div class="wl__in">
+    <button class="wl__close" type="button" data-ct-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+    <span class="wl__logo"><svg width="24" height="18" aria-hidden="true"><use href="#logo"/></svg></span>
+    <h2 id="ct-h">Practice for your gym</h2>
+    <p class="start__p">Tell us a little about your gym and we’ll get back to you by email.</p>
+    <form class="ct__form" novalidate>
+      <label class="ct__f"><span>Your name</span><input name="name" type="text" autocomplete="name" maxlength="120" required></label>
+      <label class="ct__f"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label class="ct__f"><span>Gym <em>(optional)</em></span><input name="gym" type="text" autocomplete="organization" maxlength="160"></label>
+      <label class="ct__f"><span>Message</span><textarea name="message" rows="4" maxlength="5000" placeholder="How many coaches and members, and what you’re using now" required></textarea></label>
+      <input class="hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn" type="submit">Send</button>
+    </form>
+    <p class="signup__msg ct__msg" role="status" aria-live="polite"></p>
+    <p class="signup__note">We’ll only use your details to reply to you. <a href="privacy.html">Privacy policy</a></p>
+  </div>
+</dialog>
+
+<script src="app.js?v=2026122119262"></script>
 </body>
 </html>

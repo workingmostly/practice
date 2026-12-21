@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
 // Pages anyone can open without signing in.
-const PUBLIC = [/^\/login/, /^\/w\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/waitlist$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/]
+const PUBLIC = [/^\/login/, /^\/w\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/(waitlist|contact)$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/]
 
 // The app's own top-level pages. Any other one-part path, like /jesscarter, is a coach's profile.
 const APP_PAGES = new Set([

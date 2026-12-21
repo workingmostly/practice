@@ -1574,12 +1574,24 @@ body, .nav { background: #fff; }
 .mp__cover { background-image: none; border-bottom: 0; }
 /* close the feature tour with a full-width rule, matching the one at its top */
 .tour::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }
-/* sign-up and footer share one paper band at the bottom, bookending the paper hero */
-.start, .foot { background: var(--paper); }
-.start { padding: 96px 0 72px; }
-.foot__top::before { display: none; }
-.foot__top { padding-top: 32px; }
-@media (max-width: 960px) { .start { padding: 56px 0 40px; } }
 .ai { padding-bottom: 120px; }
 @media (max-width: 900px) { .ai { padding-bottom: 56px; } }
 .phone--hero .phone__screen { background: linear-gradient(#fff 0 72px, var(--paper) 72px); }
+
+/* sign-up and footer links form one stroked card: sign-up on top, links below a divider */
+.start { padding-bottom: 0; }
+.start__grid { border-bottom: 0; border-radius: 32px 32px 0 0; padding-bottom: 0; }
+body:has(.start) .foot__top { width: var(--wrap); padding: 56px 58px 48px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 32px 32px; position: relative; }
+body:has(.start) .foot__top::before { display: block; left: 58px; right: 58px; width: auto; transform: none; }
+body:has(.start) .foot__legal { width: var(--wrap); padding: 24px 58px 32px; }
+body:has(.start) .foot__legal::before { display: none; }
+.start__cell--switch { margin-bottom: 0; }
+@media (max-width: 960px) {
+  .start__grid { border-radius: 24px 24px 0 0; }
+  body:has(.start) .foot__top { padding: 40px 24px 32px; border-radius: 0 0 24px 24px; }
+  body:has(.start) .foot__top::before { left: 24px; right: 24px; }
+  body:has(.start) .foot__legal { padding: 20px 24px 28px; }
+}
+.start__grid { padding-bottom: 10px; }
+body:has(.start) .foot__top::before { left: 0; right: 0; }
+@media (max-width: 960px) { body:has(.start) .foot__top::before { left: 0; right: 0; } }

@@ -691,25 +691,16 @@
     var hubRow = q('[data-hub]');
     if (!hubRow) return;
     var NS = 'http://www.w3.org/2000/svg';
+    qa('span', hubRow).forEach(function (sp) {
+      var t = sp.lastChild; if (t && t.nodeType === 3) { var i = document.createElement('i'); i.className = 'apps__label'; i.textContent = t.textContent; sp.replaceChild(i, t); }
+    });
     var draw = function () {
       var old = q('.apps__lines', hubRow); if (old) old.remove();
       var r = hubRow.getBoundingClientRect();
       var hubImg = q('.apps__hub img', hubRow).getBoundingClientRect();
       var cx = hubImg.left + hubImg.width / 2 - r.left, cy = hubImg.top + hubImg.height / 2 - r.top;
       var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'apps__lines'); svg.setAttribute('aria-hidden', 'true');
-      var mask = document.createElementNS(NS, 'mask'); mask.id = 'apps-lines-mask';
-      var all = document.createElementNS(NS, 'rect'); all.setAttribute('x', -9999); all.setAttribute('y', -9999); all.setAttribute('width', 99999); all.setAttribute('height', 99999); all.setAttribute('fill', '#fff'); mask.appendChild(all);
-      qa('span', hubRow).forEach(function (sp) {
-        // hide the lines under each label (the part of the tile below its icon)
-        var rg = document.createRange(); rg.selectNodeContents(sp.lastChild);
-        var b = rg.getBoundingClientRect();
-        var cut = document.createElementNS(NS, 'rect');
-        cut.setAttribute('x', b.left - r.left - 6); cut.setAttribute('y', b.top - r.top - 3);
-        cut.setAttribute('width', b.width + 12); cut.setAttribute('height', b.height + 6); cut.setAttribute('fill', '#000');
-        mask.appendChild(cut);
-      });
-      svg.appendChild(mask);
-      var g = document.createElementNS(NS, 'g'); g.setAttribute('mask', 'url(#apps-lines-mask)');
+      var g = document.createElementNS(NS, 'g');
       qa('span:not(.apps__hub) img', hubRow).forEach(function (img) {
         var b = img.getBoundingClientRect(), l = document.createElementNS(NS, 'line');
         l.setAttribute('x1', cx); l.setAttribute('y1', cy);
@@ -721,6 +712,7 @@
     };
     var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 120); });
     if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
   })();
 
   var s = document.createElement('script');

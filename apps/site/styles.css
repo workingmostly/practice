@@ -1755,3 +1755,4 @@ button.mp__cta:hover { background: #2B2A28; }
 .mcal__free { top: calc(var(--row) * 2.5); transform: translateY(-50%); }
 /* the estimate sits in the plan, not in a box of its own */
 .est { margin: 4px 0 24px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; }
+#why-h { max-width: none; }

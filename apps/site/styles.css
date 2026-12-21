@@ -1565,8 +1565,8 @@ body, .nav { background: #fff; }
 @media (max-width: 900px) { .plans { padding: 8px; margin-bottom: 72px; } .plan--main { margin: 0; border-radius: 18px; } }
 
 /* mockup chrome in white so it lifts off the paper hero */
-.win__bar, .win__body { background: #fff; }
-.phone--app .phone__screen { background: #fff; }
+/* only the browser/phone chrome is white; the app inside keeps its own paper background */
+.win__bar { background: #fff; }
 .pricing .frame::before { display: none; }
 .pricing .sec-head { padding-top: 120px; }
 .apps { padding-top: 96px; }
@@ -1582,3 +1582,4 @@ body, .nav { background: #fff; }
 @media (max-width: 960px) { .start { padding: 56px 0 40px; } }
 .ai { padding-bottom: 120px; }
 @media (max-width: 900px) { .ai { padding-bottom: 56px; } }
+.phone--hero .phone__screen { background: linear-gradient(#fff 0 72px, var(--paper) 72px); }

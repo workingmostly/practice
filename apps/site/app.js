@@ -191,7 +191,8 @@
     var metaBill = $('[data-meta-billing]', win), metaInbox = $('[data-meta-inbox]', win), navInbox = $('[data-nav-inbox]', win);
     var initialBill = metaBill.textContent, initialInbox = metaInbox.textContent;
     var demoOn = false, timers = [], resumeTimer = null, inside = false;
-    var at = function (ms, fn) { timers.push(setTimeout(function () { if (demoOn) fn(); }, ms)); };
+    var demoShift = 0;
+    var at = function (ms, fn) { timers.push(setTimeout(function () { if (demoOn) fn(); }, ms + demoShift)); };
     var stage = win.closest('.hero__stage') || win;
     var moveTo = function (el, dx, dy) {
       var w = win.getBoundingClientRect(), r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
@@ -212,13 +213,25 @@
     var stopDemo = function () {
       if (!demoOn) return;
       demoOn = false;
+      demoShift = 0;
+      showHome(false); // the visitor takes over on the client list
       timers.forEach(clearTimeout); timers = [];
       cursor.classList.remove('is-on');
       clearTimeout(toastTimer); toast.classList.remove('is-on');
     };
+    // Home first: the demo opens on the coach's Home, then the cursor goes to Clients
+    var home = $('[data-home]', win), navHome = $('[data-nav-home]', win), navClients = $('[data-nav-clients]', win);
+    var homeShows = function () { return home && navClients && navClients.offsetParent !== null; };
+    var showHome = function (on) {
+      if (!home) return;
+      home.classList.toggle('is-on', on);
+      navHome.classList.toggle('is-on', on);
+      navClients.classList.toggle('is-on', !on);
+    };
     var startDemo = function () {
       if (reduceMotion || demoOn) return;
       closeClient(); resetTable();
+      showHome(homeShows());
       demoOn = true;
       runDemo();
     };
@@ -234,8 +247,20 @@
     var runDemo = function () {
       var who = function (i) { return $('.who', rows[i]); };
       var tab = function (t) { return $('[data-tab="' + t + '"]', drawer); };
-      cursor.style.transition = 'none'; moveTo(who(2), 220, 60); void cursor.offsetWidth; cursor.style.transition = '';
-      at(200, function () { cursor.classList.add('is-on'); moveTo(who(0), 40, 12); });
+      demoShift = 0;
+      if (home && home.classList.contains('is-on')) {
+        // from Home: the cursor goes to Clients in the sidebar and opens it, then the rest follows
+        cursor.style.transition = 'none'; moveTo(navHome, 140, 40); void cursor.offsetWidth; cursor.style.transition = '';
+        at(1600, function () { cursor.classList.add('is-on'); });
+        at(2000, function () { moveTo(navClients, 30, 10); });
+        at(3000, click);
+        at(3100, function () { showHome(false); });
+        demoShift = 3500;
+        at(0, function () { moveTo(who(0), 40, 12); });
+      } else {
+        cursor.style.transition = 'none'; moveTo(who(2), 220, 60); void cursor.offsetWidth; cursor.style.transition = '';
+        at(200, function () { cursor.classList.add('is-on'); moveTo(who(0), 40, 12); });
+      }
       at(1200, click);
       at(1300, function () { openClient(0); });
       at(3900, function () { moveTo(tab('training'), 18, 10); });
@@ -247,7 +272,6 @@
       at(11000, function () { moveTo(D('d-close'), 10, 10); });
       at(11700, click);
       at(11800, closeClient);
-      at(12400, function () { moveTo(metaBill, 10, 6); });
       at(13400, function () {
         setMeta(metaBill, '');
         showToast('<img src="icons/stripe.png" alt="">', 'Becky Holmes paid £450', '10 sessions · payment link');
@@ -503,7 +527,7 @@
       ['Payment received', 'Ella Brooks paid £45'],
       ['New enquiry', 'Kerry Doyle wants a nutrition plan']
     ];
-    var hnLive = [], hnNext = 0, hnRunning = false, hnLoop = null, HN_MAX = 2;
+    var hnLive = [], hnNext = 0, hnRunning = false, hnLoop = null;
     var hnPlace = function () {
       // the newest sits in front; older ones peek out underneath as slimmer slivers, as on iOS
       hnLive.forEach(function (n, i) {
@@ -515,13 +539,15 @@
     var hnDismiss = function (n) {
       if (n.gone) return;
       n.gone = true;
-      var front = hnLive[0] === n;
-      // the front one slides up and away; one at the back fades out where it is
-      n.el.style.transform = front ? 'translateY(-28px) scale(.96)' : n.el.style.transform + ' scale(.94)';
+      clearTimeout(n.timer);
+      // every exit is the same: the note slips up behind the one in front, shrinking as it fades,
+      // so it disappears into the stack rather than dropping out below it
+      n.el.style.zIndex = 1;
+      n.el.style.transform = 'translateY(0) scale(.86)';
       n.el.classList.add('is-leave');
       hnLive = hnLive.filter(function (x) { return x !== n; });
       hnPlace();
-      setTimeout(function () { n.el.remove(); }, 600);
+      setTimeout(function () { n.el.remove(); }, 700);
     };
     var hnPush = function () {
       var m = hnNOTES[hnNext++ % hnNOTES.length];
@@ -529,13 +555,16 @@
       el.className = 'hnote is-enter';
       el.innerHTML = '<img src="img/app-icon.png" alt=""><b>' + m[0] + '</b><time>now</time><span>' + m[1] + '</span>';
       heroNotes.appendChild(el);
+      // anything still underneath leaves first, so a new arrival only ever moves one note back
+      hnLive.slice(1).forEach(hnDismiss);
       var n = { el: el };
       hnLive.unshift(n);
-      while (hnLive.length > HN_MAX) hnDismiss(hnLive[hnLive.length - 1]);
       void el.offsetWidth;
       el.classList.remove('is-enter');
       hnPlace();
-      setTimeout(function () { hnDismiss(n); }, 9000);
+      // the one that has just moved behind leaves three seconds later, every time
+      var back = hnLive[1];
+      if (back) back.timer = setTimeout(function () { hnDismiss(back); }, 3000);
     };
     var hnStart = function () {
       if (hnRunning) return;

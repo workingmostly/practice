@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useState, useTransition } from "react"
-import { Copy, Loader2, MoreHorizontal, Trash2 } from "lucide-react"
+import { Copy, Link2, Loader2, MoreHorizontal, Play, Trash2 } from "lucide-react"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { AssignClients } from "@/components/programs/assign-clients"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,7 @@ export function ProgramEditor({
   program: Tables<"programs">
   days: PlanDay[]
   customs: Exercise[]
-  onProgram: { id: string; name: string; avatar_url: string | null; since: string }[]
+  onProgram: { id: string; name: string; avatar_url: string | null; since: string; link: string }[]
   clients: { id: string; name: string }[]
 }) {
   const [meta, setMeta] = useState({
@@ -40,6 +41,8 @@ export function ProgramEditor({
   const [saving, startSave] = useTransition()
   const [busy, startBusy] = useTransition()
   const library = useMemo(() => [...EXERCISES, ...customs], [customs])
+  const router = useRouter()
+  const links = useMemo(() => new Map(onProgram.map((p) => [p.id, p.link])), [onProgram])
 
   useEffect(() => {
     if (!dirty) return
@@ -50,7 +53,18 @@ export function ProgramEditor({
 
   const editMeta = (patch: Partial<typeof meta>) => { setMeta((m) => ({ ...m, ...patch })); setDirty(true) }
 
-  const save = () => startSave(async () => {
+  // Play runs the saved program, so unsaved changes are saved on the way.
+  const play = (query = "") => startSave(async () => {
+    if (dirty) {
+      const ok = await persist()
+      if (!ok) return
+    }
+    router.push(`/training/${program.id}/play${query}`)
+  })
+
+  const save = () => startSave(async () => { await persist() })
+
+  const persist = async () => {
     const weeks = meta.weeks.trim() ? Number.parseInt(meta.weeks, 10) : null
     const res = await saveProgram(program.id, {
       name: meta.name,
@@ -58,9 +72,11 @@ export function ProgramEditor({
       weeks: Number.isNaN(weeks) ? null : weeks,
       is_template: meta.is_template,
     }, toSavePayload(days, new Map(library.map((e) => [e.id, e]))))
-    if (res.error) toast.error(res.error)
-    else { setDirty(false); toast.success("Plan saved") }
-  })
+    if (res.error) { toast.error(res.error); return false }
+    setDirty(false)
+    toast.success("Program saved")
+    return true
+  }
 
   // ⌘S / Ctrl+S saves, as coaches will expect from any editor.
   useEffect(() => {
@@ -86,6 +102,9 @@ export function ProgramEditor({
           </div>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-muted-foreground sm:inline">{saving ? "Saving…" : dirty ? "Unsaved changes" : "Saved"}</span>
+            <Button variant="outline" onClick={() => play()} disabled={saving}>
+              <Play /> Play
+            </Button>
             <Button onClick={save} disabled={!dirty || saving}>
               {saving ? <Loader2 className="animate-spin" /> : null} Save
             </Button>
@@ -102,7 +121,7 @@ export function ProgramEditor({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onSelect={() => { if (confirm("Delete this plan? Clients on it will no longer have a training plan.")) startBusy(() => deleteProgram(program.id)) }}
+                  onSelect={() => { if (confirm("Delete this program? Clients on it will no longer have one.")) startBusy(() => deleteProgram(program.id)) }}
                 >
                   <Trash2 /> Delete
                 </DropdownMenuItem>
@@ -117,12 +136,12 @@ export function ProgramEditor({
             rows={1}
             maxLength={2000}
             aria-label="Description"
-            placeholder="Add a description: what this plan is for and how to progress it"
+            placeholder="Add a description: who this program is for and how to progress it"
             className="field-sizing-content max-h-32 min-w-64 flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <Checkbox checked={meta.is_template} onCheckedChange={(v) => editMeta({ is_template: v === true })} />
-            Template for new plans
+            Template for new programs
           </label>
         </div>
       </div>
@@ -138,8 +157,24 @@ export function ProgramEditor({
         }}
         aside={
           <AssignClients
-            noun="training plan"
+            noun="program"
             assigned={onProgram}
+            actions={(p) => (
+              <>
+                <Button size="icon-xs" variant="ghost" aria-label={`Play with ${p.name}`} title={`Play with ${p.name}`} onClick={() => play(`?client=${p.id}`)}>
+                  <Play />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={`Copy ${p.name}'s plan link`}
+                  title="Copy their plan link"
+                  onClick={() => { navigator.clipboard.writeText(links.get(p.id) ?? ""); toast.success(`Copied ${p.name.split(" ")[0]}'s plan link`) }}
+                >
+                  <Link2 />
+                </Button>
+              </>
+            )}
             clients={clients}
             onAssign={(ids) => assignProgramTo(program.id, ids)}
             onRemove={(id) => unassignProgram(program.id, id)}

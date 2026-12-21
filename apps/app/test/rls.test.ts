@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
-import { PRACTICE_TEMPLATES, starterDays } from "@/lib/starter-programs"
+import { PRACTICE_TEMPLATES } from "@/lib/practice-templates"
+import { starterDays } from "@/lib/starter-programs"
 
 const JESS = "11111111-1111-4111-8111-111111111111"
 const MARK = "22222222-2222-4222-8222-222222222222"
@@ -20,7 +21,7 @@ beforeAll(async () => {
     (await db.query<{ id: string }>(`select public.create_workspace('Mark Lee PT', 'mark-lee') as id`)).rows[0].id,
   )
   await asUser(db, JESS, () =>
-    db.query(`insert into public.clients (workspace_id, name, email) values ($1, 'Sam Moore', 'sam@example.com')`, [jessWs]),
+    db.query(`insert into public.clients (workspace_id, name, email) values ($1, 'Dan Walsh', 'dan@example.com')`, [jessWs]),
   )
 })
 
@@ -141,7 +142,7 @@ describe("reserved handles", () => {
 describe("row level security", () => {
   it("lets a coach see their own clients", async () => {
     const { rows } = await asUser(db, JESS, () => db.query(`select name from public.clients`))
-    expect(rows).toEqual([{ name: "Sam Moore" }])
+    expect(rows).toEqual([{ name: "Dan Walsh" }])
   })
 
   it("hides one coach's clients from another", async () => {
@@ -165,7 +166,7 @@ describe("row level security", () => {
   it("applies to every workspace table", async () => {
     const tables = [
       "programs", "nutrition_plans", "events", "check_ins", "content_items",
-      "intake_forms", "inbox_items", "services", "invoices", "integrations", "stripe_accounts",
+      "intake_forms", "inbox_items", "services", "invoices", "integrations", "stripe_accounts", "workout_logs",
     ]
     for (const t of tables) {
       const { rows } = await asUser(db, MARK, () =>
@@ -220,13 +221,13 @@ describe("public profile and intake form", () => {
 
     const ok = await asUser(db, null, () =>
       db.query<{ ok: boolean }>(`select public.submit_intake('jess', $1) as ok`, [
-        JSON.stringify({ name: "Priya Shah", email: "priya@example.com", goal: "Run a half marathon" }),
+        JSON.stringify({ name: "Hannah Price", email: "hannah@example.com", goal: "Run a half marathon" }),
       ]),
     )
     expect(ok.rows[0].ok).toBe(true)
 
     const inbox = await asUser(db, JESS, () => db.query(`select from_name, kind, source from public.inbox_items`))
-    expect(inbox.rows).toEqual([{ from_name: "Priya Shah", kind: "enquiry", source: "practice_form" }])
+    expect(inbox.rows).toEqual([{ from_name: "Hannah Price", kind: "enquiry", source: "practice_form" }])
     const markSees = await asUser(db, MARK, () => db.query(`select 1 from public.inbox_items`))
     expect(markSees.rows).toEqual([])
   })
@@ -235,11 +236,11 @@ describe("public profile and intake form", () => {
 describe("search", () => {
   it("finds a coach's own clients only", async () => {
     const jess = await asUser(db, JESS, () =>
-      db.query<{ title: string }>(`select title from public.search_workspace($1, 'sam')`, [jessWs]),
+      db.query<{ title: string }>(`select title from public.search_workspace($1, 'dan')`, [jessWs]),
     )
-    expect(jess.rows.map((r) => r.title)).toEqual(["Sam Moore"])
+    expect(jess.rows.map((r) => r.title)).toEqual(["Dan Walsh"])
     const mark = await asUser(db, MARK, () =>
-      db.query(`select title from public.search_workspace($1, 'sam')`, [jessWs]),
+      db.query(`select title from public.search_workspace($1, 'dan')`, [jessWs]),
     )
     expect(mark.rows).toEqual([])
   })
@@ -328,17 +329,17 @@ describe("programs", () => {
 describe("client goals", () => {
   it("are stored as a list and found by search", async () => {
     await asUser(db, JESS, () =>
-      db.query(`update public.clients set goals = array['Build muscle', 'Run a half marathon'] where name = 'Sam Moore'`),
+      db.query(`update public.clients set goals = array['Build muscle', 'Run a half marathon'] where name = 'Dan Walsh'`),
     )
     const { rows } = await asUser(db, JESS, () =>
       db.query<{ title: string; subtitle: string }>(`select title, subtitle from public.search_workspace($1, 'marathon')`, [jessWs]),
     )
-    expect(rows).toEqual([{ title: "Sam Moore", subtitle: "Build muscle, Run a half marathon" }])
+    expect(rows).toEqual([{ title: "Dan Walsh", subtitle: "Build muscle, Run a half marathon" }])
   })
 
   it("reject an empty entry in the list", async () => {
     await expect(
-      asUser(db, JESS, () => db.query(`update public.clients set goals = array[null::text] where name = 'Sam Moore'`)),
+      asUser(db, JESS, () => db.query(`update public.clients set goals = array[null::text] where name = 'Dan Walsh'`)),
     ).rejects.toThrow()
   })
 })

@@ -36,7 +36,7 @@ const subscribe = (cb: () => void) => {
 const read = () => localStorage.getItem(KEY) === "1"
 
 /** The desktop sidebar. Collapses to icons; the choice is remembered on this device. */
-export function SidebarFrame({ menu, search, nav }: { menu: React.ReactNode; search: React.ReactNode; nav: React.ReactNode }) {
+export function SidebarFrame({ menu, search, nav, feature }: { menu: React.ReactNode; search: React.ReactNode; nav: React.ReactNode; feature?: React.ReactNode }) {
   const collapsed = useSyncExternalStore(subscribe, read, () => false)
   const toggle = () => {
     localStorage.setItem(KEY, collapsed ? "0" : "1")
@@ -60,7 +60,8 @@ export function SidebarFrame({ menu, search, nav }: { menu: React.ReactNode; sea
         {/* Only the links scroll. */}
         <div className="-mx-3 min-h-0 flex-1 overflow-y-auto px-3">{nav}</div>
         {/* The toggle is the last row, so it sits in one fixed place in both states. Help is in the menu at the top. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          {feature}
           <button
             type="button"
             onClick={toggle}

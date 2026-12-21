@@ -7,9 +7,9 @@
      ------------------------------------------------------------------ */
   var CONFIG = {
     currency: '£',
-    pricePerClient: 2,   // per active client, per month, after the free ones
     freeClients: 2,      // clients a coach can have for free
-    contactAt: 20,       // above this many clients, coaches are asked to get in touch
+    pricePerClient: 2,   // per active client, per month, after the free ones
+    monthlyCap: 100,     // the most a coach ever pays in a month. 0 = no cap
     formEndpoint: '/api/waitlist', // where the waitlist form posts { email, company }; forwarded to the app (see vercel.json). Empty = preview mode: nothing is sent.
     intercomAppId: '',   // your Intercom workspace ID (Settings > Installation). Empty = no chat widget
     icons: {
@@ -23,8 +23,14 @@
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var hasIO = 'IntersectionObserver' in window;
 
-  function money(n) { return CONFIG.currency + n.toLocaleString('en-GB'); }
-  function costFor(clients) { return Math.max(0, clients - CONFIG.freeClients) * CONFIG.pricePerClient; }
+  function money(n) {
+    var whole = n % 1 === 0;
+    return CONFIG.currency + n.toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+  }
+  function costFor(clients) {
+    var cost = Math.max(0, clients - CONFIG.freeClients) * CONFIG.pricePerClient;
+    return CONFIG.monthlyCap ? Math.min(cost, CONFIG.monthlyCap) : cost;
+  }
 
   // Run fn(true) when el scrolls into view and fn(false) when it leaves.
   function whenVisible(el, fn, margin) {
@@ -38,7 +44,7 @@
   /* ---------- prices on the page ---------- */
   $$('[data-price]').forEach(function (n) { n.textContent = money(CONFIG.pricePerClient); });
   $$('[data-free]').forEach(function (n) { n.textContent = CONFIG.freeClients; });
-  $$('[data-contact-at]').forEach(function (n) { n.textContent = CONFIG.contactAt; });
+  $$('[data-cap]').forEach(function (n) { n.textContent = money(CONFIG.monthlyCap); });
 
   /* ---------- cost estimate in Pay as you grow ---------- */
   var range = doc.getElementById('clients-range');
@@ -50,10 +56,10 @@
       var n = +range.value, c = costFor(n);
       out.textContent = n;
       costOut.textContent = money(c);
-      if (n <= CONFIG.freeClients) breakdown.textContent = 'Free for up to ' + CONFIG.freeClients;
-      else if (n > CONFIG.contactAt) breakdown.textContent = 'Over ' + CONFIG.contactAt + '? Ask about a better rate';
-      else breakdown.textContent = CONFIG.freeClients + ' free, then ' + (n - CONFIG.freeClients) + ' × ' + money(CONFIG.pricePerClient);
-      range.style.setProperty('--fill', (n - 1) / (+range.max - 1) * 100 + '%');
+      if (n <= CONFIG.freeClients) breakdown.textContent = 'Free for up to ' + CONFIG.freeClients + ' clients';
+      else if (CONFIG.monthlyCap && c >= CONFIG.monthlyCap) breakdown.textContent = 'Capped, however many you add';
+      else breakdown.textContent = 'You’d pay';
+      range.style.setProperty('--p', (n - +range.min) / (+range.max - +range.min));
       range.setAttribute('aria-valuetext', n + ' clients, ' + money(c) + ' a month');
     };
     range.addEventListener('input', updateEst);
@@ -116,28 +122,28 @@
         upcoming: [['Check-in with Ella', 'Today 19:30', true], ['Posing practice', 'Sat 10:00 · Studio', false]],
         checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
         bills: [['Comp prep', '1 Dec', '£120', 'Retrying'], ['Comp prep', '1 Nov', '£120', 'Paid']], notes: 'Peak week plan agreed. Water and sodium from Monday.' },
-      { name: 'Jordan Lee', ini: 'JL', av: '#D5EBDD', goal: 'Build muscle, Get stronger', email: 'jordan@example.com', since: 'Mon 6 Jan', apps: ['strong', 'myfitnesspal'],
+      { name: 'Tom Fletcher', ini: 'TF', av: '#D5EBDD', goal: 'Build muscle, Get stronger', email: 'tom@example.com', since: 'Mon 6 Jan', apps: ['strong', 'myfitnesspal'],
         program: ['Hypertrophy', 'Upper / lower · 8 weeks'], past: [['Foundations', 'Jan – Mar']],
         plan: ['Lean gain', 2800, 190, 330, 80], next: ['Wed 07:00', 'PT session'],
-        upcoming: [['PT session', 'Wed 07:00 · Gym', false], ['Check-in with Jordan', 'Sun 18:00', true]],
+        upcoming: [['PT session', 'Wed 07:00 · Gym', false], ['Check-in with Tom', 'Sun 18:00', true]],
         checkins: [['Sun 7 Dec', 'Done'], ['Sun 30 Nov', 'Missed'], ['Sun 23 Nov', 'Done']],
         bills: [['In-person sessions', '28 Nov', '£180', 'Paid'], ['In-person sessions', '28 Oct', '£180', 'Paid']], notes: 'Left shoulder niggle: swap barbell bench for dumbbells this block.' },
-      { name: 'Maya Patel', ini: 'MP', av: '#D9E4EA', goal: 'Improve gut health', email: 'maya@example.com', since: 'Thu 13 Nov', apps: [null, 'cronometer'],
+      { name: 'Becky Holmes', ini: 'BH', av: '#D9E4EA', goal: 'Improve gut health', email: 'becky@example.com', since: 'Thu 13 Nov', apps: [null, 'cronometer'],
         program: null, past: [],
         plan: ['Gut health reset', 1800, 110, 200, 65], next: ['Thu 10:00', 'Follow-up consultation'],
         upcoming: [['Follow-up consultation', 'Thu 10:00', true]],
         checkins: [['Thu 4 Dec', 'Done'], ['Thu 20 Nov', 'Done']],
         bills: [['Follow-up consultation', 'Due 18 Dec', '£65', 'Requested'], ['Initial consultation', '13 Nov', '£95', 'Paid']], notes: 'Bloating eases on low FODMAP. Reintroduce one food group a week and keep the diary going.' },
-      { name: 'Priya Shah', ini: 'PS', av: '#CFE0F7', goal: 'Run a half marathon', email: 'priya@example.com', since: 'Mon 2 Jun', apps: ['garmin', 'macro'],
+      { name: 'Hannah Price', ini: 'HP', av: '#CFE0F7', goal: 'Run a half marathon', email: 'hannah@example.com', since: 'Mon 2 Jun', apps: ['garmin', 'macro'],
         program: ['Half marathon', 'Running · 12 weeks'], past: [['10k build', 'Jun – Aug']],
-        plan: ['Endurance', 2100, 130, 260, 65], next: ['Tue 09:30', 'Check-in with Priya'],
-        upcoming: [['Check-in with Priya', 'Tue 09:30', true], ['Long run review', 'Sun 17:00', true]],
+        plan: ['Endurance', 2100, 130, 260, 65], next: ['Tue 09:30', 'Check-in with Hannah'],
+        upcoming: [['Check-in with Hannah', 'Tue 09:30', true], ['Long run review', 'Sun 17:00', true]],
         checkins: [['Tue 9 Dec', 'Done'], ['Tue 2 Dec', 'Done'], ['Tue 25 Nov', 'Done']],
         bills: [['Online coaching', '3 Dec', '£150', 'Paid'], ['Online coaching', '3 Nov', '£150', 'Paid']], notes: 'Race is 15 March. Taper from 1 March.' },
-      { name: 'Sam Moore', ini: 'SM', av: '#F6D7C8', goal: 'Build muscle', email: 'sam@example.com', since: 'Mon 3 Mar', apps: ['hevy', 'myfitnesspal'],
+      { name: 'Dan Walsh', ini: 'DW', av: '#F6D7C8', goal: 'Build muscle', email: 'dan@example.com', since: 'Mon 3 Mar', apps: ['hevy', 'myfitnesspal'],
         program: ['Strength block 2', 'Push / pull / legs · 8 weeks'], past: [['Strength block 1', 'Sep – Oct'], ['Foundations', 'Mar – Aug']],
-        plan: ['Lean gain', 2400, 180, 280, 70], next: ['Today 18:00', 'Check-in with Sam'],
-        upcoming: [['Check-in with Sam', 'Today 18:00', true], ['PT session', 'Thu 07:00 · Gym', false]],
+        plan: ['Lean gain', 2400, 180, 280, 70], next: ['Today 18:00', 'Check-in with Dan'],
+        upcoming: [['Check-in with Dan', 'Today 18:00', true], ['PT session', 'Thu 07:00 · Gym', false]],
         checkins: [['Mon 8 Dec', 'Done'], ['Mon 1 Dec', 'Done'], ['Mon 24 Nov', 'Done']],
         bills: [['Online coaching', '1 Dec', '£150', 'Paid'], ['Online coaching', '1 Nov', '£150', 'Paid']], notes: 'Squat depth much better. Add a pause rep next block.' },
       { name: 'Tom Walsh', ini: 'TW', av: '#F2E6BE', goal: 'Lose fat', email: 'tom@example.com', since: 'Mon 6 Oct', apps: [null, 'myfitnesspal'],
@@ -247,7 +253,7 @@
     var addRow = function () {
       var r = doc.createElement('div');
       r.className = 'tr is-new'; r.setAttribute('role', 'row');
-      r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">AK</i>Alex Kim</span><span role="cell"><span class="none">None booked</span></span>'
+      r.innerHTML = '<span role="cell" class="who"><i class="av" style="--av:#F3DCE4">GW</i>Gemma Wood</span><span role="cell"><span class="none">None booked</span></span>'
         + '<span role="cell" class="prog"><span class="none">Not set</span></span><span role="cell" class="apps2"><img src="icons/strava.png" alt=""></span>'
         + '<span role="cell" class="goals"><span class="tag">Get fitter</span></span><span role="cell"><span class="none">Not set</span></span>'
         + '<span role="cell" class="contact"><span class="msg"><svg width="13" height="13"><use href="#i-wa"/></svg>Message</span></span>';
@@ -277,7 +283,7 @@
       at(13600, function () { moveTo(navChk, 60, 8); });
       at(14500, function () {
         if (CLIENTS[1].checkins[0][1] !== 'New') CLIENTS[1].checkins.unshift(['Today', 'New']);
-        showToast('<i class="av" style="--av:#D5EBDD">JL</i>', 'Jordan Lee sent a check-in', 'Weight, photos and notes');
+        showToast('<i class="av" style="--av:#D5EBDD">TF</i>', 'Tom Fletcher sent a check-in', 'Weight, photos and notes');
       });
       at(16500, function () { moveTo(who(1), 44, 12); });
       at(17500, click);
@@ -290,7 +296,7 @@
       at(23700, closeClient);
       at(24300, function () { moveTo($('[data-add]', win), 30, 12); });
       at(25300, click);
-      at(25400, function () { addRow(); showToast('<i class="av" style="--av:#F3DCE4">AK</i>', 'Alex Kim added', 'Free while you have 2 clients or fewer'); });
+      at(25400, function () { addRow(); showToast('<i class="av" style="--av:#F3DCE4">GW</i>', 'Gemma Wood added', 'Free while you have 2 clients or fewer'); });
       at(27600, function () { cursor.classList.remove('is-on'); });
       at(29500, function () { demoOn = false; startDemo(); });
     };
@@ -357,10 +363,10 @@
   var feedCount = $('[data-feed-count]');
   if (feed && !reduceMotion) {
     var pool = [
-      ['<img src="icons/stripe.png" alt="">', 'Jordan Lee paid £120', 'Monthly coaching · Stripe', '<span class="tag tag--green">Paid</span>'],
+      ['<img src="icons/stripe.png" alt="">', 'Tom Fletcher paid £120', 'Monthly coaching · Stripe', '<span class="tag tag--green">Paid</span>'],
       ['<span class="feed__av av" style="--av:#E3DAF5">EB</span>', 'Ella sent her check-in', 'Weight, sleep and notes', '<span class="tag tag--amber">New</span>'],
-      ['<img src="icons/googlemeet.png" alt="">', 'Check-in call with Maya', 'Today, 6:30pm · Google Meet', '<span class="tag tag--blue">Today</span>'],
-      ['<img src="icons/hevy.png" alt="">', 'Sam finished Lower body A', 'Logged in Hevy · 46 min', '<span class="tag">Synced</span>'],
+      ['<img src="icons/googlemeet.png" alt="">', 'Check-in call with Becky', 'Today, 6:30pm · Google Meet', '<span class="tag tag--blue">Today</span>'],
+      ['<img src="icons/hevy.png" alt="">', 'Dan finished Lower body A', 'Logged in Hevy · 46 min', '<span class="tag">Synced</span>'],
       ['<span class="feed__logo"><svg width="14" height="11"><use href="#logo"/></svg></span>', 'Reminder sent to Tom', 'Check-in due tomorrow', '<span class="tag">Sent</span>'],
       ['<img src="icons/calendly.png" alt="">', 'New intro call booked', 'Fri 18 Dec, 12:00pm · Calendly', '<span class="tag tag--blue">Booked</span>']
     ];

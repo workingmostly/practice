@@ -559,11 +559,19 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .est__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; color: var(--grey); }
 .est__row output { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .est__res { margin-top: 2px; font-size: 13px; }
+.est__res > span:last-child { flex: none; white-space: nowrap; }
 .est__res b { font-size: 20px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.est__range { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; margin: 14px 0 12px; border-radius: 4px; cursor: pointer;
-  background: linear-gradient(90deg, var(--ink) var(--fill, 40%), #DDD8D0 var(--fill, 40%)); }
-.est__range::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid #D6D1C9; box-shadow: 0 1px 3px rgba(17, 17, 17, .18); }
-.est__range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid #D6D1C9; box-shadow: 0 1px 3px rgba(17, 17, 17, .18); }
+/* The input is as tall as the handle so the handle is never clipped; the 4px track is drawn on the pseudo-elements.
+   --p (0 to 1, set in app.js) places the fill at the handle's centre, which travels from 9px to 100% - 9px. */
+.est__range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 18px; margin: 7px 0 5px; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation;
+  --fill-at: calc(9px + (100% - 18px) * var(--p, .4)); }
+.est__range:focus { outline: none; }
+.est__range::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--fill-at), #DDD8D0 var(--fill-at)); }
+.est__range::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--fill-at), #DDD8D0 var(--fill-at)); }
+.est__range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #fff; border: 1px solid #D6D1C9; box-shadow: 0 1px 3px rgba(17, 17, 17, .18); }
+.est__range::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 1px solid #D6D1C9; box-shadow: 0 1px 3px rgba(17, 17, 17, .18); }
+.est__range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.est__range:focus-visible::-moz-range-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
 .plans__foot { padding: 18px 40px; font-size: 14.5px; color: var(--body); }
 .plans__foot a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
 @media (max-width: 640px) {

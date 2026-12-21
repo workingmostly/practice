@@ -146,7 +146,7 @@ function BankDialog({ initial, currency, onClose }: { initial: BankDetails | nul
 
           <div className="grid gap-1.5">
             <Label htmlFor="bk-name">Name on the account</Label>
-            <Input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={70} autoComplete="off" placeholder="Sam Rivers Coaching Ltd" />
+            <Input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={70} autoComplete="off" placeholder="Dan Rivers Coaching Ltd" />
           </div>
 
           {kind === "uk" ? (

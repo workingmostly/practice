@@ -59,7 +59,7 @@ export const WHATSAPP = /^(\+|00)[1-9][\d\s().-]{6,22}$/
 /** "+44 7700 900123" → "https://wa.me/447700900123", which opens a chat with that number. */
 export const whatsappHref = (number: string) => `https://wa.me/${number.replace(/^00/, "").replace(/\D/g, "")}`
 
-/** "@sam.lifts", "instagram.com/sam.lifts/" or a full link → "sam.lifts". */
+/** "@dan.lifts", "instagram.com/dan.lifts/" or a full link → "dan.lifts". */
 export function instagramUsername(input: string) {
   const s = input.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "")
   return s.split(/[/?#]/)[0]

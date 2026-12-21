@@ -527,7 +527,7 @@ function Field({ label, id, children }: { label: string; id: string; children: R
   )
 }
 
-/** "calendly.com/sam" from a link, for saying where the button goes. */
+/** "calendly.com/dan" from a link, for saying where the button goes. */
 function linkHost(url: string) {
   try {
     const u = new URL(url.trim())

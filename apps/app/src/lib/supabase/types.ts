@@ -191,6 +191,7 @@ export type Database = {
           id: string
           is_current: boolean
           program_id: string
+          share_token: string
           starts_on: string
           workspace_id: string
         }
@@ -202,6 +203,7 @@ export type Database = {
           id?: string
           is_current?: boolean
           program_id: string
+          share_token?: string
           starts_on?: string
           workspace_id: string
         }
@@ -212,6 +214,7 @@ export type Database = {
           id?: string
           is_current?: boolean
           program_id?: string
+          share_token?: string
           starts_on?: string
           workspace_id?: string
         }
@@ -1207,6 +1210,64 @@ export type Database = {
           },
         ]
       }
+      workout_logs: {
+        Row: {
+          client_id: string
+          created_at: string
+          day_name: string
+          day_position: number | null
+          entries: Json
+          finished_at: string
+          id: string
+          logged_by: string
+          program_id: string | null
+          started_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          day_name: string
+          day_position?: number | null
+          entries?: Json
+          finished_at?: string
+          id?: string
+          logged_by?: string
+          program_id?: string | null
+          started_at: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          day_name?: string
+          day_position?: number | null
+          entries?: Json
+          finished_at?: string
+          id?: string
+          logged_by?: string
+          program_id?: string | null
+          started_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_logs_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_members: {
         Row: {
           created_at: string
@@ -1426,10 +1487,12 @@ export type Database = {
         Returns: string
       }
       get_public_profile: { Args: { p_handle: string }; Returns: Json }
+      get_shared_program: { Args: { p_token: string }; Returns: Json }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       handle_reserved: { Args: { p_handle: string }; Returns: boolean }
       is_member: { Args: { ws: string }; Returns: boolean }
       is_owner: { Args: { ws: string }; Returns: boolean }
+      log_shared_workout: { Args: { p_token: string; p_day_position: number; p_day_name: string; p_started_at: string; p_entries: Json }; Returns: string }
       save_program_days: {
         Args: { p_days: Json; p_program: string }
         Returns: undefined

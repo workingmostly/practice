@@ -1,28 +1,32 @@
 import {
-  CalendarDays, ClipboardCheck, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Salad, Users,
+  CalendarDays, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Salad, Users,
   type LucideIcon,
 } from "lucide-react"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 
-export type NavKey = "home" | "inbox" | "calendar" | "clients" | "check-ins" | "training" | "nutrition" | "content" | "billing" | "profile"
+export type NavKey = "home" | "inbox" | "clients" | "calendar" | "training" | "nutrition" | "content" | "profile" | "billing"
 
 /** `needs`: only shown to practices that coach it (see lib/offers). */
 export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon; needs?: "training" | "nutrition" }
 
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+/**
+ * In order of how often a coach goes there. The first group has no heading: Home, Inbox and Calendar are
+ * where every day starts. Check-ins (and consults, later) live in Calendar, alongside the sessions they
+ * belong to. Coaching is the clients and what they're given; Business is how the practice gets clients and paid.
+ */
+export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
   {
-    label: "Workspace",
+    label: null,
     items: [
       { key: "home", href: "/home", label: "Home", icon: House },
       { key: "inbox", href: "/inbox", label: "Inbox", icon: Inbox },
       { key: "calendar", href: "/calendar", label: "Calendar", icon: CalendarDays },
-      { key: "clients", href: "/clients", label: "Clients", icon: Users },
-      { key: "check-ins", href: "/check-ins", label: "Check-ins", icon: ClipboardCheck },
     ],
   },
   {
-    label: "Library",
+    label: "Coaching",
     items: [
+      { key: "clients", href: "/clients", label: "Clients", icon: Users },
       { key: "training", href: "/training", label: "Training", icon: Dumbbell, needs: "training" },
       { key: "nutrition", href: "/nutrition", label: "Nutrition", icon: Salad, needs: "nutrition" },
       { key: "content", href: "/content", label: "Content", icon: LibraryBig },
@@ -31,8 +35,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Business",
     items: [
-      { key: "billing", href: "/billing", label: "Billing", icon: CreditCard },
       { key: "profile", href: "/profile", label: "Profile", icon: IdCard },
+      { key: "billing", href: "/billing", label: "Billing", icon: CreditCard },
     ],
   },
 ]

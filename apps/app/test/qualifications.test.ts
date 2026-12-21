@@ -29,16 +29,16 @@ const get = async (id: string) => (await db.query<Q>(`select * from public.quali
 const asCoach = (sql: string, params: unknown[] = []) => asUser(db, COACH, () => db.query(sql, params))
 const review = (id: string, decision: string, method: string | null, note: string | null = null) =>
   asUser(db, ADMIN, () => db.query(`select public.admin_review_qualification($1, $2, $3, $4)`, [id, decision, method, note]))
-const profile = async (handle = "quinn") =>
+const profile = async (handle = "rob") =>
   (await asUser(db, null, () => db.query<{ p: Profile }>(`select public.get_public_profile($1) as p`, [handle]))).rows[0].p
 
 beforeAll(async () => {
   db = await createTestDb()
-  await createUser(db, COACH, "Quinn Coach")
+  await createUser(db, COACH, "Rob Coach")
   await createUser(db, OTHER, "Other Coach")
   await createUser(db, ADMIN, "Practice Admin")
   await db.query(`insert into public.platform_admins (user_id) values ($1) on conflict do nothing`, [ADMIN])
-  ws = await asUser(db, COACH, async () => (await db.query<{ id: string }>(`select public.create_workspace('Quinn Coaching', 'quinn') as id`)).rows[0].id)
+  ws = await asUser(db, COACH, async () => (await db.query<{ id: string }>(`select public.create_workspace('Rob Coaching', 'rob') as id`)).rows[0].id)
   otherWs = await asUser(db, OTHER, async () => (await db.query<{ id: string }>(`select public.create_workspace('Other PT', 'other-pt') as id`)).rows[0].id)
   await db.query(`update public.workspaces set profile_published = true where id = $1`, [ws])
 })
@@ -113,7 +113,7 @@ describe("verification", () => {
 
   it("lists requests for admins, oldest first", async () => {
     const { rows } = await asUser(db, ADMIN, () => db.query<{ id: string; practice: string; status: string }>(`select * from public.admin_qualifications()`))
-    expect(rows[0]).toMatchObject({ id: q.id, practice: "Quinn Coaching", status: "pending" })
+    expect(rows[0]).toMatchObject({ id: q.id, practice: "Rob Coaching", status: "pending" })
   })
 
   it("needs a way it was checked that exists", async () => {

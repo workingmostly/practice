@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, ShieldCheck, Sun } from "lucide-react"
+import { Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -76,6 +76,9 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <InstallMenuItem />
+        <DropdownMenuItem asChild>
+          <Link href="/settings?tab=ai"><Sparkles /> Connect to ChatGPT or Claude</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <a href={HELP_URL} target="_blank" rel="noreferrer"><LifeBuoy /> Help centre</a>

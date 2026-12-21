@@ -35,6 +35,6 @@ describe("IBANs", () => {
 })
 
 it("writes the lines a client needs", () => {
-  expect(bankDetailsLines({ kind: "uk", account_name: "Sam Rivers", sort_code: "040004", account_number: "12345678", bank_id: "monzo" }, "RIVERS-1A2B"))
-    .toEqual(["Name: Sam Rivers", "Sort code: 04-00-04", "Account number: 12345678", "Reference: RIVERS-1A2B"])
+  expect(bankDetailsLines({ kind: "uk", account_name: "Dan Rivers", sort_code: "040004", account_number: "12345678", bank_id: "monzo" }, "RIVERS-1A2B"))
+    .toEqual(["Name: Dan Rivers", "Sort code: 04-00-04", "Account number: 12345678", "Reference: RIVERS-1A2B"])
 })

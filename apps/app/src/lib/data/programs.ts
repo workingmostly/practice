@@ -1,5 +1,6 @@
 import "server-only"
 import { getScope } from "@/lib/dal"
+import { env } from "@/lib/env"
 import type { SavedDay } from "@/lib/exercises/convert"
 
 type Person = { id: string; name: string; avatar_url: string | null }
@@ -8,7 +9,7 @@ export async function listPrograms() {
   const { supabase, wsId } = await getScope()
   const { data } = await supabase
     .from("programs")
-    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(id), client_programs(is_current, clients(id, name, avatar_url))")
+    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(name, position), client_programs(is_current, clients(id, name, avatar_url))")
     .eq("workspace_id", wsId)
     .order("updated_at", { ascending: false })
   return (data ?? []).map((p) => ({
@@ -18,6 +19,7 @@ export async function listPrograms() {
     isTemplate: p.is_template,
     archived: Boolean(p.archived_at),
     days: p.program_days.length,
+    dayNames: [...p.program_days].sort((a, b) => a.position - b.position).map((d) => d.name),
     clients: p.client_programs.filter((c) => c.is_current && c.clients).map((c) => c.clients as Person),
   }))
 }
@@ -32,13 +34,14 @@ export async function getProgram(id: string) {
     .maybeSingle()
   if (!program) return null
   const [{ data: on }, { data: clients }] = await Promise.all([
-    supabase.from("client_programs").select("starts_on, clients(id, name, avatar_url)").eq("program_id", id).eq("is_current", true),
+    supabase.from("client_programs").select("starts_on, share_token, clients(id, name, avatar_url)").eq("program_id", id).eq("is_current", true),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
   ])
   return {
     program,
     days: program.program_days as SavedDay[],
-    onProgram: (on ?? []).filter((o) => o.clients).map((o) => ({ ...(o.clients as Person), since: o.starts_on })),
+    // Each client's private plan link, to send them: it opens their program and plays its workouts.
+    onProgram: (on ?? []).filter((o) => o.clients).map((o) => ({ ...(o.clients as Person), since: o.starts_on, link: `${env.siteUrl}/w/${o.share_token}` })),
     clients: clients ?? [],
   }
 }

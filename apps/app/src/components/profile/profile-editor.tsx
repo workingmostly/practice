@@ -149,7 +149,7 @@ export function ProfileEditor({
       links: b.links.filter((l) => l.label.trim() || l.url.trim()), booking_url: opt(b.booking_url), logo_url: opt(b.logo_url),
       socials: tidySocials(b.socials),
       profile_accent: theme.accent, profile_background: theme.background, profile_button_shape: theme.button_shape,
-      profile_button_fill: theme.button_fill, profile_font: theme.font, profile_cover_url: theme.cover_url, profile_page_color: theme.page_color,
+      profile_button_fill: theme.button_fill, profile_font: theme.font, profile_cover_url: theme.cover_url, profile_page_color: theme.page_color, profile_page_pattern: theme.page_pattern,
     })
     if (res.error) return void toast.error(res.error)
     const res2 = await setProfileServices(shown)

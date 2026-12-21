@@ -40,7 +40,17 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
   return (
     <div
       className={cn(profileFontVars, "min-h-full bg-[var(--pp-page)] px-3 pt-3 text-[13px] leading-[1.55] text-[var(--pp-text)] antialiased", !preview && "sm:px-5 sm:pt-10")}
-      style={{ ...themeStyle(t), fontFamily: "var(--pp-font)" }}
+      style={{
+        ...themeStyle(t),
+        fontFamily: "var(--pp-font)",
+        // An optional pattern behind the card (the website hero's dots, or a grid); it stays put as the page scrolls.
+        ...(t.page_pattern === "plain" ? {} : {
+          backgroundImage: t.page_pattern === "dots" ? "radial-gradient(var(--pp-page-dot) 1px, transparent 1.2px)"
+            : "linear-gradient(var(--pp-page-dot) 1px, transparent 1px), linear-gradient(90deg, var(--pp-page-dot) 1px, transparent 1px)",
+          backgroundSize: t.page_pattern === "dots" ? "18px 18px" : "24px 24px",
+          backgroundAttachment: preview ? undefined : "fixed",
+        }),
+      }}
     >
       <div className={cn("mx-auto max-w-[440px]", !preview && "min-[1101px]:[zoom:1.14]")}>
         {/* The page as one card on the coach's background, like a link-in-bio page. */}

@@ -1361,6 +1361,7 @@ export type Database = {
           profile_button_shape: string
           profile_cover_url: string | null
           profile_page_color: string | null
+          profile_page_pattern: string
           profile_font: string
           profile_published: boolean
           specialisms: string[]
@@ -1390,6 +1391,7 @@ export type Database = {
           profile_button_shape?: string
           profile_cover_url?: string | null
           profile_page_color?: string | null
+          profile_page_pattern?: string
           profile_font?: string
           profile_published?: boolean
           specialisms?: string[]
@@ -1419,6 +1421,7 @@ export type Database = {
           profile_button_shape?: string
           profile_cover_url?: string | null
           profile_page_color?: string | null
+          profile_page_pattern?: string
           profile_font?: string
           profile_published?: boolean
           specialisms?: string[]

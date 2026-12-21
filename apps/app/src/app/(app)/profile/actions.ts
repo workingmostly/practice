@@ -6,7 +6,7 @@ import { z } from "zod"
 import { getScope, type CurrentWorkspace } from "@/lib/dal"
 import { handleProblem } from "@/lib/handle"
 import { listQualifications } from "@/lib/data/profile"
-import { BACKGROUNDS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
+import { BACKGROUNDS, PAGE_PATTERNS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
 import { PHONE, WHATSAPP } from "@/lib/profile"
 
 const refresh = (ws: CurrentWorkspace) => {
@@ -41,6 +41,7 @@ const Profile = z.object({
   profile_font: z.enum(FONTS),
   profile_cover_url: z.url({ protocol: /^https$/ }).max(500).nullable(),
   profile_page_color: z.string().regex(/^#[0-9a-f]{6}$/).nullable(),
+  profile_page_pattern: z.enum(PAGE_PATTERNS),
 })
 
 export type ProfileInput = z.input<typeof Profile>

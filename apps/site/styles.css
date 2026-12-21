@@ -1572,3 +1572,5 @@ body, .nav { background: #fff; }
 .apps { padding-top: 96px; }
 @media (max-width: 960px) { .apps { padding-top: 48px; } }
 .mp__cover { background-image: none; border-bottom: 0; }
+/* close the feature tour with a full-width rule, matching the one at its top */
+.tour::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }

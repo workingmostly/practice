@@ -893,11 +893,11 @@
 /* Nav: the waitlist button stays hidden while the hero's own one is on screen, and slides in once you scroll past the hero */
 (function () {
   var nav = document.querySelector('.nav'), hero = document.querySelector('.hero');
-  var busy = [].slice.call(document.querySelectorAll('.plans, .start'));
+  var busy = [].slice.call(document.querySelectorAll('.start, .foot'));
   if (!nav || !hero) return;
   var on = null, check = function () {
     var nh = nav.offsetHeight, past = hero.getBoundingClientRect().bottom <= nh;
-    // also step aside while a section with its own waitlist button (pricing, sign-up) is on screen
+    // also step aside at the foot of the page, where the sign-up form and footer are
     if (past) busy.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > nh) past = false; });
     if (past !== on) { on = past; nav.classList.toggle('nav--cta', past); }
   };

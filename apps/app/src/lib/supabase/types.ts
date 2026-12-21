@@ -411,7 +411,10 @@ export type Database = {
           ends_at: string
           google_calendar_id: string | null
           google_etag: string | null
+          google_dirty: boolean
           google_event_id: string | null
+          google_meet: string
+          google_updated_at: string | null
           id: string
           kind: string
           location: string | null
@@ -432,7 +435,10 @@ export type Database = {
           ends_at: string
           google_calendar_id?: string | null
           google_etag?: string | null
+          google_dirty?: boolean
           google_event_id?: string | null
+          google_meet?: string
+          google_updated_at?: string | null
           id?: string
           kind?: string
           location?: string | null
@@ -452,7 +458,10 @@ export type Database = {
           ends_at?: string
           google_calendar_id?: string | null
           google_etag?: string | null
+          google_dirty?: boolean
           google_event_id?: string | null
+          google_meet?: string
+          google_updated_at?: string | null
           id?: string
           kind?: string
           location?: string | null
@@ -1438,6 +1447,14 @@ export type Database = {
       drop_integration_secret: {
         Args: { p_workspace: string; p_provider: string }
         Returns: string
+      }
+      refresh_integration_secret: { Args: { p_workspace: string; p_provider: string; p_secret: string }; Returns: undefined }
+      merge_sync_state: { Args: { p_workspace: string; p_provider: string; p_patch: Json }; Returns: undefined }
+      prepare_google_events: { Args: { p_workspace: string; p_account: string }; Returns: undefined }
+      forget_google_events: { Args: { p_workspace: string }; Returns: undefined }
+      apply_google_events: {
+        Args: { p_workspace: string; p_account: string; p_events: Json; p_from: string; p_to: string; p_full?: boolean; p_started?: string }
+        Returns: undefined
       }
       read_integration_secret: {
         Args: { p_workspace: string; p_provider: string }

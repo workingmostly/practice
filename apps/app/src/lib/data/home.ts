@@ -29,7 +29,7 @@ export async function getHome() {
     // Enquiries from the profile's form, newest first, until they're archived.
     supabase.from("inbox_items").select("id, from_name, from_email, subject, body, received_at, read_at").eq("workspace_id", wsId).eq("kind", "enquiry").is("archived_at", null)
       .order("received_at", { ascending: false }).limit(6),
-    supabase.from("events").select("id, title, kind, starts_at, meet_url, location, clients(id, name, avatar_url), check_ins(id)").eq("workspace_id", wsId)
+    supabase.from("events").select("id, title, kind, starts_at, all_day, meet_url, location, clients(id, name, avatar_url), check_ins(id)").eq("workspace_id", wsId)
       .neq("status", "cancelled").gte("ends_at", now.toISOString()).lt("starts_at", in7.toISOString()).order("starts_at").limit(8),
     supabase.from("integrations").select("status").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
@@ -83,7 +83,7 @@ export async function getHome() {
       id: e.id,
       title: e.title,
       kind: e.kind,
-      when: formatWhen(e.starts_at, workspace.timezone, now),
+      when: e.all_day ? formatWhen(e.starts_at, workspace.timezone, now).replace(/ \d{2}:\d{2}$/, "") : formatWhen(e.starts_at, workspace.timezone, now),
       meetUrl: e.meet_url,
       location: e.location,
       client: e.clients as { id: string; name: string; avatar_url: string | null } | null,

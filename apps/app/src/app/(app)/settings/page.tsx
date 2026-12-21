@@ -74,7 +74,7 @@ const CONNECTION_GROUPS: { title: string; description: string; items: Connection
     title: "Business",
     description: "Your calendar, payments and enquiries.",
     items: [
-      { provider: "google", label: "Google", icon: "/icons/google.svg", detail: "Calendar sync with Meet links, Meet transcripts, and Gmail and Google Forms in your Inbox." },
+      { provider: "google", label: "Google", icon: "/icons/google.svg", detail: "Two-way sync with your Google Calendar, and Meet links on check-ins." },
       { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
       { provider: "typeform", label: "Typeform", icon: "", detail: "Form responses arrive in your Inbox." },
     ],

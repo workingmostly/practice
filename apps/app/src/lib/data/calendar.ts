@@ -1,5 +1,7 @@
 import "server-only"
+import { after } from "next/server"
 import { getScope } from "@/lib/dal"
+import { isStale, syncGoogle } from "@/lib/google-calendar"
 import { zonedMidnight, zonedParts } from "@/lib/format"
 
 export type CalView = "month" | "week" | "day"
@@ -10,6 +12,7 @@ export type CalEvent = {
   kind: string
   startsAt: string
   endsAt: string
+  allDay: boolean
   location: string | null
   meetUrl: string | null
   notes: string | null
@@ -36,13 +39,17 @@ export async function getCalendar(view: CalView, date: string) {
   const { from, to } = viewRange(view, date, workspace.timezone)
   const [{ data: events }, { data: clients }, { data: google }] = await Promise.all([
     supabase.from("events")
-      .select("id, title, kind, starts_at, ends_at, location, meet_url, notes, source, clients(id, name), check_ins(id)")
+      .select("id, title, kind, starts_at, ends_at, all_day, location, meet_url, notes, source, clients(id, name), check_ins(id)")
       .eq("workspace_id", wsId).neq("status", "cancelled")
       .lt("starts_at", to.toISOString()).gt("ends_at", from.toISOString())
       .order("starts_at").limit(1000),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
-    supabase.from("integrations").select("status, settings").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
+    supabase.from("integrations").select("status, sync_state").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
   ])
+  // Usually up to date already, from Google's own calls: this catches any that were missed.
+  if (google?.status === "connected" && isStale(google.sync_state)) {
+    after(() => syncGoogle(wsId).catch((e) => console.error("Google sync failed", e)))
+  }
   const today = zonedParts(new Date(), workspace.timezone)
   return {
     timezone: workspace.timezone,
@@ -57,6 +64,7 @@ export async function getCalendar(view: CalView, date: string) {
         kind: e.kind,
         startsAt: e.starts_at,
         endsAt: e.ends_at,
+        allDay: e.all_day,
         location: e.location,
         meetUrl: e.meet_url,
         notes: e.notes,

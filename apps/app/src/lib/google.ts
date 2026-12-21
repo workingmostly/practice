@@ -53,6 +53,28 @@ export async function exchangeGoogleCode(code: string): Promise<GoogleTokens> {
   return res.json()
 }
 
+/** Google has ended the connection (access removed, or the sign-in expired): only connecting again fixes it. */
+export class GoogleAccessEnded extends Error {}
+
+export async function refreshGoogleToken(refreshToken: string): Promise<GoogleTokens> {
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      refresh_token: refreshToken,
+      client_id: process.env.GOOGLE_CLIENT_ID!,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+      grant_type: "refresh_token",
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  })
+  if (res.ok) return res.json()
+  const body = await res.json().catch(() => null)
+  if (body?.error === "invalid_grant") throw new GoogleAccessEnded("Google access has ended")
+  throw new Error(`Google token refresh failed (${res.status})`)
+}
+
 /** The Google address, from the ID token Google just handed us directly (so no signature check needed). */
 export function emailFromIdToken(idToken: string | undefined) {
   if (!idToken) return null
@@ -71,6 +93,7 @@ export async function revokeGoogle(token: string) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token }),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   }).catch(() => {})
 }
 

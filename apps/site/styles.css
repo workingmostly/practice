@@ -1533,3 +1533,6 @@ body, .nav { background: #fff; }
 /* paper nav over a plain white hero */
 .nav { background: var(--paper); }
 .hero::before { display: none; }
+/* swap: white nav, paper hero band */
+.nav { background: #fff; }
+.hero { background: var(--paper); }

@@ -685,6 +685,44 @@
    machine; dev/ is git-ignored, so it is never part of the live site. */
 (function () {
   if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+  // Integrations: dotted lines from the Practice icon out to each app, kept clear of the labels
+  (function () {
+    var q = function (sel, el) { return (el || document).querySelector(sel); }, qa = function (sel, el) { return [].slice.call((el || document).querySelectorAll(sel)); };
+    var hubRow = q('[data-hub]');
+    if (!hubRow) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var draw = function () {
+      var old = q('.apps__lines', hubRow); if (old) old.remove();
+      var r = hubRow.getBoundingClientRect();
+      var hubImg = q('.apps__hub img', hubRow).getBoundingClientRect();
+      var cx = hubImg.left + hubImg.width / 2 - r.left, cy = hubImg.top + hubImg.height / 2 - r.top;
+      var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'apps__lines'); svg.setAttribute('aria-hidden', 'true');
+      var mask = document.createElementNS(NS, 'mask'); mask.id = 'apps-lines-mask';
+      var all = document.createElementNS(NS, 'rect'); all.setAttribute('x', -9999); all.setAttribute('y', -9999); all.setAttribute('width', 99999); all.setAttribute('height', 99999); all.setAttribute('fill', '#fff'); mask.appendChild(all);
+      qa('span', hubRow).forEach(function (sp) {
+        // hide the lines under each label (the part of the tile below its icon)
+        var rg = document.createRange(); rg.selectNodeContents(sp.lastChild);
+        var b = rg.getBoundingClientRect();
+        var cut = document.createElementNS(NS, 'rect');
+        cut.setAttribute('x', b.left - r.left - 6); cut.setAttribute('y', b.top - r.top - 3);
+        cut.setAttribute('width', b.width + 12); cut.setAttribute('height', b.height + 6); cut.setAttribute('fill', '#000');
+        mask.appendChild(cut);
+      });
+      svg.appendChild(mask);
+      var g = document.createElementNS(NS, 'g'); g.setAttribute('mask', 'url(#apps-lines-mask)');
+      qa('span:not(.apps__hub) img', hubRow).forEach(function (img) {
+        var b = img.getBoundingClientRect(), l = document.createElementNS(NS, 'line');
+        l.setAttribute('x1', cx); l.setAttribute('y1', cy);
+        l.setAttribute('x2', b.left + b.width / 2 - r.left); l.setAttribute('y2', b.top + b.height / 2 - r.top);
+        g.appendChild(l);
+      });
+      svg.appendChild(g);
+      hubRow.prepend(svg);
+    };
+    var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(draw, 120); });
+    if (document.readyState === 'complete') draw(); else window.addEventListener('load', draw);
+  })();
+
   var s = document.createElement('script');
   s.src = 'dev/agentation.js';
   s.defer = true;

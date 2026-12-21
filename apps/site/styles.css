@@ -1571,3 +1571,4 @@ body, .nav { background: #fff; }
 .pricing .sec-head { padding-top: 120px; }
 .apps { padding-top: 96px; }
 @media (max-width: 960px) { .apps { padding-top: 48px; } }
+.mp__cover { background-image: none; border-bottom: 0; }

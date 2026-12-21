@@ -1431,3 +1431,102 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 /* phone scenes: the cards sit a little lower beside the phone */
 .ph-side { padding: 30px 0 0; }
 @media (max-width: 640px) { .ph-side { padding: 0; } }
+
+/* ================= Friendlier: plainer labels, no rails, softer shapes, a light AI section ================= */
+/* labels in the normal font, sentence case */
+.kicker, .start__kicker, .chap__kicker { font: 500 15px var(--sans); letter-spacing: -.01em; text-transform: none; color: var(--grey); }
+/* headings a touch less tight */
+h1, h2, h3 { letter-spacing: -.025em; }
+h1 { letter-spacing: -.035em; }
+/* no blueprint rails: spacing separates the sections */
+.frame { border-inline: 0; border-top: 0; }
+/* soft dots behind the hero, instead of a grid */
+.hero::before { background-image: radial-gradient(#D6D1C9 1px, transparent 1.2px); background-size: 18px 18px; background-position: center top; }
+/* rounder shapes */
+.btn, .btn--sm { border-radius: 999px; }
+.btn--sm { padding: 0 15px; }
+.card, .win, .migrate__to { border-radius: 18px; }
+
+/* AI: a light, rounded panel on the page, like the rest of it */
+.ai { background: var(--paper); color: var(--ink); padding: 24px 0; }
+.ai::before, .ai::after { display: none; }
+.ai__frame { width: min(1200px, calc(100% - 48px)); padding: 88px 48px; border-radius: 32px; background: #ECE8E1; }
+.ai h2 { color: var(--ink); }
+.ai .lead { color: var(--body); }
+.ai__kicker { color: var(--grey); }
+.ai__name { color: var(--ink); }
+.ai__name img { filter: brightness(0); }
+.prompts button { background: #fff; color: var(--body); box-shadow: 0 1px 2px rgba(17, 17, 17, .06); }
+.prompts button:hover { background: #fff; color: var(--ink); }
+.prompts button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.chat-wrap { padding: 0; background: none; box-shadow: 0 30px 60px -30px rgba(17, 17, 17, .3); border-radius: 22px; }
+.chat { background: #fff; border: 0; border-radius: 22px; color: var(--text); box-shadow: 0 0 0 1px rgba(17, 17, 17, .05); }
+.chat__head { color: var(--ink); border-bottom-color: var(--line-2); }
+.chat__conn { color: var(--grey); border-color: var(--line); border-radius: 99px; padding: 2px 9px; }
+.msg--me { background: #F1EEE9; color: var(--ink); border-radius: 18px 18px 5px 18px; padding: 9px 14px; }
+.msg--ai { color: var(--text); }
+.msg--ai b { color: var(--ink); }
+.tool { color: var(--grey); }
+.chat__list { background: #FAF9F7; border-color: var(--line-2); border-radius: 14px; }
+.chat__list li { color: var(--ink); border-bottom-color: var(--line-2); }
+.chat__list small { color: var(--grey); }
+.chat__input { border-color: var(--line); border-radius: 99px; color: #A6A19A; padding: 6px 6px 6px 16px; }
+.chat__input span { background: var(--ink); color: #fff; border-radius: 50%; }
+@media (max-width: 860px) {
+  .ai__frame { width: calc(100% - 24px); padding: 56px 20px; border-radius: 24px; }
+}
+body::before { display: none; }
+.chat__input { background: #fff; }
+.ai__head { max-width: 760px; }
+.plan--main { border-radius: 24px; }
+.signup input { border-radius: 999px; padding-left: 16px; }
+
+/* sections are split by full-width rules, like the nav's own line; no side rails */
+.frame::before { content: ''; position: absolute; top: 0; left: 50%; width: 100vw; transform: translateX(-50%); border-top: 1px solid var(--line); pointer-events: none; }
+.hero__copy::before, .hero__stage::before, .ai__frame::before, .ai + section > .frame:first-child::before { display: none; }
+body { overflow-x: clip; }
+/* the hero's own bottom line would stop at the old rails; the next section's full-width rule takes over */
+.hero__stage::after { display: none; }
+/* quotes run the full width of the window */
+.quotes__frame { width: 100%; }
+/* feature chapters: the art is a rounded panel, and spacing (not rules) separates the chapters */
+.chap { border-bottom: 0; padding-bottom: 40px; }
+.chap__art { margin: 0 40px 0 48px; border: 0 !important; border-radius: 24px; }
+@media (max-width: 900px) { .chap__art { margin: 0 16px; border-radius: 20px; } }
+
+/* ================= White page; paper only for the big rounded wrappers; more room ================= */
+body, .nav { background: #fff; }
+.ai { background: #fff; padding: 72px 0; }
+.ai__frame { background: var(--paper); }
+.chap__art.dots { background-color: var(--paper); }
+.plan--main { background: var(--paper); }
+/* sign-up and switching sit in one rounded paper wrapper, like the AI panel */
+.start { padding: 0 0 96px; }
+.start__grid { width: min(1200px, calc(100% - 48px)); border: 0; border-radius: 32px; background: var(--paper); }
+.start__grid::before { display: none; }
+/* more breathing room */
+.sec-head { padding: 136px 48px 64px; }
+.apps__grid .sec-head { padding-bottom: 136px; }
+.chap { padding-bottom: 72px; }
+.chap__text { padding-top: 72px; }
+.start__cell { padding: 96px 56px 88px; }
+.plan { padding: 48px; }
+@media (max-width: 900px) {
+  .sec-head { padding: 88px 24px 40px; }
+  .apps__grid .sec-head { padding-bottom: 40px; }
+  .chap { padding-bottom: 48px; }
+  .chap__text { padding-top: 56px; }
+  .ai { padding: 40px 0; }
+}
+@media (max-width: 960px) {
+  .start__grid { width: calc(100% - 24px); border-radius: 24px; }
+  .start__cell { padding: 56px 24px; }
+}
+@media (max-width: 640px) { .plan { padding: 32px 24px; } }
+/* plans float on white: no rule or dividers, the middle plan is a rounded paper card */
+.plans::before { display: none; }
+.plans { padding-bottom: 120px; gap: 0; }
+.plan + .plan { border-left: 0; border-top: 0; }
+@media (max-width: 900px) { .plans { padding: 0 12px 72px; } .plan--main { margin: 8px 0; } }
+/* let the mockup shadows fade out naturally at the sides instead of stopping at the old frame edge */
+.hero__stage { overflow: visible; clip-path: inset(-40px -50vw 0 -50vw); }

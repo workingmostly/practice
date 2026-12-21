@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612211113">
+<link rel="stylesheet" href="styles.css?v=202612211202">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -315,8 +315,8 @@
           <div class="mp__cover"></div>
           <div class="mp__body">
             <img class="mp__photo" src="img/jess.jpg" alt="" width="52" height="52">
-            <div class="mp__name"><b>Jess Carter</b><svg class="pp__tick" width="13" height="13" aria-hidden="true"><use href="#i-badge"/></svg><span class="pp__taking"><i></i>Taking clients</span></div>
-            <div class="mp__meta"><span>Strength coach</span><span>Manchester</span><span>Online</span></div>
+            <div class="mp__name"><b>Jess Carter</b><svg class="pp__tick" width="13" height="13" aria-hidden="true"><use href="#i-badge"/></svg></div>
+            <div class="mp__meta"><span>Strength coach</span><span><svg width="11" height="11" aria-hidden="true"><use href="#i-pin"/></svg>Manchester</span><span><svg width="11" height="11" aria-hidden="true"><use href="#i-globe"/></svg>Online</span></div>
             <p class="mp__bio">I help women get strong, lift with confidence and enjoy training for life.</p>
             <ul class="mp__services">
               <li><span><b>Online coaching</b><small>Plan, targets, check-in calls</small></span><b>£120/mo</b></li>
@@ -364,7 +364,6 @@
           <li><a href="#why-nutrition">Nutrition</a></li>
           <li><a href="#why-billing">Billing</a></li>
           <li><a href="#why-calendar">Calendar and check-ins</a></li>
-          <li><a href="#why-phone">On your phone</a></li>
           <li><a href="#why-profile">Your profile</a></li>
         </ol>
       </div>
@@ -372,134 +371,185 @@
     <div class="tour__main">
       <article class="chap" id="why-training">
         <div class="chap__text"><p class="chap__kicker">01 · Training plans</p><h3>Write the plan once. Clients follow it wherever they train.</h3><p>Start from a template and build from 887 exercises, each one drawn. Clients follow it in Practice’s workout player, or in Hevy or Strong.</p></div>
-        <div class="chap__art dots">
-          <div class="card builder" aria-label="A training plan in the builder">
-            <div class="card__head"><span><b>Upper / lower</b><small>8 weeks · 3 clients</small></span></div>
-            <ul class="builder__list">
-              <li><img src="img/ex/bench.svg" alt=""><span><b>Barbell Bench Press, Medium Grip</b><small>4 × 6–8 · 70 kg · RPE 8 · rest 2 min</small></span></li>
-              <li class="builder__ss"><span class="builder__ss-tag">Superset</span><img src="img/ex/row.svg" alt=""><span><b>Seated Cable Rows</b><small>3 × 10–12 · rest 60s</small></span></li>
-              <li class="builder__ss builder__ss--end"><img src="img/ex/pulldown.svg" alt=""><span><b>Full Range-Of-Motion Lat Pulldown</b><small>3 × 10–12 · rest 90s</small></span></li>
-              <li><img src="img/ex/ohp.svg" alt=""><span><b>Dumbbell Shoulder Press</b><small>3 × 8–10 · +1 warm-up · rest 90s</small></span></li>
-            </ul>
-            <div class="deliver" aria-label="Where each client follows the plan">
-              <span><i class="av" style="--av:#D5EBDD">DW</i>Dan<img src="icons/hevy.png" alt="">Hevy</span>
-              <span><i class="av" style="--av:#E3DAF5">EB</i>Ella<img src="icons/strong.png" alt="">Strong</span>
-              <span><i class="av" style="--av:#F6D7C8">TF</i>Tom<img src="img/app-icon.png" alt="">Practice</span>
+        <div class="chap__art scene dots">
+          <div class="scn sc-train" data-scene="train" aria-label="A plan written once in the builder, sent to each client's app">
+            <div class="bwin">
+              <div class="bwin__bar"><i></i><i></i><i></i><span>Upper / lower</span></div>
+              <div class="bwin__body">
+                <div class="bdays"><span class="is-on">Upper A</span><span>Lower A</span><span>Upper B</span></div>
+                <ul class="brows">
+                  <li><img src="img/ex/bench.svg" alt=""><span><b>Bench Press</b><small>4 × 8–10</small></span></li>
+                  <li><img src="img/ex/pulldown.svg" alt=""><span><b>Lat Pulldown</b><small>3 × 10–12</small></span></li>
+                  <li><img src="img/ex/ohp.svg" alt=""><span><b>Shoulder Press</b><small>3 × 8–10</small></span></li>
+                </ul>
+                <div class="bsend"><span class="bsend__who"><i class="av" style="--av:#D5EBDD">DW</i><i class="av" style="--av:#E3DAF5">EB</i><i class="av" style="--av:#F6D7C8">TF</i></span><small>3 clients</small><span class="bsend__btn" data-send>Send<svg width="12" height="12" aria-hidden="true"><use href="#i-send"/></svg></span></div>
+              </div>
+            </div>
+            <svg class="flow" viewBox="0 0 90 400" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 200 C 45 200, 45 70, 90 70"/>
+              <path d="M0 200 H 90"/>
+              <path d="M0 200 C 45 200, 45 330, 90 330"/>
+            </svg>
+            <div class="dests">
+              <div class="dest" data-dest><span class="dest__head"><img src="icons/hevy.png" alt="">Hevy<i class="av" style="--av:#D5EBDD">DW</i></span><b>Upper A</b><span class="sk-lines"><i></i><i></i></span><span class="dest__tag"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Added for Dan</span></div>
+              <div class="dest" data-dest><span class="dest__head"><img src="icons/strong.png" alt="">Strong<i class="av" style="--av:#E3DAF5">EB</i></span><b>Upper A</b><span class="sk-lines"><i></i><i></i></span><span class="dest__tag"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Added for Ella</span></div>
+              <div class="dest dest--player" data-dest><span class="dest__head"><img src="img/app-icon.png" alt="">Practice<i class="av" style="--av:#F6D7C8">TF</i></span>
+                <span class="pl"><img src="img/ex/bench.svg" alt=""><span><b>Bench Press</b><small>Set 2 of 4 · 70 kg × 8</small></span></span>
+                <span class="pl__done"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Done</span>
+              </div>
             </div>
           </div>
         </div>
       </article>
 
       <article class="chap" id="why-nutrition">
-        <div class="chap__text"><p class="chap__kicker">02 · Nutrition</p><h3>Nutrition targets on the same record</h3><p>Set calories and macros, link the full plan you keep in Notion or Google Docs, and clients copy their targets into MyFitnessPal, Cronometer or MacroFactor.</p></div>
-        <div class="chap__art dots">
-          <div class="card nplan" aria-label="A nutrition plan">
-            <div class="card__head"><b>Cut: 2,000 kcal</b><small>4 clients</small></div>
-            <div class="nplan__macros">
-              <span><small>Calories</small><b>2,000</b><em>kcal</em></span>
-              <span><small>Protein</small><b>170</b><em>g</em></span>
-              <span><small>Carbs</small><b>190</b><em>g</em></span>
-              <span><small>Fat</small><b>62</b><em>g</em></span>
+        <div class="chap__text"><p class="chap__kicker">02 · Nutrition</p><h3>Set the targets. Clients track them in their own app.</h3><p>Set calories and macros, link the full plan you keep in Notion or Google Docs, and clients copy their targets into MyFitnessPal, Cronometer or MacroFactor.</p></div>
+        <div class="chap__art scene dots">
+          <div class="scn sc-food" data-scene="food" aria-label="Nutrition targets copied into each client's food app">
+            <div class="bwin bwin--food">
+              <div class="bwin__bar"><i></i><i></i><i></i><span>Nutrition plans</span></div>
+              <div class="bwin__body ring-card">
+              <span class="ring-card__head"><b>Cut</b><small>Dan, Hannah and 2 more</small></span>
+              <div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring__bg" cx="60" cy="60" r="48"/><circle class="ring__p" cx="60" cy="60" r="48" pathLength="100"/><circle class="ring__c" cx="60" cy="60" r="48" pathLength="100"/><circle class="ring__f" cx="60" cy="60" r="48" pathLength="100"/></svg><span><b>2,000</b><small>kcal a day</small></span></div>
+              <div class="rmacros"><span class="m--p"><i></i>Protein<b>170g</b></span><span class="m--c"><i></i>Carbs<b>190g</b></span><span class="m--f"><i></i>Fat<b>62g</b></span></div>
+              <span class="sticker sticker--notion"><img src="icons/notion.png" alt="">Full meal plan<svg width="11" height="11" aria-hidden="true"><use href="#i-arrow-ur"/></svg></span>
             </div>
-            <div class="nplan__check"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Macros come to 1,998 kcal</div>
-            <div class="nplan__link"><img src="icons/notion.png" alt=""><span><b>Full plan</b><small>notion.so/jess/cut-meal-plan</small></span><svg width="13" height="13" aria-hidden="true"><use href="#i-arrow-ur"/></svg></div>
-            <div class="nplan__notes"><small>Notes</small>Two refeed days a week, Saturday and Sunday. Keep fibre over 30g.</div>
+            </div>
+            <svg class="flow" viewBox="0 0 90 400" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 200 C 45 200, 45 100, 90 100"/>
+              <path d="M0 200 C 45 200, 45 300, 90 300"/>
+            </svg>
+            <div class="dests dests--two">
+              <div class="dest" data-dest><span class="dest__head"><img src="icons/myfitnesspal.png" alt="">MyFitnessPal<i class="av" style="--av:#D5EBDD">DW</i></span><b>Daily goals</b>
+                <span class="goal"><small>Calories</small><b>2,000</b></span><span class="goal-bars"><i class="m--p" style="--w:34%"></i><i class="m--c" style="--w:38%"></i><i class="m--f" style="--w:28%"></i></span>
+                <span class="dest__tag"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Targets copied</span></div>
+              <div class="dest" data-dest><span class="dest__head"><img src="icons/cronometer.png" alt="">Cronometer<i class="av" style="--av:#CFE0F7">HP</i></span><b>Targets</b>
+                <span class="goal"><small>Energy</small><b>2,000 kcal</b></span><span class="goal-bars"><i class="m--p" style="--w:34%"></i><i class="m--c" style="--w:38%"></i><i class="m--f" style="--w:28%"></i></span>
+                <span class="dest__tag"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg>Targets copied</span></div>
+            </div>
           </div>
         </div>
       </article>
 
       <article class="chap" id="why-billing">
-        <div class="chap__text"><p class="chap__kicker">03 · Billing</p><h3>Get paid, by card or bank transfer</h3><p>Request a payment or set up a subscription. Card payments go to your own Stripe account and bank transfers straight to you. Practice takes no cut.</p></div>
-        <div class="chap__art dots">
-          <div class="card bill" aria-label="Payments in Billing">
-            <div class="card__head"><b>Payments</b><span class="mini-btn"><svg width="11" height="11"><use href="#i-plus"/></svg>Request a payment</span></div>
-            <div class="bill__stats">
-              <span><small>Paid this month</small><b>£1,840</b></span>
-              <span><small>Outstanding</small><b>£215</b></span>
-              <span><small>Failed payments</small><b>1</b></span>
+        <div class="chap__text"><p class="chap__kicker">03 · Billing</p><h3>Get paid, by card or bank transfer</h3><p>Send a payment link or set up a subscription. Clients pay by card, Apple Pay or bank transfer. Card payments go to your own Stripe account, bank transfers straight to you, and Practice takes no cut.</p></div>
+        <div class="chap__art scene scene--ph dots">
+          <div class="scn scn--ph sc-pay" data-scene="pay" aria-label="A payment link: the client pays by card, Apple Pay or bank transfer">
+            <div class="ph-clip">
+            <figure class="phone phone--lite " aria-label="The payment page on a phone">
+              <div class="phone__screen">
+                <div class="sb" aria-hidden="true"><span>9:41</span><span class="sb__r"><svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="7" width="2.6" height="3" rx=".7"/><rect x="4" y="5" width="2.6" height="5" rx=".7"/><rect x="8" y="2.6" width="2.6" height="7.4" rx=".7"/><rect x="12" y="0" width="2.6" height="10" rx=".7"/></svg><svg width="13" height="10" viewBox="0 0 13 10" fill="currentColor"><path d="M6.5 2.3c1.9 0 3.6.7 4.9 1.9l1-1A8.4 8.4 0 0 0 6.5.9 8.4 8.4 0 0 0 .6 3.2l1 1a7 7 0 0 1 4.9-1.9Zm0 2.8c1.1 0 2.1.4 2.9 1.1l1-1a5.6 5.6 0 0 0-7.8 0l1 1a4.2 4.2 0 0 1 2.9-1.1Zm0 2.8c.4 0 .8.2 1 .4L6.5 9.4 5.5 8.3c.2-.2.6-.4 1-.4Z"/></svg><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18.5" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15.5" height="7" rx="1.8" fill="currentColor"/><path d="M20.3 3.8v3.4c.7-.3 1.2-1 1.2-1.7s-.5-1.4-1.2-1.7Z" fill="currentColor" opacity=".45"/></svg></span></div>
+                <div class="mp-url" aria-hidden="true"><svg width="11" height="8"><use href="#logo"/></svg>ourpractice.co/pay/jesscarter</div>
+                <div class="pay">
+                  <div class="pay__who"><img src="img/jess.jpg" alt=""><span><small>Pay</small><b>Jess Carter Coaching</b></span></div>
+                  <div class="pay__amt"><small>10 PT sessions</small><b>£450.00</b></div>
+                  <div class="seg" data-pay-seg><span class="is-on">Card</span><span>Bank transfer</span><i></i></div>
+                  <div class="pay__views">
+                    <div class="pay__card">
+                      <span class="apay"><svg class="apay__logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8-1.29-1.82-2.32-4.63-2.32-7.28 0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.37 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.96 4.45z"/></svg>Pay</span>
+                      <span class="pay__or">or pay by card</span>
+                      <span class="fld fld--num">1234 1234 1234 1234<span class="brands"><i class="b-visa">VISA</i><i class="b-mc"><em></em><em></em></i><i class="b-amex">AMEX</i></span></span>
+                      <span class="fld-row"><span class="fld">MM / YY</span><span class="fld">CVC</span></span>
+                      <span class="pay__btn">Pay £450.00</span>
+                    </div>
+                    <div class="pay__bank">
+                      <small class="pay__hint">Send £450.00 to Jess from your banking app</small>
+                      <span class="bk"><small>Name</small><b>Jess Carter</b><svg width="12" height="12" aria-hidden="true"><use href="#i-copy"/></svg></span>
+                      <span class="bk"><small>Sort code</small><b>04-00-75</b><svg width="12" height="12" aria-hidden="true"><use href="#i-copy"/></svg></span>
+                      <span class="bk"><small>Account number</small><b>31926819</b><svg width="12" height="12" aria-hidden="true"><use href="#i-copy"/></svg></span>
+                      <span class="bk"><small>Reference</small><b>PRC-4821</b><svg width="12" height="12" aria-hidden="true"><use href="#i-copy"/></svg></span>
+                    </div>
+                  </div>
+                  <span class="pay__foot"><svg width="10" height="10" aria-hidden="true"><use href="#i-lock"/></svg>Card payments by Stripe</span>
+                </div>
+              </div>
+            </figure>
             </div>
-            <ul class="bill__list" data-bill>
-              <li><i class="av" style="--av:#D5EBDD">DW</i><span><b>Dan Walsh</b><small>Online coaching · every month · card</small></span><span class="bill__amt">£150</span><span class="tag tag--green">Paid</span></li>
-              <li><i class="av" style="--av:#E3DAF5">EB</i><span><b>Ella Brooks</b><small>Online coaching · every month · card</small></span><span class="bill__amt">£120</span><span class="tag tag--red">Failed</span></li>
-              <li data-bill-row><i class="av" style="--av:#D9E4EA">BH</i><span><b>Becky Holmes</b><small>10 sessions · bank transfer · ref PRC-4821</small></span><span class="bill__amt">£450</span><span class="tag tag--amber" data-bill-status>Unpaid</span><div class="bill__menu" data-bill-menu aria-hidden="true">
-              <span><svg width="13" height="13"><use href="#i-wa"/></svg>Send on WhatsApp</span>
-              <span><svg width="13" height="13"><use href="#i-copy"/></svg>Copy details</span>
-              <span class="is-hl" data-bill-mark><svg width="13" height="13"><use href="#i-check"/></svg>Mark as paid</span>
-            </div></li>
-              <li><i class="av" style="--av:#F2E6BE">SO</i><span><b>Sophie Owen</b><small>PT session · cash</small></span><span class="bill__amt">£45</span><span class="tag tag--amber">Unpaid</span></li>
-            </ul>
+            <div class="ph-side">
+              <div class="wa" aria-label="The payment link, received on WhatsApp">
+                <div class="wa__head"><img src="img/jess.jpg" alt=""><span><b>Jess Carter</b><small>online</small></span><svg width="16" height="16" aria-hidden="true"><use href="#i-wa"/></svg></div>
+                <div class="wa__body">
+                  <div class="wa__msg">
+                    <span class="wa__prev"><span class="wa__thumb"><svg width="22" height="17" aria-hidden="true"><use href="#logo"/></svg></span><span><b>Pay Jess Carter · £450</b><small>10 PT sessions · card, Apple Pay or bank transfer</small><em>ourpractice.co</em></span></span>
+                    <p>Hi Becky, here’s the link for your next 10 sessions <time>10:24</time></p>
+                  </div>
+                </div>
+              </div>
+              <div class="pop" data-paid><span class="pop__ic"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Becky Holmes paid £450</b><small>10 PT sessions · Apple Pay</small></span></div>
+            </div>
           </div>
         </div>
       </article>
 
       <article class="chap" id="why-calendar">
-        <div class="chap__text"><p class="chap__kicker">04 · Calendar and check-ins</p><h3>Your week, and every check-in, in one calendar</h3><p>Book sessions and check-ins against each client, write them up from a ready prompt, and see which you’ve yet to review.</p></div>
-        <div class="chap__art dots">
-          <div class="card cal" aria-label="A check-in and the calendar">
-            <div class="card__head"><b>Check-in with Ella</b><span class="tag tag--amber">To review</span></div>
-            <div class="cal__body">
-              <div class="cal__meta"><span><svg width="13" height="13" aria-hidden="true"><use href="#i-cal"/></svg>Mon 21 Dec, 14:00 · 20 min</span><span class="mini-btn mini-btn--line"><img class="meet" src="icons/googlemeet.png" alt="">Join on Meet</span></div>
-              <small class="cal__label">Notes</small>
-              <div class="cal__notes">
-                <p><b>How did the week go?</b> Hit all four sessions. Sleep better.</p>
-                <p><b>Wins, struggles, adherence, weight and energy</b> Hip thrust up to 110 kg. Down 0.6 kg. Energy dips on Thursdays.</p>
-                <p><b>Changes to training or nutrition</b> Add 100 kcal on training days.</p>
-                <p><b>Actions for next week</b> Book a form check on the squat.</p>
+        <div class="chap__text"><p class="chap__kicker">04 · Calendar and check-ins</p><h3>Your week, and every check-in, in one calendar</h3><p>Book sessions and check-ins against each client and join them on Google Meet. Notes from the call are added to the check-in for you.</p></div>
+        <div class="chap__art scene scene--ph dots">
+          <div class="scn scn--ph sc-cal" data-scene="cal" aria-label="The calendar on a phone, a check-in on Google Meet and its notes">
+            <div class="ph-clip">
+            <figure class="phone phone--lite " aria-label="The calendar on a phone">
+              <div class="phone__screen">
+                <div class="sb" aria-hidden="true"><span>9:41</span><span class="sb__r"><svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="7" width="2.6" height="3" rx=".7"/><rect x="4" y="5" width="2.6" height="5" rx=".7"/><rect x="8" y="2.6" width="2.6" height="7.4" rx=".7"/><rect x="12" y="0" width="2.6" height="10" rx=".7"/></svg><svg width="13" height="10" viewBox="0 0 13 10" fill="currentColor"><path d="M6.5 2.3c1.9 0 3.6.7 4.9 1.9l1-1A8.4 8.4 0 0 0 6.5.9 8.4 8.4 0 0 0 .6 3.2l1 1a7 7 0 0 1 4.9-1.9Zm0 2.8c1.1 0 2.1.4 2.9 1.1l1-1a5.6 5.6 0 0 0-7.8 0l1 1a4.2 4.2 0 0 1 2.9-1.1Zm0 2.8c.4 0 .8.2 1 .4L6.5 9.4 5.5 8.3c.2-.2.6-.4 1-.4Z"/></svg><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18.5" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15.5" height="7" rx="1.8" fill="currentColor"/><path d="M20.3 3.8v3.4c.7-.3 1.2-1 1.2-1.7s-.5-1.4-1.2-1.7Z" fill="currentColor" opacity=".45"/></svg></span></div>
+                <div class="mcal">
+                  <div class="mcal__top"><b>December</b><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg></div>
+                  <div class="mcal__week"><span><small>M</small>14</span><span><small>T</small>15</span><span><small>W</small>16</span><span><small>T</small>17</span><span class="is-on"><small>F</small>18</span><span><small>S</small>19</span><span><small>S</small>20</span></div>
+                  <div class="mcal__day">
+                    <span class="hr" style="--t:0">09:00</span><span class="hr" style="--t:1">10:00</span><span class="hr" style="--t:2">11:00</span><span class="hr" style="--t:3">12:00</span><span class="hr" style="--t:4">13:00</span><span class="hr" style="--t:5">14:00</span><span class="hr" style="--t:6">15:00</span><span class="hr" style="--t:7">16:00</span>
+                    <span class="ev ev--green" style="--t:.1;--h:.9"><b>PT session · Tom</b><small>09:00 · Gym</small></span>
+                    <span class="ev ev--blue" style="--t:2;--h:.5"><b>Consult · Gemma</b></span>
+                    <span class="ev ev--green" style="--t:3.1;--h:.9"><b>PT session · Sophie</b><small>12:00 · Gym</small></span>
+                    <span class="ev ev--lilac is-hl" style="--t:5;--h:.5"><b>Check-in · Ella</b></span>
+                    <span class="now" style="--t:4.6"></span>
+                  </div>
+                </div>
+              </div>
+            </figure>
+            </div>
+            <div class="ph-side">
+              <div class="sk sk--meet"><span class="sk__row"><i class="av" style="--av:#E3DAF5">EB</i><span><b>Check-in with Ella</b><small>Today · 14:00 – 14:20</small></span></span><span class="meetbtn"><img src="icons/googlemeet.png" alt="">Join on Google Meet</span></div>
+              <div class="sk sk--notes" data-notes><span class="sk__head"><img src="icons/googlemeet.png" alt=""><b>Notes from the call</b><em class="schip schip--lilac"><svg width="11" height="11" aria-hidden="true"><use href="#i-sparkle"/></svg>AI notes</em></span>
+                <ul><li>Hit all four sessions. Sleeping better.</li><li>Hip thrust up to 110 kg. Down 0.6 kg.</li><li>Energy dips on Thursdays.</li><li>Next: add 100 kcal on training days.</li></ul>
               </div>
             </div>
           </div>
         </div>
       </article>
 
-      <article class="chap" id="why-phone">
-        <div class="chap__text"><p class="chap__kicker">05 · On your phone</p><h3>Run it from your phone, between sessions</h3><p>Add Practice to your Home Screen and it opens like any other app, with your clients a thumb away.</p></div>
-        <div class="chap__art dots">
-          <div class="onphone">
-            <figure class="phone phone--app onphone__phone" aria-label="A client's record in Practice on a phone">
+      <article class="chap" id="why-profile">
+        <div class="chap__text"><p class="chap__kicker">05 · Your profile</p><h3>One link for your bio</h3><p>A page that says who you help, what you offer and what it costs. Enquiries go straight to your inbox, so there’s no website to keep up and no Linktree.</p></div>
+        <div class="chap__art scene scene--ph dots">
+          <div class="scn scn--ph sc-prof" data-scene="prof" aria-label="Your profile on a phone, and an enquiry arriving in your inbox">
+            <div class="ph-clip">
+            <figure class="phone phone--lite " aria-label="Your profile on a phone">
               <div class="phone__screen">
                 <div class="sb" aria-hidden="true"><span>9:41</span><span class="sb__r"><svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="7" width="2.6" height="3" rx=".7"/><rect x="4" y="5" width="2.6" height="5" rx=".7"/><rect x="8" y="2.6" width="2.6" height="7.4" rx=".7"/><rect x="12" y="0" width="2.6" height="10" rx=".7"/></svg><svg width="13" height="10" viewBox="0 0 13 10" fill="currentColor"><path d="M6.5 2.3c1.9 0 3.6.7 4.9 1.9l1-1A8.4 8.4 0 0 0 6.5.9 8.4 8.4 0 0 0 .6 3.2l1 1a7 7 0 0 1 4.9-1.9Zm0 2.8c1.1 0 2.1.4 2.9 1.1l1-1a5.6 5.6 0 0 0-7.8 0l1 1a4.2 4.2 0 0 1 2.9-1.1Zm0 2.8c.4 0 .8.2 1 .4L6.5 9.4 5.5 8.3c.2-.2.6-.4 1-.4Z"/></svg><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18.5" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15.5" height="7" rx="1.8" fill="currentColor"/><path d="M20.3 3.8v3.4c.7-.3 1.2-1 1.2-1.7s-.5-1.4-1.2-1.7Z" fill="currentColor" opacity=".45"/></svg></span></div>
-                <div class="cr-top"><span><svg width="13" height="13"><use href="#i-chev-l"/></svg>Clients</span><svg width="15" height="15"><use href="#i-more"/></svg></div>
-                <div class="cr-body">
-                  <div class="cr-who"><i class="av" style="--av:#D5EBDD">DW</i><span><b>Dan Walsh</b><small>Build muscle</small></span><span class="tag tag--green">Active</span></div>
-                  <div class="cr-acts"><span class="mini-btn mini-btn--line"><svg width="12" height="12"><use href="#i-wa"/></svg></span><span class="mini-btn mini-btn--line">Book session</span><span class="mini-btn mini-btn--line">Request payment</span></div>
-                  <div class="cr-card"><small>Training</small><b>Upper / lower</b><span class="cr-app"><img src="icons/hevy.png" alt="">In Hevy · week 3 of 8</span></div>
-                  <div class="cr-card"><small>Nutrition</small><b>Lean gain · 2,400 kcal</b><span class="cr-app"><img src="icons/myfitnesspal.png" alt="">In MyFitnessPal</span></div>
-                  <div class="cr-card"><small>Next session</small><b>PT session</b><span class="cr-app">Today 18:00 · Gym</span></div>
+                <div class="mp-url" aria-hidden="true"><svg width="11" height="8"><use href="#logo"/></svg>ourpractice.co/jesscarter</div>
+                <div class="mp">
+                  <div class="mp__cover"></div>
+                  <div class="mp__body">
+                    <img class="mp__photo" src="img/jess.jpg" alt="" width="52" height="52">
+                    <div class="mp__name"><b>Jess Carter</b><svg class="pp__tick" width="13" height="13" aria-hidden="true"><use href="#i-badge"/></svg></div>
+                    <div class="mp__meta"><span>Strength coach</span><span><svg width="11" height="11" aria-hidden="true"><use href="#i-pin"/></svg>Manchester</span><span><svg width="11" height="11" aria-hidden="true"><use href="#i-globe"/></svg>Online</span></div>
+                    <p class="mp__bio">I help women get strong, lift with confidence and enjoy training for life.</p>
+                    <ul class="mp__services">
+                      <li><span><b>Online coaching</b><small>Plan, targets, check-in calls</small></span><b>£120/mo</b></li>
+                      <li><span><b>PT session</b><small>60 minutes, in Manchester</small></span><b>£45</b></li>
+                      <li><span><b>Form check</b><small>Send a video, get notes</small></span><b>£20</b></li>
+                    </ul>
+                    <span class="mp__cta">Work with me</span>
+                  </div>
                 </div>
-                <div class="mh-tabs"><span><svg width="17" height="17"><use href="#i-home"/></svg>Home</span><span><svg width="17" height="17"><use href="#i-inbox"/></svg>Inbox</span><span class="is-on"><svg width="17" height="17"><use href="#i-users"/></svg>Clients</span><span><svg width="17" height="17"><use href="#i-cal"/></svg>Calendar</span><span><svg width="17" height="17"><use href="#i-more"/></svg>More</span></div>
               </div>
             </figure>
-            <span class="onphone__toast onphone__toast--a"><svg width="13" height="13"><use href="#i-check"/></svg>Session booked · Fri 18:00</span>
-            <span class="onphone__toast onphone__toast--b"><svg width="13" height="13"><use href="#i-check"/></svg>Payment requested · £150</span>
-          </div>
-        </div>
-      </article>
-
-      <article class="chap" id="why-profile">
-        <div class="chap__text"><p class="chap__kicker">06 · Your profile</p><h3>One link for your bio</h3><p>A page that says who you help, what you offer and what it costs. Enquiries go straight to your inbox, so there’s no website to keep up and no Linktree.</p></div>
-        <div class="chap__art dots">
-          <div class="pp pp--wide" data-cover="grid" data-font="modern" data-button="filled" style="--pp-acc:#111111">
-            <div class="pp__url"><svg width="13" height="10" aria-hidden="true"><use href="#logo"/></svg>ourpractice.co/jesscarter</div>
-            <div class="pp__card">
-              <div class="pp__cover"></div>
-              <div class="pp__body">
-                <div class="pp__who">
-                  <img class="pp__photo" src="img/jess.jpg" alt="Jess Carter" width="72" height="72" loading="lazy">
-                  <div class="pp__name"><b>Jess Carter</b><svg class="pp__tick" width="16" height="16" aria-label="Verified by Practice"><use href="#i-badge"/></svg></div>
-                  <div class="pp__meta"><span>Strength coach</span><span><svg width="12" height="12" aria-hidden="true"><use href="#i-pin"/></svg>Manchester</span><span><svg width="12" height="12" aria-hidden="true"><use href="#i-globe"/></svg>Online</span></div>
-                  <p class="pp__tags"><span>Strength training</span><span>Women</span><span>Muscle building</span></p>
-                  <p class="pp__bio">I help women get strong, lift with confidence and enjoy training for life.</p>
-                  <div class="pp__socials"><span><svg width="15" height="15"><use href="#i-insta"/></svg></span><span><svg width="15" height="15"><use href="#i-yt"/></svg></span><span><svg width="15" height="15"><use href="#i-mail"/></svg></span></div>
+            </div>
+            <div class="ph-side">
+              <div class="sk sk--inbox">
+                <span class="sk__kick"><svg width="13" height="13" aria-hidden="true"><use href="#i-inbox"/></svg>Inbox<em>1 new</em></span>
+                <div class="enq">
+                  <span class="sk__row"><i class="av" style="--av:#F3DCE4">GW</i><span><b>Gemma Wood</b><small>Online coaching · from your profile</small></span></span>
+                  <p>Hi Jess, I’d love some help getting stronger. Is online coaching still open?</p>
+                  <span class="enq__acts"><span class="mini-btn mini-btn--wa"><svg width="13" height="13" aria-hidden="true"><use href="#i-wa"/></svg>Reply on WhatsApp</span><span class="mini-btn mini-btn--line">Add as client</span></span>
                 </div>
-                <div class="pp__offer">
-                  <div class="pp__offer-head"><b>Services</b><span class="pp__taking"><i></i>Taking clients</span></div>
-                  <ul class="pp__services">
-                    <li><span><b>Online coaching</b><small>Training plan, nutrition targets, check-in calls</small></span><b>£120/mo</b></li>
-                    <li><span><b>PT session</b><small>60 minutes, in Manchester</small></span><b>£45</b></li>
-                    <li><span><b>Form check</b><small>Send a video, get notes back</small></span><b>£20</b></li>
-                  </ul>
-                  <span class="pp__cta">Work with me</span>
-                </div>
+                <span class="enq__more"><i class="av" style="--av:#E6E0D6">LB</i><span><span class="sk-lines"><i></i><i></i></span></span></span>
               </div>
             </div>
           </div>
@@ -736,6 +786,6 @@
   </div>
 </dialog>
 
-<script src="app.js?v=202612211113"></script>
+<script src="app.js?v=202612211202"></script>
 </body>
 </html>

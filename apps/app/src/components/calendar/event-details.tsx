@@ -9,12 +9,9 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent } from "@/components/ui/popover"
 import type { CalEvent } from "@/lib/data/calendar"
 import { eventWhen } from "@/lib/format"
+import { EventIcon } from "./event-icon"
 
-const KIND: Record<string, { label: string; dot: string }> = {
-  session: { label: "Session", dot: "bg-[#6C97D3]" },
-  check_in: { label: "Check-in", dot: "bg-[#62AD82]" },
-  other: { label: "Event", dot: "bg-muted-foreground/50" },
-}
+const KIND: Record<string, string> = { session: "Session", check_in: "Check-in", other: "Event" }
 
 /** The card's width, and a little air, which it needs on one side of the event to open there. */
 const ROOM = 360
@@ -50,8 +47,8 @@ export function EventDetails({ event, anchor, timezone, onEdit, onClose }: {
         }}
       >
         <div className="flex items-center gap-2 pt-2.5 pr-2.5 pl-4 text-xs text-muted-foreground">
-          <span aria-hidden className={`size-2 rounded-full ${kind.dot}`} />
-          <span className="flex-1">{kind.label}{event.source === "google" ? " · From Google Calendar" : ""}</span>
+          <EventIcon kind={event.kind} className="size-6 rounded-md" />
+          <span className="flex-1">{kind}{event.source === "google" ? " · From Google Calendar" : ""}</span>
           <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}><X /></Button>
         </div>
         <h2 id="event-details-title" className="px-4 pt-0.5 text-base leading-snug font-semibold text-balance wrap-anywhere">{event.title}</h2>

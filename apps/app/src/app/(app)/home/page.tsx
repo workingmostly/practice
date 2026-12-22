@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { EventIcon } from "@/components/calendar/event-icon"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Sparkline } from "@/components/home/sparkline"
 import { ClientsTable } from "@/components/clients/clients-table"
@@ -69,7 +70,7 @@ async function Home() {
               <ul className="divide-y divide-hairline">
                 {data.upcoming.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 py-2.5">
-                    {e.client ? <ClientAvatar name={e.client.name} src={e.client.avatar_url} /> : <span className="size-8 shrink-0 rounded-full bg-muted" />}
+                    <EventIcon kind={e.kind} client={e.client} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{e.title}</div>
                       <div className="truncate text-xs text-muted-foreground">

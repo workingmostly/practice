@@ -51,7 +51,7 @@ export function DisconnectButton({ provider, label }: { provider: string; label:
       size="sm"
       variant="outline"
       disabled={pending}
-      onClick={() => { if (confirm(provider === "google" ? "Disconnect Google? Events that came from Google Calendar leave Practice, except ones you've added a client or notes to. Your Google Calendar stays as it is." : `Disconnect ${label}?`)) start(async () => { await disconnect(provider); toast.success(`${label} disconnected`) }) }}
+      onClick={() => { if (confirm(provider === "google" ? "Disconnect Google Calendar? Events that came from Google Calendar leave Practice, except ones you've added a client or notes to. Your Google Calendar stays as it is." : `Disconnect ${label}?`)) start(async () => { await disconnect(provider); toast.success(`${label} disconnected`) }) }}
     >
       Disconnect
     </Button>

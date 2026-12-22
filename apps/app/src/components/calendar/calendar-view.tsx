@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import type { CalEvent, CalView } from "@/lib/data/calendar"
 import { formatTime, zonedParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { sideBySide } from "@/lib/calendar-layout"
 import { EventDialog, type EventDraft } from "./event-dialog"
 import { EmptyState } from "@/components/empty-state"
 import { GoogleResult } from "@/components/integrations/google-result"
@@ -69,14 +70,24 @@ export function CalendarView({
   const step = (dir: 1 | -1) => go({ date: view === "month" ? addMonths(date, dir) : addDays(date, dir * (view === "week" ? 7 : 1)) })
 
   // Each event's local day and minutes, in the coach's timezone.
-  const placed = useMemo(() => events.map((e) => {
+  // Anything over midnight, or lasting days, has a part on each day it touches.
+  const placed = useMemo(() => events.flatMap((e): Placed[] => {
     const s = zonedParts(new Date(e.startsAt), timezone)
     const en = zonedParts(new Date(e.endsAt), timezone)
     const day = `${s.year}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`
     const endDay = `${en.year}-${String(en.month).padStart(2, "0")}-${String(en.day).padStart(2, "0")}`
     const startMin = s.hour * 60 + s.minute
-    const endMin = endDay === day ? en.hour * 60 + en.minute : 24 * 60
-    return { e, day, startMin, endMin, time: formatTime(e.startsAt, timezone) }
+    const endMin = en.hour * 60 + en.minute
+    const time = e.allDay ? "All day" : formatTime(e.startsAt, timezone)
+    // Ending at midnight means the day before was the last.
+    const last = endMin === 0 && endDay > day ? addDays(endDay, -1) : endDay
+    const parts: Placed[] = []
+    for (let d = day; d <= last && parts.length < 366; d = addDays(d, 1)) {
+      const from = d === day ? startMin : 0
+      const to = d === endDay ? endMin : 24 * 60
+      parts.push({ e, day: d, startMin: from, endMin: to, time: d === day || e.allDay ? time : "Cont.", allDay: e.allDay || (from === 0 && to === 24 * 60) })
+    }
+    return parts
   }), [events, timezone])
   const byDay = useMemo(() => {
     const m = new Map<string, typeof placed>()
@@ -104,6 +115,7 @@ export function CalendarView({
       meetUrl: e.meetUrl,
       notes: e.notes,
       checkInId: e.checkInId,
+      allDay: e.allDay,
       source: e.source,
     })
   }
@@ -158,7 +170,7 @@ export function CalendarView({
   )
 }
 
-type Placed = { e: CalEvent; day: string; startMin: number; endMin: number; time: string }
+type Placed = { e: CalEvent; day: string; startMin: number; endMin: number; time: string; allDay: boolean }
 
 function Chip({ p, onOpen }: { p: Placed; onOpen: (e: CalEvent) => void }) {
   return (
@@ -214,6 +226,18 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
           </div>
         ))}
       </div>
+      {days.some((d) => byDay.get(d)?.some((p) => p.allDay)) ? (
+        <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
+          <div className="py-1.5 pr-2 text-right text-[11px] text-muted-foreground">All day</div>
+          {days.map((d) => (
+            <div key={d} className="grid content-start gap-0.5 border-l border-hairline p-1">
+              {(byDay.get(d) ?? []).filter((p) => p.allDay).map((p) => (
+                <button key={p.e.id} onClick={() => onOpen(p.e)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>{p.e.title}</button>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
         <div>
           {hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[11px] text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</div>)}
@@ -223,7 +247,7 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
             {hours.map((h) => (
               <button key={h} aria-label={`New event ${d} ${h}:00`} onClick={() => onSlot(d, h)} style={{ height: HOUR_PX }} className="block w-full border-b border-hairline/60 hover:bg-muted/40" />
             ))}
-            {(byDay.get(d) ?? []).map((p) => {
+            {sideBySide((byDay.get(d) ?? []).filter((p) => !p.allDay)).map(({ item: p, column, columns }) => {
               const top = Math.max(0, (p.startMin - HOURS_FROM * 60) / 60) * HOUR_PX
               const bottom = Math.min(HOURS_TO * 60, Math.max(p.endMin, p.startMin + 20) - 0)
               const height = Math.max(20, ((bottom - Math.max(p.startMin, HOURS_FROM * 60)) / 60) * HOUR_PX - 2)
@@ -232,8 +256,8 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
                 <button
                   key={p.e.id}
                   onClick={() => onOpen(p.e)}
-                  style={{ top, height }}
-                  className={cn("absolute inset-x-1 overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}
+                  style={{ top, height, left: `calc(${(column / columns) * 100}% + 4px)`, width: `calc(${100 / columns}% - ${columns > 1 ? 6 : 8}px)` }}
+                  className={cn("absolute overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}
                 >
                   <div className="truncate font-medium">{p.e.title}</div>
                   <div className="truncate opacity-70">{p.time}{p.e.meetUrl ? " · Meet" : p.e.location ? ` · ${p.e.location}` : ""}</div>
@@ -261,7 +285,7 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
             {(byDay.get(d) ?? []).map((p) => (
               <li key={p.e.id}>
                 <button onClick={() => onOpen(p.e)} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
-                  <span className="w-11 shrink-0 tabular-nums">{p.time}</span>
+                  <span className="w-12 shrink-0 tabular-nums">{p.time}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{p.e.title}</span>
                   {p.e.meetUrl ? <Video className="size-4 shrink-0" /> : null}
                 </button>

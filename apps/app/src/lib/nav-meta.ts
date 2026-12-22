@@ -17,7 +17,7 @@ export async function getNavMeta(): Promise<NavMeta> {
     supabase.from("inbox_items").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).is("read_at", null).is("archived_at", null),
     supabase.from("events").select("title, kind, starts_at")
-      .eq("workspace_id", wsId).neq("status", "cancelled").gte("starts_at", now.toISOString())
+      .eq("workspace_id", wsId).neq("status", "cancelled").eq("all_day", false).gte("starts_at", now.toISOString())
       .lte("starts_at", endOfDay.toISOString()).order("starts_at").limit(1).maybeSingle(),
     supabase.from("check_ins").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).eq("status", "to_review"),

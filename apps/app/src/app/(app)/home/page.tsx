@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { EventIcon } from "@/components/calendar/event-icon"
+import { eventLook } from "@/components/calendar/event-kinds"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Sparkline } from "@/components/home/sparkline"
 import { ClientsTable } from "@/components/clients/clients-table"
@@ -68,19 +69,23 @@ async function Home() {
           <Card title="Coming up" action={<Link href="/calendar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Calendar <ArrowRight className="size-3.5" /></Link>}>
             {data.upcoming.length ? (
               <ul className="divide-y divide-hairline">
-                {data.upcoming.map((e) => (
+                {data.upcoming.map((e) => {
+                  const look = eventLook(e)
+                  return (
                   <li key={e.id} className="flex items-center gap-3 py-2.5">
-                    <EventIcon kind={e.kind} client={e.client} />
+                    <EventIcon look={look} client={e.client} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{e.title}</div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {e.when}{e.kind === "check_in" ? " · Check-in" : e.kind === "session" ? " · Session" : ""}{e.location ? ` · ${e.location}` : ""}
+                      <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className={cn("shrink-0 rounded px-1.5 py-px font-medium", look.tone)}>{look.label}</span>
+                        <span className="truncate">{e.when}{e.location ? ` · ${e.location}` : ""}</span>
                       </div>
                     </div>
                     {e.checkInId ? <Button size="sm" variant="ghost" asChild><Link href={`/check-ins/${e.checkInId}`}>Notes</Link></Button> : null}
                     {e.meetUrl ? <Button size="sm" variant="outline" asChild><a href={e.meetUrl} target="_blank" rel="noreferrer"><Video /> Join</a></Button> : null}
                   </li>
-                ))}
+                  )
+                })}
               </ul>
             ) : (
               <EmptyState

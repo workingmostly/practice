@@ -10,8 +10,7 @@ import { Popover, PopoverContent } from "@/components/ui/popover"
 import type { CalEvent } from "@/lib/data/calendar"
 import { eventWhen } from "@/lib/format"
 import { EventIcon } from "./event-icon"
-
-const KIND: Record<string, string> = { session: "Session", check_in: "Check-in", other: "Event" }
+import { eventLook } from "./event-kinds"
 
 /** The card's width, and a little air, which it needs on one side of the event to open there. */
 const ROOM = 360
@@ -24,7 +23,7 @@ export function EventDetails({ event, anchor, timezone, onEdit, onClose }: {
   onEdit: () => void
   onClose: () => void
 }) {
-  const kind = KIND[event.kind] ?? KIND.other
+  const look = eventLook(event)
   const { day, time } = eventWhen(event, timezone)
   const box = anchor.getBoundingClientRect()
   const beside = box.left >= ROOM || window.innerWidth - box.right >= ROOM
@@ -47,8 +46,8 @@ export function EventDetails({ event, anchor, timezone, onEdit, onClose }: {
         }}
       >
         <div className="flex items-center gap-2 pt-2.5 pr-2.5 pl-4 text-xs text-muted-foreground">
-          <EventIcon kind={event.kind} className="size-6 rounded-md" />
-          <span className="flex-1">{kind}{event.source === "google" ? " · From Google Calendar" : ""}</span>
+          <EventIcon look={look} className="size-6 rounded-md" />
+          <span className="flex-1">{look.label === "Other" ? "Event" : look.label}{event.source === "google" ? " · From Google Calendar" : ""}</span>
           <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={onClose}><X /></Button>
         </div>
         <h2 id="event-details-title" className="px-4 pt-0.5 text-base leading-snug font-semibold text-balance wrap-anywhere">{event.title}</h2>

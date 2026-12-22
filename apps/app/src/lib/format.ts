@@ -17,6 +17,28 @@ export function formatWhen(iso: string | Date, timeZone?: string, now = new Date
   return `${day} ${formatTime(d, timeZone)}`
 }
 
+/**
+ * When an event is, in words: its day and its times. "Wednesday 23 December" and "11:30 – 12:30 · 1h", or
+ * for one that runs over midnight or for days, where it starts and where it ends.
+ */
+export function eventWhen(e: { startsAt: string; endsAt: string; allDay: boolean }, timeZone: string) {
+  const from = new Date(e.startsAt)
+  const to = new Date(e.endsAt)
+  const words = (d: Date, short = false) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { weekday: short ? "short" : "long", day: "numeric", month: short ? "short" : "long", timeZone }).formatToParts(d).map((x) => [x.type, x.value]))
+    return `${p.weekday} ${p.day} ${p.month}`
+  }
+  // The last moment it covers: an event ending at midnight belongs to the day before.
+  const last = new Date(Math.max(from.getTime(), to.getTime() - 1))
+  const oneDay = words(from) === words(last) && last.getTime() - from.getTime() < 2 * 86_400_000
+  if (e.allDay) return oneDay ? { day: words(from), time: "All day" } : { day: `${words(from, true)} – ${words(last, true)}`, time: "All day" }
+  const minutes = Math.round((to.getTime() - from.getTime()) / 60_000)
+  if (!oneDay) return { day: `${words(from, true)}, ${formatTime(from, timeZone)} –`, time: `${words(to, true)}, ${formatTime(to, timeZone)}` }
+  const h = Math.floor(minutes / 60)
+  const length = [h ? `${h}h` : "", minutes % 60 ? `${minutes % 60}${h ? "m" : " min"}` : ""].filter(Boolean).join(" ")
+  return { day: words(from), time: `${formatTime(from, timeZone)} – ${formatTime(to, timeZone)}${length ? ` · ${length}` : ""}` }
+}
+
 export function formatMoney(pence: number, currency = "GBP") {
   return new Intl.NumberFormat("en-GB", {
     style: "currency",

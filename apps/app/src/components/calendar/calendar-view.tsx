@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -8,6 +8,7 @@ import type { CalEvent, CalView } from "@/lib/data/calendar"
 import { formatTime, zonedParts } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { sideBySide } from "@/lib/calendar-layout"
+import { EventDetails } from "./event-details"
 import { EventDialog, type EventDraft } from "./event-dialog"
 import { EmptyState } from "@/components/empty-state"
 import { GoogleResult } from "@/components/integrations/google-result"
@@ -61,6 +62,12 @@ export function CalendarView({
     return { date: today, start: "09:00", kind: (params.get("kind") as EventDraft["kind"]) ?? "session", clientId: params.get("client") }
   })
 
+  // The event being looked at, and the button it opened from. Found again by id, so it shows the latest.
+  const [viewing, setViewing] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  const viewed = viewing ? events.find((e) => e.id === viewing.id) : undefined
+  // A click that only puts an open event away mustn't also start a new one in the slot under it.
+  const dismissing = useRef(false)
+
   const go = (next: { view?: CalView; date?: string }) => {
     const p = new URLSearchParams()
     p.set("view", next.view ?? view)
@@ -101,7 +108,10 @@ export function CalendarView({
       ? `${label(mondayOf(date), { day: "numeric", month: "short" })} – ${label(addDays(mondayOf(date), 6), { day: "numeric", month: "short", year: "numeric" })}`
       : label(date, { weekday: "long", day: "numeric", month: "long" })
 
-  const openEvent = (e: CalEvent) => {
+  const openEvent: OpenEvent = (e, anchor) => setViewing({ id: e.id, anchor })
+
+  const editEvent = (e: CalEvent) => {
+    setViewing(null)
     const s = zonedParts(new Date(e.startsAt), timezone)
     setDraft({
       id: e.id,
@@ -123,7 +133,11 @@ export function CalendarView({
   const days = view === "day" ? [date] : Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i))
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div
+      className="flex min-h-0 flex-col"
+      onPointerDownCapture={() => { dismissing.current = Boolean(viewed) }}
+      onClick={() => { dismissing.current = false }}
+    >
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
           <Button size="icon-sm" variant="outline" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft /></Button>
@@ -158,10 +172,13 @@ export function CalendarView({
         {view === "month" ? (
           <MonthGrid date={date} today={today} byDay={byDay} onOpen={openEvent} onDay={(d) => go({ view: "day", date: d })} />
         ) : (
-          <TimeGrid days={days} today={today} byDay={byDay} onOpen={openEvent} onSlot={(d, h) => setDraft({ date: d, start: `${String(h).padStart(2, "0")}:00`, kind: "session", clientId: null })} />
+          <TimeGrid days={days} today={today} byDay={byDay} onOpen={openEvent} onSlot={(d, h) => { if (!dismissing.current) setDraft({ date: d, start: `${String(h).padStart(2, "0")}:00`, kind: "session", clientId: null }) }} />
         )}
       </div>
 
+      {viewing && viewed ? (
+        <EventDetails key={viewed.id} event={viewed} anchor={viewing.anchor} timezone={timezone} onEdit={() => editEvent(viewed)} onClose={() => setViewing(null)} />
+      ) : null}
       {draft ? <EventDialog draft={draft} clients={clients} googleConnected={googleConnected} onClose={() => {
         setDraft(null)
         if (params.get("new")) go({})
@@ -170,18 +187,19 @@ export function CalendarView({
   )
 }
 
+type OpenEvent = (e: CalEvent, anchor: HTMLElement) => void
 type Placed = { e: CalEvent; day: string; startMin: number; endMin: number; time: string; allDay: boolean }
 
-function Chip({ p, onOpen }: { p: Placed; onOpen: (e: CalEvent) => void }) {
+function Chip({ p, onOpen }: { p: Placed; onOpen: OpenEvent }) {
   return (
-    <button onClick={() => onOpen(p.e)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
+    <button onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
       <span className="tabular-nums opacity-70">{p.time}</span> {p.e.title}
     </button>
   )
 }
 
 function MonthGrid({ date, today, byDay, onOpen, onDay }: {
-  date: string; today: string; byDay: Map<string, Placed[]>; onOpen: (e: CalEvent) => void; onDay: (d: string) => void
+  date: string; today: string; byDay: Map<string, Placed[]>; onOpen: OpenEvent; onDay: (d: string) => void
 }) {
   const first = date.slice(0, 8) + "01"
   const start = mondayOf(first)
@@ -212,7 +230,7 @@ function MonthGrid({ date, today, byDay, onOpen, onDay }: {
 }
 
 function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
-  days: string[]; today: string; byDay: Map<string, Placed[]>; onOpen: (e: CalEvent) => void; onSlot: (d: string, h: number) => void
+  days: string[]; today: string; byDay: Map<string, Placed[]>; onOpen: OpenEvent; onSlot: (d: string, h: number) => void
 }) {
   const hours = Array.from({ length: HOURS_TO - HOURS_FROM }, (_, i) => HOURS_FROM + i)
   return (
@@ -232,7 +250,7 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
           {days.map((d) => (
             <div key={d} className="grid content-start gap-0.5 border-l border-hairline p-1">
               {(byDay.get(d) ?? []).filter((p) => p.allDay).map((p) => (
-                <button key={p.e.id} onClick={() => onOpen(p.e)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>{p.e.title}</button>
+                <button key={p.e.id} onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>{p.e.title}</button>
               ))}
             </div>
           ))}
@@ -255,7 +273,7 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
               return (
                 <button
                   key={p.e.id}
-                  onClick={() => onOpen(p.e)}
+                  onClick={(ev) => onOpen(p.e, ev.currentTarget)}
                   style={{ top, height, left: `calc(${(column / columns) * 100}% + 4px)`, width: `calc(${100 / columns}% - ${columns > 1 ? 6 : 8}px)` }}
                   className={cn("absolute overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}
                 >
@@ -271,7 +289,7 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
   )
 }
 
-function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<string, Placed[]>; today: string; onOpen: (e: CalEvent) => void }) {
+function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<string, Placed[]>; today: string; onOpen: OpenEvent }) {
   const withEvents = days.filter((d) => byDay.get(d)?.length)
   if (!withEvents.length) return <EmptyState icon={CalendarDays} title="Nothing booked" size="compact">Sessions and check-ins you book show up here.</EmptyState>
   return (
@@ -284,7 +302,7 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
           <ul className="grid gap-1.5">
             {(byDay.get(d) ?? []).map((p) => (
               <li key={p.e.id}>
-                <button onClick={() => onOpen(p.e)} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
+                <button onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
                   <span className="w-12 shrink-0 tabular-nums">{p.time}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{p.e.title}</span>
                   {p.e.meetUrl ? <Video className="size-4 shrink-0" /> : null}

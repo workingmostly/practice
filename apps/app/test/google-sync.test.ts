@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({ client: null as unknown }))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => state.client }))
 
-import { disconnectGoogle, pushEvent, startGoogleSync, syncGoogle, workspaceFromChannelToken } from "@/lib/google-calendar"
+import { discardMeetDraft, disconnectGoogle, makeMeetDraft, pushEvent, startGoogleSync, syncGoogle, workspaceFromChannelToken } from "@/lib/google-calendar"
 
 const JESS = "33333333-3333-4333-8333-333333333333"
 const ACCOUNT = "jess@gmail.com"
@@ -189,6 +189,42 @@ describe("Practice to Google", () => {
     const id = await add("Check-in", { google_meet: "create" })
     expect(await pushEvent(ws, id)).toBe("no_meet")
     expect(await one(id)).toMatchObject({ google_dirty: false, google_meet: "none", meet_url: null })
+  })
+
+  it("makes a Meet link before the event is saved, and saving fills in the same event", async () => {
+    const made = await makeMeetDraft(ws, { title: "New event", starts_at: soon(24), ends_at: soon(25) })
+    if ("error" in made) throw new Error(made.error)
+    expect(made.link).toBe("https://meet.google.com/new")
+    // Google tells Practice about the draft while the form's still open: it isn't an event yet.
+    await syncGoogle(ws)
+    expect(await events()).toEqual([])
+    const id = await add("Consult: Sam", { id: made.id, meet_url: made.link, google_meet: "linked" })
+    expect(await pushEvent(ws, id)).toBe("ok")
+    await discardMeetDraft(ws, id)
+    await syncGoogle(ws)
+    expect(await events()).toMatchObject([{ id, title: "Consult: Sam", source: "practice", meet_url: made.link, google_meet: "linked", google_dirty: false, status: "confirmed" }])
+    expect([...fake.events.values()]).toMatchObject([{ summary: "Consult: Sam", status: "confirmed", hangoutLink: made.link }])
+  })
+
+  it("takes the draft away if it's never saved, and says when Meet links aren't possible", async () => {
+    const draft = () => makeMeetDraft(ws, { title: "New event", starts_at: soon(24), ends_at: soon(25) })
+    const closed = await draft()
+    if ("error" in closed) throw new Error(closed.error)
+    await discardMeetDraft(ws, closed.id)
+    const [g] = [...fake.events.values()]
+    expect(g.status).toBe("cancelled")
+    // Left behind by a closed tab: gone a day later, but not while someone may still be writing it.
+    const left = await draft()
+    if ("error" in left) throw new Error(left.error)
+    const gid = left.id.replaceAll("-", "")
+    await syncGoogle(ws)
+    expect(fake.events.get(gid)?.status).toBe("confirmed")
+    fake.events.get(gid)!.updated = new Date(Date.now() - 2 * 86_400_000).toISOString()
+    await syncGoogle(ws)
+    expect(fake.events.get(gid)?.status).toBe("cancelled")
+    expect(await events()).toEqual([])
+    fake.fail = (_m, _p, b) => (b?.conferenceData ? [400, "invalid"] : null)
+    expect(await draft()).toEqual({ error: "no_meet" })
   })
 
   it("sends it later if Google is down, without making two", async () => {

@@ -15,6 +15,8 @@ export type CalEvent = {
   allDay: boolean
   location: string | null
   meetUrl: string | null
+  /** The link is a Google Meet that belongs to the event. */
+  googleMeet: boolean
   notes: string | null
   source: string
   client: { id: string; name: string } | null
@@ -39,7 +41,7 @@ export async function getCalendar(view: CalView, date: string) {
   const { from, to } = viewRange(view, date, workspace.timezone)
   const [{ data: events }, { data: clients }, { data: google }] = await Promise.all([
     supabase.from("events")
-      .select("id, title, kind, starts_at, ends_at, all_day, location, meet_url, notes, source, clients(id, name), check_ins(id)")
+      .select("id, title, kind, starts_at, ends_at, all_day, location, meet_url, google_meet, notes, source, clients(id, name), check_ins(id)")
       .eq("workspace_id", wsId).neq("status", "cancelled")
       .lt("starts_at", to.toISOString()).gt("ends_at", from.toISOString())
       .order("starts_at").limit(1000),
@@ -67,6 +69,7 @@ export async function getCalendar(view: CalView, date: string) {
         allDay: e.all_day,
         location: e.location,
         meetUrl: e.meet_url,
+        googleMeet: e.google_meet === "linked",
         notes: e.notes,
         source: e.source,
         client: e.clients as { id: string; name: string } | null,

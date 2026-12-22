@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 export const metadata: Metadata = { title: "Calendar" }
 
 /**
- * Two tabs: the schedule, and check-ins (the notes side of the sessions on it). Consults will sit on the
+ * Two tabs: the schedule, and check-ins (the notes side of the sessions on it). Consults sit on the
  * schedule too, so sessions of every kind live here rather than in pages of their own.
  */
 export default function Page({ searchParams }: PageProps<"/calendar">) {

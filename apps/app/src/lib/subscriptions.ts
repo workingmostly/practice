@@ -72,6 +72,7 @@ export async function issueDuePayments(db: SupabaseClient<Database>, opts: { wor
         workspace_id: s.workspace_id, client_id: s.client_id, service_id: s.service_id, subscription_id: s.id,
         description: s.description, amount_pence: s.amount_pence, currency: s.currency, due_on: next, status: "open",
         kind: s.method === "bank" ? "bank_transfer" : "manual",
+        ways: s.method === "bank" ? ["bank"] : [],
         reference: s.method === "bank" ? transferReference((s.clients as { name: string } | null)?.name ?? null) : null,
       })
       // 23505: already issued for this date (another run got there first). Anything else: try tomorrow.

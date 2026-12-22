@@ -1,7 +1,9 @@
 import "server-only"
 import { createHmac, timingSafeEqual } from "node:crypto"
 
-/** A thin Stripe API client: form-encoded requests, optionally on a coach's connected account. */
+/** The payment page loads the matching Stripe.js (js.stripe.com/endive): change them together. */
+const STRIPE_VERSION = "2026-12-16.endive"
+
 export const stripeConfigured = () => Boolean(process.env.STRIPE_SECRET_KEY)
 
 function encode(obj: Record<string, unknown>, prefix = ""): string[] {
@@ -14,11 +16,14 @@ function encode(obj: Record<string, unknown>, prefix = ""): string[] {
   })
 }
 
+/** A thin Stripe API client: form-encoded requests, optionally on a coach's connected account. */
 export async function stripe<T = Record<string, unknown>>(
   method: "GET" | "POST" | "DELETE",
   path: string,
   params: Record<string, unknown> = {},
   account?: string,
+  /** Sending the same key again gets the first answer back, rather than doing it twice. */
+  idempotencyKey?: string,
 ): Promise<T> {
   const key = process.env.STRIPE_SECRET_KEY
   if (!key) throw new Error("Stripe isn't set up yet.")
@@ -28,7 +33,9 @@ export async function stripe<T = Record<string, unknown>>(
     headers: {
       authorization: `Bearer ${key}`,
       "content-type": "application/x-www-form-urlencoded",
+      "stripe-version": STRIPE_VERSION,
       ...(account ? { "stripe-account": account } : {}),
+      ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
     },
     body: method === "POST" ? body : undefined,
     signal: AbortSignal.timeout(15000),

@@ -1413,10 +1413,10 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .wa__head b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
 .wa__head small { font-size: 11px; color: var(--grey); }
 .wa__head svg { color: #25D366; }
-.wa__body { padding: 12px 12px 14px; background: #EFEAE2; }
+.wa__body { padding: 12px 12px 14px; background: #EFEAE2 url("img/chat-doodles.svg") 0 0 / 160px; }
 .wa__msg { width: 86%; padding: 4px; border-radius: 4px 12px 12px 12px; background: #fff; box-shadow: 0 1px 1px rgba(17, 17, 17, .08); }
 .wa__prev { display: flex; gap: 9px; padding: 7px; border-radius: 8px; background: #F5F6F6; line-height: 1.3; }
-.wa__thumb { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; background: var(--ink); color: #fff; }
+.wa__thumb { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 6px; background: #F4F2EE; box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .12); color: var(--ink); }
 .wa__prev b { display: block; font-size: 12px; font-weight: 600; color: var(--ink); }
 .wa__prev small { display: block; font-size: 10.5px; color: var(--grey); }
 .wa__prev em { display: block; font-style: normal; font-size: 10px; color: #8A9194; }

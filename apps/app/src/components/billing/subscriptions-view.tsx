@@ -33,8 +33,8 @@ const STATUS: Record<SubscriptionStatus, { label: string; className: string }> =
 }
 
 /** Billing's Subscriptions tab: everyone paying every week, 4 weeks or month, and what's due next. */
-export function SubscriptionsView({ subscriptions, clients, services, currency, stripeReady, bank, practice }: {
-  subscriptions: Subscription[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: string
+export function SubscriptionsView({ subscriptions, clients, services, currency, stripeReady, bank }: {
+  subscriptions: Subscription[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null
 }) {
   const [filter, setFilter] = useState<"current" | "cancelled">("current")
   const [creating, setCreating] = useState(false)
@@ -78,7 +78,7 @@ export function SubscriptionsView({ subscriptions, clients, services, currency, 
       )}
 
       {creating ? (
-        <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} practice={practice}
+        <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank}
           defaultClient={null} defaultRepeat="month" onClose={() => setCreating(false)} />
       ) : null}
     </div>

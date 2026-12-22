@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { registerPayDomains, settle, type CheckoutSession } from "@/lib/checkout"
 import { stripe, verifyStripeSignature } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
 import { fromStripeStatus, type Interval } from "@/lib/subscriptions"
@@ -54,10 +55,8 @@ export async function POST(request: Request) {
     return Boolean(event.account) && acct?.account_id === event.account
   }
 
-  async function findInvoice(where: { id?: string; linkId?: string }) {
-    let q = admin.from("invoices").select("id, workspace_id, description, client_id, service_id, subscription_id, currency")
-    q = where.id ? q.eq("id", where.id) : q.eq("stripe_object_id", where.linkId!)
-    const { data } = await q.maybeSingle()
+  async function findInvoice(where: { id: string }) {
+    const { data } = await admin.from("invoices").select("id, workspace_id, description, client_id, service_id, subscription_id, currency").eq("id", where.id).maybeSingle()
     return data && (await ownedBy(data.workspace_id)) ? data : null
   }
 
@@ -139,14 +138,9 @@ export async function POST(request: Request) {
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
-      if (obj.payment_status !== "paid" && event.type === "checkout.session.completed") break
-      const inv = await findInvoice({ linkId: obj.payment_link as string })
-      if (!inv) break
-      await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id)
-      // The first payment of a subscription: it's running now.
-      if (inv.subscription_id && typeof obj.subscription === "string") {
-        await admin.from("subscriptions").update({ stripe_subscription_id: obj.subscription, status: "active" }).eq("id", inv.subscription_id)
-      }
+      const inv = obj.metadata?.practice_invoice_id ? await findInvoice({ id: obj.metadata.practice_invoice_id }) : null
+      // Also starts the subscription, when it's the first payment of one.
+      if (inv) await settle(admin, inv, obj as unknown as CheckoutSession)
       break
     }
     case "customer.subscription.created":
@@ -162,32 +156,32 @@ export async function POST(request: Request) {
       if (obj.billing_reason === "subscription_create") {
         // The first payment, made through the link: that's the original request.
         const inv = meta.practice_invoice_id ? await findInvoice({ id: meta.practice_invoice_id }) : null
-        if (inv) await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id)
+        if (inv) await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id).neq("status", "paid")
       } else {
         await recordRenewal("paid")
       }
       break
     }
     case "invoice.payment_failed": {
-      const { meta } = invoiceSubscription(obj)
       if (obj.billing_reason === "subscription_create") {
-        const inv = meta.practice_invoice_id ? await findInvoice({ id: meta.practice_invoice_id }) : null
-        if (!inv) break
-        await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id)
-      } else {
-        await recordRenewal("failed")
+        // A card declined on the payment page: the client is told there and can try another.
+        break
       }
+      await recordRenewal("failed")
       break
     }
-    case "checkout.session.async_payment_failed":
-    case "payment_intent.payment_failed": {
-      const invoiceId = obj.metadata?.practice_invoice_id
-      const inv = invoiceId ? await findInvoice({ id: invoiceId }) : obj.payment_link ? await findInvoice({ linkId: obj.payment_link as string }) : null
-      if (!inv) break
-      await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id)
+    // A payment that takes days to clear, and didn't. (A declined card is dealt with on the page.)
+    case "checkout.session.async_payment_failed": {
+      const inv = obj.metadata?.practice_invoice_id ? await findInvoice({ id: obj.metadata.practice_invoice_id }) : null
+      // Failed, the page starts a new form to try again.
+      if (inv) await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id).neq("status", "paid")
       break
     }
     case "account.updated": {
+      if (obj.charges_enabled) {
+        const { data: was } = await admin.from("stripe_accounts").select("charges_enabled").eq("account_id", obj.id).maybeSingle()
+        if (was && !was.charges_enabled) await registerPayDomains(obj.id)
+      }
       await admin.from("stripe_accounts").update({
         charges_enabled: Boolean(obj.charges_enabled),
         details_submitted: Boolean(obj.details_submitted),

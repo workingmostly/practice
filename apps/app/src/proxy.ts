@@ -2,12 +2,12 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
 // Pages anyone can open without signing in.
-const PUBLIC = [/^\/login/, /^\/w\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/(waitlist|contact)$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/]
+const PUBLIC = [/^\/login/, /^\/w\//, /^\/f\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/(waitlist|contact)$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/]
 
 // The app's own top-level pages. Any other one-part path, like /jesscarter, is a coach's profile.
 const APP_PAGES = new Set([
   "admin", "billing", "calendar", "check-ins", "clients", "content", "home", "inbox", "nutrition", "profile",
-  "settings", "training", "apps", "w", "login", "signup", "onboarding", "oauth", "auth", "api", "p", "programs", "plans",
+  "settings", "training", "apps", "w", "f", "login", "signup", "onboarding", "oauth", "auth", "api", "p", "programs", "plans",
 ])
 function isProfileAddress(pathname: string) {
   const handle = /^\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/.exec(pathname)?.[1]

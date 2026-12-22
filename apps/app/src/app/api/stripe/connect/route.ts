@@ -12,20 +12,25 @@ export async function GET() {
   if (workspace.role !== "owner") return NextResponse.redirect(new URL("/billing?tab=methods&stripe=owner", env.siteUrl))
   const admin = createServiceClient()
   let { data: acct } = await admin.from("stripe_accounts").select("account_id").eq("workspace_id", wsId).maybeSingle()
-  if (!acct) {
-    const created = await stripe<{ id: string }>("POST", "accounts", {
-      type: "standard",
-      business_profile: { name: workspace.name },
-      metadata: { practice_workspace_id: wsId },
+  try {
+    if (!acct) {
+      const created = await stripe<{ id: string }>("POST", "accounts", {
+        type: "standard",
+        business_profile: { name: workspace.name },
+        metadata: { practice_workspace_id: wsId },
+      })
+      await admin.from("stripe_accounts").insert({ workspace_id: wsId, account_id: created.id })
+      acct = { account_id: created.id }
+    }
+    const link = await stripe<{ url: string }>("POST", "account_links", {
+      account: acct.account_id,
+      type: "account_onboarding",
+      refresh_url: new URL("/api/stripe/connect", env.siteUrl).toString(),
+      return_url: new URL("/api/stripe/return", env.siteUrl).toString(),
     })
-    await admin.from("stripe_accounts").insert({ workspace_id: wsId, account_id: created.id })
-    acct = { account_id: created.id }
+    return NextResponse.redirect(link.url)
+  } catch (e) {
+    console.error("Stripe connect", e instanceof Error ? e.message : e)
+    return NextResponse.redirect(new URL("/billing?tab=methods&stripe=unavailable", env.siteUrl))
   }
-  const link = await stripe<{ url: string }>("POST", "account_links", {
-    account: acct.account_id,
-    type: "account_onboarding",
-    refresh_url: new URL("/api/stripe/connect", env.siteUrl).toString(),
-    return_url: new URL("/api/stripe/return", env.siteUrl).toString(),
-  })
-  return NextResponse.redirect(link.url)
 }

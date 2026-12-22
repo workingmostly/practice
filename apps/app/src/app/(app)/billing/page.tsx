@@ -13,6 +13,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getScope } from "@/lib/dal"
 import { formatDay, formatMoney, periodStarts } from "@/lib/format"
 import type { BankDetails } from "@/lib/banks"
+import { cardConfigured } from "@/lib/checkout"
+import { env } from "@/lib/env"
+import { payLink } from "@/lib/pay"
 import { stripeConfigured } from "@/lib/stripe"
 import { issueDuePayments } from "@/lib/subscriptions"
 import { cn } from "@/lib/utils"
@@ -54,7 +57,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
   const bank: BankDetails | null = !bankRow ? null : bankRow.kind === "uk"
     ? { kind: "uk", account_name: bankRow.account_name, sort_code: bankRow.sort_code!, account_number: bankRow.account_number!, bank_id: bankRow.bank_id }
     : { kind: "iban", account_name: bankRow.account_name, iban: bankRow.iban!, bic: bankRow.bic, bank_id: bankRow.bank_id }
-  const stripeReady = stripeConfigured() && Boolean(acct?.charges_enabled)
+  const stripeReady = cardConfigured() && Boolean(acct?.charges_enabled)
   const owner = workspace.role === "owner"
 
   return (
@@ -75,10 +78,10 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
         <Subscriptions services={services ?? []} stripeReady={stripeReady} bank={bank} />
       ) : tab === "methods" ? (
         <div className="grid max-w-3xl gap-6 px-4 py-5 sm:px-6 sm:py-6">
-          <Section title="Card payments" description="Clients pay by card or Apple Pay through a link.">
+          <Section title="Card payments" description="Clients pay by card or Apple Pay on a page Practice makes for each request.">
             <StripeCard stripeReady={stripeReady} hasAccount={Boolean(acct)} chargesEnabled={Boolean(acct?.charges_enabled)} notice={sp.stripe} />
           </Section>
-          <Section title="Bank transfers" description="No fees. Clients are sent your details with a reference to use.">
+          <Section title="Bank transfers" description="No fees. Clients see your details on the payment page, with a reference to use.">
             <BankDetailsCard details={bank} owner={owner} currency={workspace.currency} />
           </Section>
           <Section title="Other payments" description="Cash or anything else: request it as a manual payment and mark it paid when it arrives." />
@@ -98,7 +101,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
   await issueDuePayments(supabase, { workspaceId: wsId })
   const p = periodStarts(new Date(), workspace.timezone)
   const [{ data: invoices }, { data: clients }] = await Promise.all([
-    supabase.from("invoices").select("id, description, amount_pence, currency, status, kind, url, reference, subscription_id, created_at, due_on, paid_at, clients(id, name, email, phone, preferred_contact, contact_handle)")
+    supabase.from("invoices").select("id, description, amount_pence, currency, status, kind, url, reference, subscription_id, pay_token, ways, transfer_sent_at, created_at, due_on, paid_at, clients(id, name, email, phone, preferred_contact, contact_handle)")
       .eq("workspace_id", wsId).order("created_at", { ascending: false }).limit(300),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
   ])
@@ -108,7 +111,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
   const failed = all.filter((i) => i.status === "failed").length
 
   const list: Invoice[] = all.map((i) => ({
-    id: i.id, description: i.description, amount_pence: i.amount_pence, currency: i.currency, status: i.status, kind: i.kind, url: i.url, reference: i.reference, repeats: Boolean(i.subscription_id),
+    id: i.id, description: i.description, amount_pence: i.amount_pence, currency: i.currency, status: i.status, kind: i.kind, url: i.url, link: i.ways.length ? payLink(env.siteUrl, i.pay_token) : null, ways: i.ways, transferSent: Boolean(i.transfer_sent_at), reference: i.reference, repeats: Boolean(i.subscription_id),
     created: formatDay(i.created_at, workspace.timezone), due: i.due_on ? formatDay(i.due_on) : null,
     client: i.clients as Invoice["client"],
   }))
@@ -116,7 +119,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
   // Ways to get paid that aren't set up yet. Once they are, they only live under Payment methods.
   const todo = [
     !stripeReady && stripeConfigured() ? { key: "stripe", icon: <img src="/icons/stripe.png" alt="" className="size-8 rounded-md" />, title: "Take card payments with Stripe", detail: "Send payment links clients pay by card or Apple Pay. Practice takes no cut." } : null,
-    !bank ? { key: "bank", icon: <span className="grid size-8 place-items-center rounded-md bg-muted text-muted-foreground"><Landmark className="size-4" /></span>, title: "Take bank transfers", detail: "Add your bank details and they're sent, with a reference, to clients who pay by transfer." } : null,
+    !bank ? { key: "bank", icon: <span className="grid size-8 place-items-center rounded-md bg-muted text-muted-foreground"><Landmark className="size-4" /></span>, title: "Take bank transfers", detail: "Add your bank details and they show on your payment pages, with a reference to use." } : null,
   ].filter((x) => x !== null)
 
   return (
@@ -127,7 +130,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
         <StatTile label="Failed payments" value={String(failed)} warn={failed > 0} />
       </StatRow>
 
-      <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={workspace.name}
+      <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank}
         notice={todo.length ? (
           <div className="px-4 pb-4 sm:px-6">
             <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-muted/40">
@@ -163,7 +166,7 @@ async function Subscriptions({ services, stripeReady, bank }: { services: Servic
     next: s.next_due_on ? formatDay(s.next_due_on) : null, started: formatDay(s.started_on),
     client: s.clients as Subscription["client"],
   }))
-  return <SubscriptionsView subscriptions={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={workspace.name} />
+  return <SubscriptionsView subscriptions={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} />
 }
 
 function Section({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {

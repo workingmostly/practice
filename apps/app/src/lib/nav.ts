@@ -11,7 +11,7 @@ export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIc
 
 /**
  * In order of how often a coach goes there. The first group has no heading: Home, Inbox and Calendar are
- * where every day starts. Check-ins (and consults, later) live in Calendar, alongside the sessions they
+ * where every day starts. Check-ins and consults live in Calendar, alongside the sessions they
  * belong to. Coaching is the clients, what they're given, and the apps they use it in; Business is how the practice gets clients and paid.
  */
 export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [

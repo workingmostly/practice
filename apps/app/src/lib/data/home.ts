@@ -30,9 +30,9 @@ export async function getHome() {
     supabase.from("inbox_items").select("id, from_name, from_email, subject, body, received_at, read_at").eq("workspace_id", wsId).eq("kind", "enquiry").is("archived_at", null)
       .order("received_at", { ascending: false }).limit(6),
     // Coming up is the practice's own: events made here, and any from Google that have become a session,
-    // a check-in or a client's. The rest of the coach's Google Calendar stays on the calendar page.
+    // a check-in, a consult or a client's. The rest of the coach's Google Calendar stays on the calendar page.
     supabase.from("events").select("id, title, kind, source, starts_at, all_day, meet_url, location, clients(id, name, avatar_url), check_ins(id)").eq("workspace_id", wsId)
-      .or("source.eq.practice,client_id.not.is.null,kind.in.(session,check_in)")
+      .or("source.eq.practice,client_id.not.is.null,kind.in.(session,check_in,consult)")
       .neq("status", "cancelled").gte("ends_at", now.toISOString()).lt("starts_at", in7.toISOString()).order("starts_at").limit(8),
     supabase.from("integrations").select("status").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),

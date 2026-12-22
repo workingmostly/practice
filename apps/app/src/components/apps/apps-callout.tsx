@@ -11,7 +11,7 @@ const COPY = {
   training: {
     title: "Which apps do your clients train in?",
     body: "Choose the apps your practice works with, so programs reach clients where they already log, and you know how to keep up with each.",
-    icons: ["/icons/hevy.png", "/icons/strong.png", "/icons/garmin.png"],
+    icons: ["/icons/hevy.png", "/icons/strong.png", "/icons/garmin.png", "/icons/practice-dark.svg"],
     tint: "border-[#E9E2D6] from-[#FBF6EE] via-[#FDFBF7] to-[#F3F1FB]",
     grid: "bg-[linear-gradient(#a16207_1px,transparent_1px),linear-gradient(90deg,#a16207_1px,transparent_1px)]",
   },
@@ -38,7 +38,7 @@ export function AppsCalloutCard({ kind }: { kind: Kind }) {
     <div className={cn("relative overflow-hidden rounded-2xl border bg-gradient-to-br p-5 sm:p-6", c.tint)}>
       <div aria-hidden className={cn("pointer-events-none absolute inset-0 bg-[size:28px_28px] opacity-[0.05] [mask-image:linear-gradient(90deg,transparent,black_70%)]", c.grid)} />
       <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
-        {/* The apps, fanned like a hand of cards */}
+        {/* The apps (Practice's own player among them), fanned like a hand of cards */}
         <div aria-hidden className="flex shrink-0 items-center pl-1">
           {c.icons.map((src, i) => (
             <img

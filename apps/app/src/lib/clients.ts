@@ -77,3 +77,18 @@ export function contactHref(method: string | null, handle: string | null, email?
     default: return null
   }
 }
+
+export type ContactDetails = { preferred_contact: string | null; contact_handle: string | null; email: string | null; phone: string | null }
+
+/**
+ * A link that opens a message to the client with the text already written, for the coach to send. Null
+ * where that isn't possible: Instagram and phone calls can't be given a message, so copy it instead.
+ */
+export function messageHref(c: ContactDetails, subject: string, text: string): { href: string; label: string; method: string } | null {
+  const href = contactHref(c.preferred_contact, c.contact_handle, c.email, c.phone)
+  const body = encodeURIComponent(text)
+  if (href?.startsWith("https://wa.me/")) return { href: `${href}?text=${body}`, label: "WhatsApp", method: "whatsapp" }
+  if (href?.startsWith("mailto:")) return { href: `${href}?subject=${encodeURIComponent(subject)}&body=${body}`, label: "email", method: "email" }
+  if (href?.startsWith("sms:")) return { href: `${href}?&body=${body}`, label: "text message", method: "sms" }
+  return null
+}

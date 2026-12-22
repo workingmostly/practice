@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Archive, CalendarDays, CalendarPlus, ClipboardCheck, Dumbbell, ExternalLink, Loader2, Maximize2, MoreHorizontal, Receipt, Salad, Trash2, Video, X } from "lucide-react"
+import { Archive, CalendarDays, CalendarPlus, ClipboardCheck, Dumbbell, ExternalLink, Folder, Loader2, Maximize2, MoreHorizontal, Receipt, Salad, Trash2, Video, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -407,9 +407,16 @@ function Overview({ detail }: { detail: ClientDetail }) {
         )}
       </Section>
 
-      {detail.shares.length ? (
+      {detail.shares.length || detail.folders.length ? (
         <Section title="Shared content">
           <ul className="grid gap-1.5 text-sm">
+            {detail.folders.map((f) => (
+              <li key={f.id}>
+                <Link href={`/content/folders/${f.id}`} className="inline-flex items-center gap-1.5 hover:underline">
+                  <Folder className="size-3.5 text-muted-foreground" /> {f.name}
+                </Link>
+              </li>
+            ))}
             {detail.shares.map((s) => s.content_items ? (
               <li key={s.content_items.id}>
                 <a href={s.content_items.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">

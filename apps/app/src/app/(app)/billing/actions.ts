@@ -5,6 +5,10 @@ import { z } from "zod"
 import { getScope, type CurrentWorkspace } from "@/lib/dal"
 import { profileTag } from "@/lib/data/public-profile"
 import { accountNumberValid, bankForIban, bankForSortCode, ibanValid, normaliseIban, sortCodeValid } from "@/lib/banks"
+import { cardConfigured, closeCard } from "@/lib/checkout"
+import { messageHref } from "@/lib/clients"
+import { env } from "@/lib/env"
+import { payLink, payMessage, type Way } from "@/lib/pay"
 import { stripe, stripeConfigured } from "@/lib/stripe"
 import { addInterval, todayIn, transferReference, type Interval } from "@/lib/subscriptions"
 
@@ -14,7 +18,8 @@ const Request = z.object({
   description: z.string().trim().min(1, "Say what it's for.").max(200),
   amount_pence: z.number().int().min(100, "The amount should be at least 1.00.").max(10_000_000),
   due_on: z.iso.date().nullable(),
-  method: z.enum(["stripe", "bank", "manual"]),
+  /** either: the client picks card or bank transfer on the payment page. */
+  method: z.enum(["either", "stripe", "bank", "manual"]),
   /** How often it repeats: a subscription, or a one-off payment. */
   repeat: z.enum(["one_off", "week", "four_weeks", "month"]).default("one_off"),
 })
@@ -22,26 +27,31 @@ const Request = z.object({
 export type RequestInput = z.input<typeof Request>
 
 /**
- * Creates a payment request: a Stripe payment link on the coach's own account, a bank transfer to the
- * practice's saved bank details (with a reference), or a manual one (cash, anything else).
+ * Creates a payment request, with its own page (/pay/<token>) where the client pays by card, on the
+ * coach's own Stripe account, or by bank transfer to the practice's saved details. Or a manual one
+ * (cash, anything else), which has no page.
  * With a repeat, it's the first payment of a subscription: by card, Stripe takes the rest; by bank
  * transfer or another way, Practice issues each next request on its due date.
  */
-export async function createPaymentRequest(input: RequestInput): Promise<{ error?: string; url?: string | null; reference?: string }> {
+export async function createPaymentRequest(input: RequestInput): Promise<{ error?: string; url?: string; message?: string; send?: { href: string; label: string; method: string } | null }> {
   const parsed = Request.safeParse(input)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
   const r = parsed.data
   const { supabase, wsId, workspace } = await getScope()
 
   const interval: Interval | null = r.repeat === "one_off" ? null : r.repeat
+  // Card subscriptions renew by themselves and transfers don't, so a subscription is one or the other.
+  if (interval && r.method === "either") return { error: "Choose card or bank transfer for a subscription." }
+  const ways: Way[] = r.method === "either" ? ["card", "bank"] : r.method === "stripe" ? ["card"] : r.method === "bank" ? ["bank"] : []
 
-  let reference: string | null = null
-  if (r.method === "bank") {
-    const { data: bank } = await supabase.from("bank_accounts").select("workspace_id").eq("workspace_id", wsId).maybeSingle()
-    if (!bank) return { error: "Add your bank details first, on the Billing page." }
-    const { data: client } = r.client_id ? await supabase.from("clients").select("name").eq("id", r.client_id).eq("workspace_id", wsId).maybeSingle() : { data: null }
-    reference = transferReference(client?.name ?? null)
-  }
+  const [{ data: client }, { data: bank }, { data: acct }] = await Promise.all([
+    r.client_id ? supabase.from("clients").select("name, email, phone, preferred_contact, contact_handle").eq("id", r.client_id).eq("workspace_id", wsId).maybeSingle() : { data: null },
+    supabase.from("bank_accounts").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
+    supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
+  ])
+  if (r.client_id && !client) return { error: "That client wasn't found." }
+  if (ways.includes("bank") && !bank) return { error: "Add your bank details first, under Payment methods." }
+  if (ways.includes("card") && !(cardConfigured() && acct?.charges_enabled)) return { error: "Connect Stripe first, under Payment methods." }
 
   // A subscription first, so its first payment belongs to it. By card it's pending until the client pays.
   const firstDue = r.due_on ?? todayIn(workspace.timezone)
@@ -56,7 +66,6 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
     if (subError || !sub) return { error: "Couldn't set up the subscription." }
     subscriptionId = sub.id
   }
-  const dropSubscription = async () => { if (subscriptionId) await supabase.from("subscriptions").delete().eq("id", subscriptionId) }
 
   const { data: invoice, error } = await supabase.from("invoices").insert({
     workspace_id: wsId,
@@ -67,59 +76,33 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
     currency: workspace.currency,
     due_on: subscriptionId ? firstDue : r.due_on,
     subscription_id: subscriptionId,
-    kind: r.method === "stripe" ? "payment_link" : r.method === "bank" ? "bank_transfer" : "manual",
+    kind: ways.includes("card") ? "payment_link" : ways.length ? "bank_transfer" : "manual",
+    ways,
     status: "open",
-    reference,
-  }).select("id").single()
-  if (error || !invoice) { await dropSubscription(); return { error: "Couldn't create the request." } }
-
-  if (r.method === "stripe") {
-    const { data: acct } = await supabase.from("stripe_accounts").select("account_id, charges_enabled").eq("workspace_id", wsId).maybeSingle()
-    if (!stripeConfigured() || !acct?.charges_enabled) {
-      await supabase.from("invoices").delete().eq("id", invoice.id)
-      await dropSubscription()
-      return { error: "Connect Stripe first, or record it as a manual payment." }
-    }
-    try {
-      const recurring = interval
-        ? interval === "four_weeks" ? { interval: "week", interval_count: 4 } : { interval }
-        : undefined
-      const link = await stripe<{ id: string; url: string }>("POST", "payment_links", {
-        line_items: [{
-          quantity: 1,
-          price_data: {
-            currency: workspace.currency.toLowerCase(),
-            unit_amount: r.amount_pence,
-            product_data: { name: r.description },
-            ...(recurring ? { recurring } : {}),
-          },
-        }],
-        ...(recurring ? {} : { restrictions: { completed_sessions: { limit: 1 } } }),
-        metadata: { practice_invoice_id: invoice.id, practice_workspace_id: wsId },
-        ...(recurring ? { subscription_data: { metadata: { practice_invoice_id: invoice.id, practice_subscription_id: subscriptionId } } } : { payment_intent_data: { metadata: { practice_invoice_id: invoice.id } } }),
-        after_completion: { type: "hosted_confirmation", hosted_confirmation: { custom_message: `Thanks! ${workspace.name} has been notified.` } },
-      }, acct.account_id)
-      await supabase.from("invoices").update({ stripe_object_id: link.id, url: link.url }).eq("id", invoice.id)
-      revalidatePath("/", "layout")
-      return { url: link.url }
-    } catch (e) {
-      await supabase.from("invoices").delete().eq("id", invoice.id)
-      await dropSubscription()
-      return { error: e instanceof Error ? `Stripe: ${e.message}` : "Stripe couldn't create the link." }
-    }
+    reference: ways.includes("bank") ? transferReference(client?.name ?? null) : null,
+  }).select("pay_token").single()
+  if (error || !invoice) {
+    if (subscriptionId) await supabase.from("subscriptions").delete().eq("id", subscriptionId)
+    return { error: "Couldn't create the request." }
   }
   revalidatePath("/", "layout")
-  return { url: null, reference: reference ?? undefined }
+  if (!ways.length) return {}
+  const url = payLink(env.siteUrl, invoice.pay_token)
+  const message = payMessage(client?.name.split(" ")[0] ?? null, r.description, url)
+  return { url, message, send: client ? messageHref(client, r.description, message) : null }
 }
 
 export async function setInvoiceStatus(id: string, status: "paid" | "void" | "open") {
   const { supabase, wsId } = await getScope()
-  const { data: inv } = await supabase.from("invoices").select("stripe_object_id, kind").eq("id", id).eq("workspace_id", wsId).single()
-  await supabase.from("invoices").update({ status, paid_at: status === "paid" ? new Date().toISOString() : null }).eq("id", id).eq("workspace_id", wsId)
-  // Voiding a Stripe link switches it off so it can't be paid.
-  if (status === "void" && inv?.kind === "payment_link" && inv.stripe_object_id && stripeConfigured()) {
-    const { data: acct } = await supabase.from("stripe_accounts").select("account_id").eq("workspace_id", wsId).maybeSingle()
-    if (acct) await stripe("POST", `payment_links/${inv.stripe_object_id}`, { active: false }, acct.account_id).catch(() => {})
+  const { data: inv } = await supabase.from("invoices").select("checkout_session_id").eq("id", id).eq("workspace_id", wsId).single()
+  await supabase.from("invoices").update({
+    status, paid_at: status === "paid" ? new Date().toISOString() : null,
+    ...(status === "open" ? { transfer_sent_at: null } : {}),
+  }).eq("id", id).eq("workspace_id", wsId)
+  // Paid another way, or voided: the card form can't be used any more.
+  if (inv?.checkout_session_id && stripeConfigured()) {
+    const account = await stripeAccount(supabase, wsId)
+    if (account) await closeCard(account, inv.checkout_session_id)
   }
   revalidatePath("/", "layout")
 }
@@ -249,10 +232,10 @@ export async function cancelSubscription(id: string): Promise<{ error?: string }
     try {
       if (sub.stripe_subscription_id && account) await stripe("DELETE", `subscriptions/${sub.stripe_subscription_id}`, {}, account)
       if (!sub.stripe_subscription_id && account) {
-        // Not started yet: switch off the link it's waiting on.
-        const { data: first } = await supabase.from("invoices").select("id, stripe_object_id").eq("subscription_id", id).eq("status", "open").maybeSingle()
-        if (first?.stripe_object_id) await stripe("POST", `payment_links/${first.stripe_object_id}`, { active: false }, account)
+        // Not started yet: switch off the payment page it's waiting on.
+        const { data: first } = await supabase.from("invoices").select("id, checkout_session_id").eq("subscription_id", id).in("status", ["open", "failed"]).maybeSingle()
         if (first) await supabase.from("invoices").update({ status: "void" }).eq("id", first.id)
+        if (first?.checkout_session_id) await closeCard(account, first.checkout_session_id)
       }
     } catch (e) {
       return { error: e instanceof Error ? `Stripe: ${e.message}` : "Stripe couldn't cancel it." }

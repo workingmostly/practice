@@ -13,6 +13,10 @@
       "destination": "https://app.ourpractice.co/api/contact"
     },
     {
+      "source": "/pay/:token",
+      "destination": "https://app.ourpractice.co/pay/:token"
+    },
+    {
       "source": "/_next/:path*",
       "destination": "https://app.ourpractice.co/_next/:path*"
     },

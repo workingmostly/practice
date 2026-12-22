@@ -2,7 +2,7 @@ import "server-only"
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { env } from "@/lib/env"
 import { GoogleAccessEnded, googleConfigured, refreshGoogleToken, revokeGoogle } from "@/lib/google"
-import { conferenceLink, fromGoogle, googleIdFor, toGoogle, type GoogleEvent, type IncomingEvent } from "@/lib/google-events"
+import { conferenceLink, DRAFT_QUERY, draftMark, fromGoogle, googleIdFor, isDraft, toGoogle, type GoogleEvent, type IncomingEvent } from "@/lib/google-events"
 import { createServiceClient } from "@/lib/supabase/server"
 
 /**
@@ -158,9 +158,9 @@ async function push(c: Connection, eventId: string): Promise<PushResult> {
       try {
         return await google<GoogleEvent>(c.token, "POST", CALENDAR + v, { id: ownId, ...body })
       } catch (e) {
-        // Already there from an earlier try whose answer never arrived.
+        // Already there: from getting its Meet link, or an earlier try whose answer never arrived.
         if (!isStatus(e, 409)) throw e
-        return google<GoogleEvent>(c.token, "PATCH", url(ownId) + v, body)
+        return google<GoogleEvent>(c.token, "PATCH", url(ownId) + v, { ...body, ...draftMark(false) })
       }
     }
 
@@ -207,6 +207,58 @@ export async function pushEvent(wsId: string, eventId: string): Promise<PushResu
   } catch (e) {
     console.error("Google push will be retried", e)
     return "later"
+  }
+}
+
+// ---- Meet links for events still being written ----
+
+export type MeetDraft = { id: string; link: string } | { error: "off" | "no_meet" | "failed" }
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Makes a Meet link before its event is saved. Google only gives links to events, so this puts a draft in the
+ * calendar under the ID the event will have. Saving fills it in; discardMeetDraft takes it away.
+ */
+export async function makeMeetDraft(wsId: string, e: { title: string; starts_at: string; ends_at: string }): Promise<MeetDraft> {
+  try {
+    const c = await connect(wsId)
+    if (!c) return { error: "off" }
+    const id = randomUUID()
+    const row = { ...e, id, all_day: false, location: null, meet_url: null, google_meet: "create", updated_at: new Date().toISOString() }
+    let g = await google<GoogleEvent>(c.token, "POST", `${CALENDAR}?conferenceDataVersion=1`, { id: googleIdFor(id), ...toGoogle(row, c.timeZone), ...draftMark(true) })
+    // Usually there at once, but Google may take a moment over it.
+    for (let i = 0; i < 4 && !conferenceLink(g); i++) {
+      await wait(500)
+      g = await google<GoogleEvent>(c.token, "GET", `${CALENDAR}/${g.id}`)
+    }
+    const link = conferenceLink(g)
+    if (link) return { id, link }
+    await discardMeetDraft(wsId, id)
+    return { error: "no_meet" }
+  } catch (e) {
+    console.error("Google Meet link failed", e)
+    return { error: e instanceof GoogleError && e.status === 400 ? "no_meet" : "failed" }
+  }
+}
+
+/** Takes away a draft whose form was closed. Only ever a draft: once it's been saved this does nothing. */
+export async function discardMeetDraft(wsId: string, id: string) {
+  try {
+    const c = await connect(wsId)
+    if (!c) return
+    const url = `${CALENDAR}/${googleIdFor(id)}`
+    if (isDraft(await google<GoogleEvent>(c.token, "GET", url))) await google(c.token, "DELETE", url)
+  } catch (e) {
+    console.error("Google Meet draft left for the next sync", e)
+  }
+}
+
+/** Drafts left behind by a closed tab, once nobody can still be writing them. */
+async function clearOldDrafts(c: Connection) {
+  const { items } = await google<Page>(c.token, "GET", `${CALENDAR}?${new URLSearchParams({ privateExtendedProperty: DRAFT_QUERY, maxResults: "50" })}`)
+  for (const g of items ?? []) {
+    if (isDraft(g) && g.status !== "cancelled" && Date.parse(g.updated ?? "") < Date.now() - DAY) await google(c.token, "DELETE", `${CALENDAR}/${g.id}`)
   }
 }
 
@@ -295,6 +347,7 @@ export async function syncGoogle(wsId: string) {
   if (!c) return false
   await pushWaiting(c)
   await pull(c)
+  await clearOldDrafts(c).catch((e) => console.error("Google drafts not cleared", e))
   // Without Google's calls the sync still works, only less promptly.
   await renewChannel(c).catch((e) => console.error("Google watch failed", e))
   return true

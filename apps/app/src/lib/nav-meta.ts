@@ -28,7 +28,7 @@ export async function getNavMeta(): Promise<NavMeta> {
   const meta: NavMeta = {}
   if (inbox.count) meta.inbox = String(inbox.count)
   if (next.data) {
-    const label = next.data.kind === "check_in" ? "Check-in" : next.data.kind === "session" ? "Session" : "Next"
+    const label = next.data.kind === "check_in" ? "Check-in" : next.data.kind === "session" ? "Session" : next.data.kind === "consult" ? "Consult" : "Next"
     meta.calendar = `${label} ${formatTime(next.data.starts_at, workspace.timezone)}`
   }
   // Check-ins live in Calendar now: ones waiting for notes matter more than what's next today.

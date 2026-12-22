@@ -311,6 +311,130 @@ export type Database = {
           },
         ]
       }
+      content_folder_items: {
+        Row: {
+          added_at: string
+          content_id: string
+          folder_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          content_id: string
+          folder_id: string
+          workspace_id: string
+        }
+        Update: {
+          added_at?: string
+          content_id?: string
+          folder_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_folder_items_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "content_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_folder_items_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "content_folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_folder_items_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_folder_shares: {
+        Row: {
+          client_id: string
+          folder_id: string
+          share_token: string
+          shared_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          folder_id: string
+          share_token?: string
+          shared_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          folder_id?: string
+          share_token?: string
+          shared_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_folder_shares_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_folder_shares_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "content_folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_folder_shares_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      content_folders: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_folders_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       content_items: {
         Row: {
           created_at: string
@@ -711,6 +835,7 @@ export type Database = {
       invoices: {
         Row: {
           amount_pence: number
+          checkout_session_id: string | null
           client_id: string | null
           created_at: string
           currency: string
@@ -719,18 +844,22 @@ export type Database = {
           id: string
           kind: string
           paid_at: string | null
+          pay_token: string
           reference: string | null
           service_id: string | null
           status: string
           stripe_object_id: string | null
           subscription_id: string | null
+          transfer_sent_at: string | null
           updated_at: string
           url: string | null
+          ways: string[]
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
           amount_pence: number
+          checkout_session_id?: string | null
           client_id?: string | null
           created_at?: string
           currency?: string
@@ -739,17 +868,21 @@ export type Database = {
           id?: string
           kind?: string
           paid_at?: string | null
+          pay_token?: string
           reference?: string | null
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
           subscription_id?: string | null
+          transfer_sent_at?: string | null
           updated_at?: string
           url?: string | null
+          ways?: string[]
           workspace_id: string
         }
         Update: {
           amount_pence?: number
+          checkout_session_id?: string | null
           client_id?: string | null
           created_at?: string
           currency?: string
@@ -758,16 +891,26 @@ export type Database = {
           id?: string
           kind?: string
           paid_at?: string | null
+          pay_token?: string
           reference?: string | null
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
           subscription_id?: string | null
+          transfer_sent_at?: string | null
           updated_at?: string
           url?: string | null
+          ways?: string[]
           workspace_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "invoices_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "invoices_client_id_fkey"
             columns: ["client_id"]
@@ -1548,10 +1691,13 @@ export type Database = {
         Args: { p_name: string; p_program: string; p_template?: boolean }
         Returns: string
       }
+      get_payment_request: { Args: { p_token: string }; Returns: Json }
       get_public_profile: { Args: { p_handle: string }; Returns: Json }
+      get_shared_folder: { Args: { p_token: string }; Returns: Json }
       get_shared_program: { Args: { p_token: string }; Returns: Json }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       handle_reserved: { Args: { p_handle: string }; Returns: boolean }
+      mark_transfer_sent: { Args: { p_token: string }; Returns: boolean }
       is_member: { Args: { ws: string }; Returns: boolean }
       is_owner: { Args: { ws: string }; Returns: boolean }
       log_shared_workout: { Args: { p_token: string; p_day_position: number; p_day_name: string; p_started_at: string; p_entries: Json }; Returns: string }

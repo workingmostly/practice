@@ -1,22 +1,22 @@
 "use client"
 
-import { useActionState, useEffect, useState, useTransition } from "react"
+import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { Loader2, Trash2, Video } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
-import { cancelEvent, createEvent, updateEvent } from "@/app/(app)/calendar/actions"
+import { cancelEvent, createEvent, dropMeetDraft, updateEvent } from "@/app/(app)/calendar/actions"
+import { VideoCall } from "./video-call"
 
 export type EventDraft = {
   id?: string
   title?: string
-  kind: "session" | "check_in" | "other"
+  kind: "session" | "check_in" | "consult" | "other"
   clientId: string | null
   date: string
   start: string
@@ -24,6 +24,8 @@ export type EventDraft = {
   allDay?: boolean
   location?: string | null
   meetUrl?: string | null
+  /** The link is a Google Meet that belongs to the event, rather than one someone pasted. */
+  googleMeet?: boolean
   notes?: string | null
   checkInId?: string | null
   source?: string
@@ -39,20 +41,25 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
 }) {
   const [state, action, pending] = useActionState(draft.id ? updateEvent.bind(null, draft.id) : createEvent, null)
   const [cancelling, start] = useTransition()
-  // A Meet link is offered for any event, and ticked to begin with for new check-ins.
   const [kind, setKind] = useState(draft.kind)
-  const [meet, setMeet] = useState<boolean | null>(null)
-  const [link, setLink] = useState(draft.meetUrl ?? "")
+  const [making, setMaking] = useState(false)
+  // A Meet link made for an event that isn't saved yet: Google holds a draft of it, to take away if it never is.
+  const draftIdRef = useRef<string | null>(null)
+  const close = () => {
+    if (draftIdRef.current) dropMeetDraft(draftIdRef.current).catch(() => {})
+    draftIdRef.current = null
+    onClose()
+  }
   const minutes = draft.minutes ?? (draft.kind === "check_in" ? 30 : 60)
 
   useEffect(() => {
-    if (state?.ok) { if (state.warning) toast.warning(state.warning); else toast.success(draft.id ? "Event updated" : "Event added"); onClose() }
+    if (state?.ok) { draftIdRef.current = null; if (state.warning) toast.warning(state.warning); else toast.success(draft.id ? "Event updated" : "Event added"); onClose() }
     else if (state?.error) toast.error(state.error)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && close()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{draft.id ? "Edit event" : "New event"}</DialogTitle>
@@ -67,6 +74,7 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
               <NativeSelect id="kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value as EventDraft["kind"])}>
                 <option value="session">In-person session</option>
                 <option value="check_in">Check-in</option>
+                <option value="consult">Consult</option>
                 <option value="other">Other</option>
               </NativeSelect>
             </div>
@@ -113,17 +121,7 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
             <Label htmlFor="location">Location</Label>
             <Input id="location" name="location" defaultValue={draft.location ?? ""} placeholder="Gym, park, address…" maxLength={1024} />
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="meet_url">Video call link</Label>
-            <Input id="meet_url" name="meet_url" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://meet.google.com/…" />
-            {googleConnected && !link ? (
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox name="add_meet" checked={meet ?? (!draft.id && kind === "check_in")} onCheckedChange={(v) => setMeet(v === true)} />
-                Create a Google Meet link
-              </label>
-            ) : null}
-            {!googleConnected ? <p className="text-xs text-muted-foreground">Connect Google in Settings and Practice can create Meet links for you.</p> : null}
-          </div>
+          <VideoCall draft={draft} googleConnected={googleConnected} draftIdRef={draftIdRef} onBusy={setMaking} />
           <div className="grid gap-1.5">
             <Label htmlFor="notes">Notes{googleConnected ? <span className="font-normal text-muted-foreground"> (only in Practice)</span> : null}</Label>
             <Textarea id="notes" name="notes" defaultValue={draft.notes ?? ""} className="min-h-20" />
@@ -142,7 +140,7 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
             ) : null}
             {draft.meetUrl ? <Button type="button" variant="outline" asChild><a href={draft.meetUrl} target="_blank" rel="noreferrer"><Video /> Join</a></Button> : null}
             {draft.checkInId ? <Button type="button" variant="outline" asChild><Link href={`/check-ins/${draft.checkInId}`}>Check-in notes</Link></Button> : null}
-            <Button type="submit" disabled={pending} className="ml-auto">
+            <Button type="submit" disabled={pending || making} className="ml-auto">
               {pending ? <Loader2 className="animate-spin" /> : null} {draft.id ? "Save" : "Add event"}
             </Button>
           </div>

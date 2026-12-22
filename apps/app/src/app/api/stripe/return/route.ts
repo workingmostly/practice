@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { getScope } from "@/lib/dal"
 import { env } from "@/lib/env"
+import { registerPayDomains } from "@/lib/checkout"
 import { stripe } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
 
@@ -12,6 +13,7 @@ export async function GET() {
   if (acct) {
     const a = await stripe<{ charges_enabled: boolean; details_submitted: boolean }>("GET", `accounts/${acct.account_id}`)
     await admin.from("stripe_accounts").update({ charges_enabled: a.charges_enabled, details_submitted: a.details_submitted, updated_at: new Date().toISOString() }).eq("workspace_id", wsId)
+    if (a.charges_enabled) await registerPayDomains(acct.account_id)
   }
   return NextResponse.redirect(new URL("/billing?tab=methods&stripe=returned", env.siteUrl))
 }

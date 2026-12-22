@@ -16,7 +16,7 @@ export function PlayerCard() {
       <div className="relative flex items-end gap-5 px-4 pt-4">
         <div className="min-w-0 flex-1 pb-4">
           <div className="flex items-center gap-3">
-            <img src="/icon.svg" alt="" className="size-9 rounded-lg" />
+            <img src="/icons/practice-dark.svg" alt="" className="size-9 rounded-lg" />
             <div className="min-w-0">
               <p className="font-medium">Practice workout player</p>
               <p className="text-xs text-muted-foreground">Always on, for every client</p>

@@ -118,6 +118,7 @@ export function CalendarView({
       minutes: Math.max(5, Math.round((new Date(e.endsAt).getTime() - new Date(e.startsAt).getTime()) / 60_000)),
       location: e.location,
       meetUrl: e.meetUrl,
+      googleMeet: e.googleMeet,
       notes: e.notes,
       checkInId: e.checkInId,
       allDay: e.allDay,
@@ -187,7 +188,7 @@ type OpenEvent = (e: CalEvent, anchor: HTMLElement) => void
 type Placed = { e: CalEvent; day: string; startMin: number; endMin: number; time: string; allDay: boolean }
 
 const LEGEND = [
-  { from: "Practice", kinds: [EVENT_KINDS.session, EVENT_KINDS.check_in, EVENT_KINDS.other] },
+  { from: "Practice", kinds: [EVENT_KINDS.session, EVENT_KINDS.check_in, EVENT_KINDS.consult, EVENT_KINDS.other] },
   { from: "Google Calendar", kinds: [GOOGLE_EVENT] },
 ]
 

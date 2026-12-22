@@ -15,7 +15,17 @@ export type GoogleEvent = {
   hangoutLink?: string
   conferenceData?: { entryPoints?: { entryPointType?: string; uri?: string }[] }
   attendees?: { self?: boolean; responseStatus?: string }[]
+  extendedProperties?: { private?: Record<string, string> }
 }
+
+/**
+ * Marks an event made in Google only to get its Meet link, while its form is still open in Practice. It has
+ * the ID the event will have, so saving fills it in. Private to Practice's own access.
+ */
+const DRAFT = "practiceDraft"
+export const DRAFT_QUERY = `${DRAFT}=1`
+export const draftMark = (on: boolean) => ({ extendedProperties: { private: { [DRAFT]: on ? "1" : "0" } } })
+export const isDraft = (g: GoogleEvent) => g.extendedProperties?.private?.[DRAFT] === "1"
 
 /** The fields of a Practice event that Google gets. Notes are left out on purpose: guests could read them. */
 export type PushRow = {
@@ -93,7 +103,7 @@ export function toGoogle(row: PushRow, timeZone: string) {
 
 /** Google's event for the database, or null for the kinds that aren't appointments. */
 export function fromGoogle(g: GoogleEvent, timeZone: string): IncomingEvent | null {
-  if (g.eventType === "workingLocation" || g.eventType === "birthday") return null
+  if (g.eventType === "workingLocation" || g.eventType === "birthday" || isDraft(g)) return null
   const updated = g.updated ?? null
   const declined = g.attendees?.some((a) => a.self && a.responseStatus === "declined")
   if (g.status === "cancelled" || declined) return { id: g.id, cancelled: true, updated }

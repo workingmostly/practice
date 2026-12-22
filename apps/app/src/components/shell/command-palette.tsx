@@ -18,7 +18,7 @@ const KIND = {
   client: { icon: User, href: (id: string) => `/clients?client=${id}` },
   program: { icon: Dumbbell, href: (id: string) => `/training/${id}` },
   nutrition: { icon: Salad, href: (id: string) => `/nutrition/${id}` },
-  content: { icon: FileText, href: () => `/content` },
+  content: { icon: FileText, href: (id: string) => `/content/${id}` },
 } as const
 
 const ACTIONS: { label: string; icon: typeof Plus; href: string; shortcut?: string; needs?: "training" | "nutrition" }[] = [

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Check, Copy, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Trash2 } from "lucide-react"
+import { Check, Copy, ExternalLink, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -11,17 +11,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
-import { Textarea } from "@/components/ui/textarea"
 import { createPaymentRequest, deleteInvoice, setInvoiceStatus } from "@/app/(app)/billing/actions"
-import { contactHref } from "@/lib/clients"
+import { messageHref } from "@/lib/clients"
 import { ContactIcon } from "@/components/clients/contact-icon"
-import { bankDetailsLines, type BankDetails } from "@/lib/banks"
+import type { BankDetails } from "@/lib/banks"
+import { payMessage, wayLabel } from "@/lib/pay"
 import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/components/empty-state"
 
 export type Invoice = {
   id: string; description: string; amount_pence: number; currency: string; status: string; kind: string
+  /** The page the client pays on, when it has one. url is Stripe's own page, for a renewal it takes. */
+  link: string | null; ways: string[]; transferSent: boolean
   url: string | null; reference: string | null; created: string; due: string | null
   /** One payment of a subscription. */
   repeats: boolean
@@ -29,22 +31,8 @@ export type Invoice = {
 }
 export type Client = { id: string; name: string }
 export type Service = { id: string; name: string; price_pence: number; billing_interval: string }
+type Method = "either" | "stripe" | "bank" | "manual"
 type Repeat = "one_off" | "week" | "four_weeks" | "month"
-
-/** The message that sends a client the bank details for a transfer, with the request's reference. */
-function transferMessage({ bank, practice, firstName, description, amount, reference }: {
-  bank: BankDetails; practice: string; firstName: string | null; description: string; amount: string; reference: string | null
-}) {
-  return [
-    `Hi${firstName ? ` ${firstName}` : ""}, here are the details to pay ${practice} ${amount} for ${description} by bank transfer:`,
-    "",
-    ...bankDetailsLines(bank, reference ?? undefined),
-    "",
-    reference ? "Please use the reference so I can match your payment. Thanks!" : "Thanks!",
-  ].join("\n")
-}
-
-const KIND_LABEL: Record<string, string> = { manual: "Manual", bank_transfer: "Bank transfer", payment_link: "Stripe link", invoice: "Invoice" }
 
 const STATUS: Record<string, { label: string; className: string }> = {
   open: { label: "Unpaid", className: "bg-amber-50 text-amber-800" },
@@ -53,9 +41,11 @@ const STATUS: Record<string, { label: string; className: string }> = {
   void: { label: "Void", className: "bg-muted text-muted-foreground" },
   draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
 }
+/** The client says they've sent it: time to check the bank, then mark it paid. */
+const TRANSFER_SENT = { label: "Transfer sent, check your bank", className: "bg-amber-50 text-amber-800" }
 
-export function BillingView({ invoices, clients, services, currency, stripeReady, bank, practice, notice }: {
-  invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: string
+export function BillingView({ invoices, clients, services, currency, stripeReady, bank, notice }: {
+  invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null
   /** Shown under the toolbar, above the list: ways to get paid still to set up. */
   notice?: React.ReactNode
 }) {
@@ -87,40 +77,37 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
       {shown.length ? (
         <ul className="divide-y divide-hairline border-t border-hairline">
           {shown.map((i) => {
-            const s = STATUS[i.status] ?? STATUS.open
-            const firstName = i.client?.name.split(" ")[0] ?? null
-            const message = i.url ? `Hi ${firstName ?? ""}, here's the link for ${i.description}: ${i.url}`
-              : i.kind === "bank_transfer" && bank ? transferMessage({ bank, practice, firstName, description: i.description, amount: formatMoney(i.amount_pence, i.currency), reference: i.reference })
-              : null
-            const wa = i.client && message ? contactHref("whatsapp", i.client.preferred_contact === "whatsapp" ? i.client.contact_handle : i.client.phone, null, i.client.phone) : null
+            const owed = i.status === "open" || i.status === "failed"
+            const s = owed && i.transferSent ? TRANSFER_SENT : STATUS[i.status] ?? STATUS.open
+            // Its own page to pay on, or for a renewal that failed, the one Stripe made.
+            const link = owed ? i.link ?? i.url : null
+            const send = link && i.client ? messageHref(i.client, i.description, payMessage(i.client.name.split(" ")[0], i.description, link)) : null
             return (
               <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
                 <div className="min-w-48 flex-1">
                   <div className="font-medium">{i.description}</div>
                   <div className="text-sm text-muted-foreground">
-                    {[i.client?.name ?? "No client", i.created, i.due ? `due ${i.due}` : null, KIND_LABEL[i.kind] ?? "Manual", i.repeats ? "Subscription" : null, i.reference ? `ref ${i.reference}` : null].filter(Boolean).join(" · ")}
+                    {[i.client?.name ?? "No client", i.created, i.due ? `due ${i.due}` : null, wayLabel(i.ways) ?? (i.kind === "payment_link" ? "Card" : "Manual"), i.repeats ? "Subscription" : null, i.reference ? `ref ${i.reference}` : null].filter(Boolean).join(" · ")}
                   </div>
                 </div>
                 <span className="font-medium tabular-nums">{formatMoney(i.amount_pence, i.currency)}</span>
                 <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", s.className)}>{s.label}</span>
                 <div className="flex items-center gap-1">
-                  {i.url && i.status === "open" ? (
-                    <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(i.url!); toast.success("Link copied") }}><Copy /> Copy link</Button>
-                  ) : !i.url && message && i.status === "open" ? (
-                    <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(message); toast.success("Bank details copied") }}><Copy /> Copy details</Button>
+                  {send ? (
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={send.href} target={send.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" title={`Write to ${i.client!.name.split(" ")[0]} by ${send.label}`}><ContactIcon method={send.method} /> Send</a>
+                    </Button>
+                  ) : null}
+                  {link ? (
+                    <Button size={send ? "icon-sm" : "sm"} variant={send ? "ghost" : "outline"} aria-label="Copy link" title="Copy link" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied") }}><Copy />{send ? null : " Copy link"}</Button>
                   ) : null}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label="Options"><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      {wa && message && i.status === "open" ? (
-                        <DropdownMenuItem asChild><a href={`${wa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"><ContactIcon method="whatsapp" /> Send on WhatsApp</a></DropdownMenuItem>
-                      ) : null}
-                      {i.client?.email && message && i.status === "open" ? (
-                        <DropdownMenuItem asChild><a href={`mailto:${i.client.email}?subject=${encodeURIComponent(i.description)}&body=${encodeURIComponent(message)}`}><ContactIcon method="email" /> Send by email</a></DropdownMenuItem>
-                      ) : null}
+                      {link ? <DropdownMenuItem asChild><a href={link} target="_blank" rel="noreferrer"><ExternalLink /> See what they see</a></DropdownMenuItem> : null}
                       {i.status !== "paid" ? <DropdownMenuItem onSelect={() => start(async () => { await setInvoiceStatus(i.id, "paid"); toast.success("Marked as paid") })}><Check /> Mark as paid</DropdownMenuItem> : null}
                       {i.status === "paid" ? <DropdownMenuItem onSelect={() => start(async () => { await setInvoiceStatus(i.id, "open"); toast.success("Marked as unpaid") })}>Mark as unpaid</DropdownMenuItem> : null}
-                      {i.status !== "void" ? <DropdownMenuItem onSelect={() => { if (confirm("Void this request? A Stripe link stops working.")) start(async () => { await setInvoiceStatus(i.id, "void"); toast.success("Voided") }) }}>Void</DropdownMenuItem> : null}
+                      {i.status !== "void" ? <DropdownMenuItem onSelect={() => { if (confirm("Void this request? Its link stops working.")) start(async () => { await setInvoiceStatus(i.id, "void"); toast.success("Voided") }) }}>Void</DropdownMenuItem> : null}
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onSelect={() => { if (confirm("Delete this payment request?")) start(async () => { await deleteInvoice(i.id); toast.success("Deleted") }) }}><Trash2 /> Delete</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -140,7 +127,7 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
         </div>
       )}
 
-      {creating ? <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} practice={practice} defaultClient={params.get("client")} onClose={close} /> : null}
+      {creating ? <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} defaultClient={params.get("client")} onClose={close} /> : null}
     </div>
   )
 }
@@ -149,8 +136,8 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
  * Requests a payment, once or repeating (a subscription). Billing's Payments tab opens it as a one-off;
  * Subscriptions opens it repeating monthly.
  */
-export function RequestDialog({ clients, services, currency, stripeReady, bank, practice, defaultClient, defaultRepeat = "one_off", onClose }: {
-  clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: string; defaultClient: string | null
+export function RequestDialog({ clients, services, currency, stripeReady, bank, defaultClient, defaultRepeat = "one_off", onClose }: {
+  clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; defaultClient: string | null
   defaultRepeat?: Repeat; onClose: () => void
 }) {
   const [repeat, setRepeat] = useState<Repeat>(defaultRepeat)
@@ -160,10 +147,10 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
   const [description, setDescription] = useState("")
   const [amount, setAmount] = useState("")
   const [due, setDue] = useState("")
-  const [method, setMethod] = useState<"stripe" | "bank" | "manual">(stripeReady ? "stripe" : bank ? "bank" : "manual")
-  const [link, setLink] = useState<string | null>(null)
-  // A bank transfer request's message, with the bank details and reference, once it's made.
-  const [details, setDetails] = useState<string | null>(null)
+  const [picked, setPicked] = useState<Method>(stripeReady && bank ? "either" : stripeReady ? "stripe" : bank ? "bank" : "manual")
+  // Card subscriptions renew by themselves and transfers don't, so a subscription is one or the other.
+  const method = repeating && picked === "either" ? "stripe" : picked
+  const [made, setMade] = useState<{ url: string; message: string; send?: { href: string; label: string; method: string } | null } | null>(null)
   const [pending, start] = useTransition()
   const symbol = currency === "GBP" ? "£" : currency === "EUR" ? "€" : "$"
 
@@ -171,34 +158,24 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{link ? "Payment link ready" : details ? "Bank details ready" : repeating ? "Start a subscription" : "Request a payment"}</DialogTitle>
+          <DialogTitle>{made ? "Payment link ready" : repeating ? "Start a subscription" : "Request a payment"}</DialogTitle>
           <DialogDescription>
-            {link && repeating ? "Send this to your client. When they pay, the subscription starts and Stripe takes each payment after that."
-              : details && repeating ? "Send this for the first payment. Practice adds each next payment to Billing on its due date, with a new reference."
-              : repeating && method === "stripe" ? "Practice creates a Stripe payment link. Once your client pays, Stripe takes each payment after that, straight to your Stripe account."
-              : repeating && method === "bank" ? "Your client pays each time by bank transfer. Practice adds each payment to Billing on its due date, with bank details to send."
-              : repeating && method === "manual" ? "Practice adds each payment to Billing on its due date, for you to collect and mark paid."
-              : link ? "Send this to your client. It's marked paid automatically when they pay."
-              : details ? "Send this to your client, or later from the request's menu. Mark it paid when the money arrives."
-              : method === "stripe" ? "Practice creates a Stripe payment link. Money goes straight to your Stripe account."
-              : method === "bank" ? "Practice writes your client a message with your bank details and a reference to pay with."
-              : "Record a payment you collect another way, like cash."}
+            {made ? (method === "bank" && repeating ? "Send this for the first payment. Practice adds each next one to Billing on its due date, with its own link."
+                : method === "bank" ? "Send this to your client. Mark it paid when the money arrives."
+                : repeating ? "Send this to your client. When they pay, the subscription starts and Stripe takes each payment after that."
+                : method === "either" ? "Send this to your client. Card payments are marked paid for you. For a transfer, mark it paid when the money arrives."
+                : "Send this to your client. It's marked paid when they pay.")
+              : method === "manual" ? (repeating ? "Practice adds each payment to Billing on its due date, for you to collect and mark paid." : "Record a payment you collect another way, like cash.")
+              : "Practice makes a page for your client to pay on. The money goes straight to you."}
           </DialogDescription>
         </DialogHeader>
-        {details ? (
+        {made ? (
           <div className="grid gap-3">
-            <Textarea readOnly value={details} rows={9} className="text-sm" onFocus={(e) => e.target.select()} />
+            <Input readOnly aria-label="Payment link" value={made.url} onFocus={(e) => e.target.select()} />
             <DialogFooter>
-              <Button variant="outline" onClick={onClose}>Done</Button>
-              <Button onClick={() => { navigator.clipboard.writeText(details); toast.success("Bank details copied") }}><Copy /> Copy message</Button>
-            </DialogFooter>
-          </div>
-        ) : link ? (
-          <div className="grid gap-3">
-            <Input readOnly value={link} onFocus={(e) => e.target.select()} />
-            <DialogFooter>
-              <Button variant="outline" onClick={onClose}>Done</Button>
-              <Button onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied") }}><Copy /> Copy link</Button>
+              <Button variant="outline" asChild><a href={made.url} target="_blank" rel="noreferrer"><ExternalLink /> See the page</a></Button>
+              <Button variant={made.send ? "outline" : "default"} onClick={() => { navigator.clipboard.writeText(made.url); toast.success("Link copied") }}><Copy /> Copy link</Button>
+              {made.send ? <Button asChild><a href={made.send.href} target={made.send.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer"><ContactIcon method={made.send.method} /> Send by {made.send.label}</a></Button> : null}
             </DialogFooter>
           </div>
         ) : (
@@ -212,11 +189,7 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
                   amount_pence: Math.round((Number.parseFloat(amount) || 0) * 100), due_on: due || null, method, repeat,
                 })
                 if (res.error) toast.error(res.error)
-                else if (res.url) setLink(res.url)
-                else if (method === "bank" && bank) {
-                  const firstName = clients.find((c) => c.id === client)?.name.split(" ")[0] ?? null
-                  setDetails(transferMessage({ bank, practice, firstName, description, amount: formatMoney(Math.round((Number.parseFloat(amount) || 0) * 100), currency), reference: res.reference ?? null }))
-                }
+                else if (res.url && res.message) setMade({ url: res.url, message: res.message, send: res.send })
                 else { toast.success(repeating ? "Subscription started" : "Payment request recorded"); onClose() }
               })
             }}
@@ -276,14 +249,15 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
             ) : null}
             <div className="grid gap-1.5">
               <Label htmlFor="b-method">How they pay</Label>
-              <NativeSelect id="b-method" value={method} onChange={(e) => setMethod(e.target.value as "stripe" | "bank" | "manual")}>
-                <option value="stripe" disabled={!stripeReady}>Stripe payment link{stripeReady ? "" : " (connect Stripe first)"}</option>
-                <option value="bank" disabled={!bank}>Bank transfer{bank ? "" : " (add your bank details first)"}</option>
+              <NativeSelect id="b-method" value={method} onChange={(e) => setPicked(e.target.value as Method)}>
+                {repeating ? null : <option value="either" disabled={!stripeReady || !bank}>Card, Apple Pay or bank transfer: they choose{stripeReady && bank ? "" : ` (${stripeReady ? "add your bank details" : "connect Stripe"} first)`}</option>}
+                <option value="stripe" disabled={!stripeReady}>{repeating ? "Card or Apple Pay, taken automatically" : "Card or Apple Pay only"}{stripeReady ? "" : " (connect Stripe first)"}</option>
+                <option value="bank" disabled={!bank}>{repeating ? "Bank transfer, each time" : "Bank transfer only"}{bank ? "" : " (add your bank details first)"}</option>
                 <option value="manual">Another way, like cash</option>
               </NativeSelect>
             </div>
             <DialogFooter>
-              <Button type="submit" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : null} {repeating ? (method === "stripe" ? "Create subscription link" : "Start subscription") : method === "stripe" ? "Create link" : method === "bank" ? "Create request" : "Record request"}</Button>
+              <Button type="submit" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : null} {method === "manual" ? (repeating ? "Start subscription" : "Record request") : "Create link"}</Button>
             </DialogFooter>
           </form>
         )}

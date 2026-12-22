@@ -91,7 +91,7 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
@@ -106,6 +106,8 @@ export async function getClientDetail(id: string) {
     supabase.from("events").select("id, title, kind, starts_at, meet_url, location")
       .eq("client_id", id).neq("status", "cancelled").gte("starts_at", now.toISOString()).order("starts_at").limit(5),
     supabase.from("content_shares").select("shared_at, content_items(id, title, url, provider)")
+      .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
+    supabase.from("content_folder_shares").select("shared_at, content_folders(id, name)")
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
     listAssignables(),
   ])
@@ -123,6 +125,7 @@ export async function getClientDetail(id: string) {
     subscriptions: subscriptions.data ?? [],
     events: (events.data ?? []).map((e) => ({ ...e, when: formatWhen(e.starts_at, workspace.timezone, now) })),
     shares: shares.data ?? [],
+    folders: (folderShares.data ?? []).flatMap((s) => s.content_folders ?? []),
     allPrograms: assignables.programs,
     allPlans: assignables.plans,
   }

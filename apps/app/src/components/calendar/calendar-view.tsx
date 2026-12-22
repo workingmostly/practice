@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -35,10 +35,20 @@ function label(date: string, opts: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))
 }
 
-const KIND_STYLE: Record<string, string> = {
-  session: "bg-[#E6EEF9] text-[#1F3A5F] border-[#C9D8EE]",
-  check_in: "bg-[#E8F3EC] text-[#1E4D33] border-[#C8E2D2]",
-  other: "bg-muted text-foreground border-hairline",
+/**
+ * Practice's own events are in colour, by kind. What's only in Google Calendar is grey. Each has a pale fill
+ * and a solid edge, and `key` is that edge's colour, for the legend.
+ */
+const KIND_STYLE: Record<string, { event: string; key: string }> = {
+  session: { event: "bg-[#E6EEF9] text-[#1F3A5F] border-[#C9D8EE] border-l-3 border-l-[#5B8BD0]", key: "bg-[#5B8BD0]" },
+  check_in: { event: "bg-[#E8F3EC] text-[#1E4D33] border-[#C8E2D2] border-l-3 border-l-[#4FA374]", key: "bg-[#4FA374]" },
+  other: { event: "bg-[#F8EFDC] text-[#5C4419] border-[#EADCBD] border-l-3 border-l-[#D9A441]", key: "bg-[#D9A441]" },
+}
+const GOOGLE_STYLE = { event: "bg-muted text-foreground border-hairline border-l-3 border-l-[#A8A39A]", key: "bg-[#A8A39A]" }
+
+/** An event from Google counts as Practice's once it's a session, a check-in or a client's, as on the homepage. */
+function styleOf(e: CalEvent) {
+  return e.source === "google" && e.kind === "other" && !e.client ? GOOGLE_STYLE.event : (KIND_STYLE[e.kind] ?? KIND_STYLE.other).event
 }
 
 export function CalendarView({
@@ -134,7 +144,7 @@ export function CalendarView({
 
   return (
     <div
-      className="flex min-h-0 flex-col"
+      className="flex min-h-0 flex-col md:flex-1"
       onPointerDownCapture={() => { dismissing.current = Boolean(viewed) }}
       onClick={() => { dismissing.current = false }}
     >
@@ -160,6 +170,7 @@ export function CalendarView({
           <Plus /> New event
         </Button>
       </div>
+      {googleConnected || events.some((e) => e.source === "google") ? <Legend /> : null}
       <GoogleResult />
       {!googleConnected ? <ConnectGoogle state={googleConnect} /> : null}
 
@@ -168,7 +179,7 @@ export function CalendarView({
         <Agenda days={view === "month" ? Array.from({ length: 42 }, (_, i) => addDays(mondayOf(addMonths(date, 0).slice(0, 8) + "01"), i)).filter((d) => d.slice(0, 7) === date.slice(0, 7)) : days} byDay={byDay} today={today} onOpen={openEvent} />
       </div>
 
-      <div className="hidden min-h-0 flex-1 md:block">
+      <div className="hidden min-h-80 flex-1 md:flex md:flex-col">
         {view === "month" ? (
           <MonthGrid date={date} today={today} byDay={byDay} onOpen={openEvent} onDay={(d) => go({ view: "day", date: d })} />
         ) : (
@@ -190,9 +201,32 @@ export function CalendarView({
 type OpenEvent = (e: CalEvent, anchor: HTMLElement) => void
 type Placed = { e: CalEvent; day: string; startMin: number; endMin: number; time: string; allDay: boolean }
 
+const LEGEND = [
+  { from: "Practice", kinds: [["Session", KIND_STYLE.session.key], ["Check-in", KIND_STYLE.check_in.key], ["Other", KIND_STYLE.other.key]] },
+  { from: "Google Calendar", kinds: [["Event", GOOGLE_STYLE.key]] },
+]
+
+/** What the colours mean: where an event is from, then what kind it is. */
+function Legend() {
+  return (
+    <dl aria-label="Event colours" className="flex flex-wrap items-center gap-x-8 gap-y-1.5 px-4 pb-3 text-xs sm:px-6">
+      {LEGEND.map((g) => (
+        <div key={g.from} className="flex items-center gap-3">
+          <dt className="font-medium">{g.from}:</dt>
+          {g.kinds.map(([label, key]) => (
+            <dd key={label} className="flex items-center gap-1.5 text-muted-foreground">
+              <span aria-hidden className={cn("size-2.5 rounded-[3px]", key)} />{label}
+            </dd>
+          ))}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function Chip({ p, onOpen }: { p: Placed; onOpen: OpenEvent }) {
   return (
-    <button onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
+    <button onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", styleOf(p.e))}>
       <span className="tabular-nums opacity-70">{p.time}</span> {p.e.title}
     </button>
   )
@@ -205,8 +239,8 @@ function MonthGrid({ date, today, byDay, onOpen, onDay }: {
   const start = mondayOf(first)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
   return (
-    <div className="border-t border-hairline">
-      <div className="grid grid-cols-7 border-b border-hairline text-xs text-muted-foreground">
+    <div className="min-h-0 flex-1 overflow-y-auto border-t border-hairline">
+      <div className="sticky top-0 z-10 grid grid-cols-7 border-b border-hairline bg-background text-xs text-muted-foreground">
         {WEEKDAYS.map((d) => <div key={d} className="px-2 py-1.5">{d}</div>)}
       </div>
       <div className="grid grid-cols-7">
@@ -229,12 +263,19 @@ function MonthGrid({ date, today, byDay, onOpen, onDay }: {
   )
 }
 
+/** Where the times were scrolled to, so moving to the next week or day stays at the same time. */
+let lastScroll = 0
+
 function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
   days: string[]; today: string; byDay: Map<string, Placed[]>; onOpen: OpenEvent; onSlot: (d: string, h: number) => void
 }) {
   const hours = Array.from({ length: HOURS_TO - HOURS_FROM }, (_, i) => HOURS_FROM + i)
+  const scroller = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = lastScroll }, [])
   return (
-    <div className="border-t border-hairline">
+    <div ref={scroller} onScroll={(ev) => { lastScroll = ev.currentTarget.scrollTop }} className="min-h-0 flex-1 overflow-y-auto border-t border-hairline">
+      {/* The days, and anything all day, stay put while the times scroll under them. */}
+      <div className="sticky top-0 z-10 bg-background">
       <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
         <div />
         {days.map((d) => (
@@ -250,12 +291,13 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
           {days.map((d) => (
             <div key={d} className="grid content-start gap-0.5 border-l border-hairline p-1">
               {(byDay.get(d) ?? []).filter((p) => p.allDay).map((p) => (
-                <button key={p.e.id} onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>{p.e.title}</button>
+                <button key={p.e.id} onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs", styleOf(p.e))}>{p.e.title}</button>
               ))}
             </div>
           ))}
         </div>
       ) : null}
+      </div>
       <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
         <div>
           {hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[11px] text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</div>)}
@@ -275,7 +317,7 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
                   key={p.e.id}
                   onClick={(ev) => onOpen(p.e, ev.currentTarget)}
                   style={{ top, height, left: `calc(${(column / columns) * 100}% + 4px)`, width: `calc(${100 / columns}% - ${columns > 1 ? 6 : 8}px)` }}
-                  className={cn("absolute overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}
+                  className={cn("absolute overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", styleOf(p.e))}
                 >
                   <div className="truncate font-medium">{p.e.title}</div>
                   <div className="truncate opacity-70">{p.time}{p.e.meetUrl ? " · Meet" : p.e.location ? ` · ${p.e.location}` : ""}</div>
@@ -302,7 +344,7 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
           <ul className="grid gap-1.5">
             {(byDay.get(d) ?? []).map((p) => (
               <li key={p.e.id}>
-                <button onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm", KIND_STYLE[p.e.kind] ?? KIND_STYLE.other)}>
+                <button onClick={(ev) => onOpen(p.e, ev.currentTarget)} className={cn("flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm", styleOf(p.e))}>
                   <span className="w-12 shrink-0 tabular-nums">{p.time}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{p.e.title}</span>
                   {p.e.meetUrl ? <Video className="size-4 shrink-0" /> : null}

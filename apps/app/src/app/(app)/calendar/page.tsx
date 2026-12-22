@@ -29,8 +29,9 @@ async function CalendarTabs({ searchParams }: { searchParams: PageProps<"/calend
   const sp = await searchParams
   const tab = sp.tab === "check-ins" ? "check-ins" : "schedule"
   return (
-    <>
-      <PageHeader title="Calendar">
+    // The schedule fills the pane on bigger screens, so its times scroll and everything above them stays.
+    <div className={cn(tab === "schedule" && "md:flex md:h-full md:flex-col")}>
+      <PageHeader title="Calendar" className="shrink-0">
         <nav className="flex gap-5 overflow-x-auto px-4 sm:px-6">
           {[{ v: "schedule", l: "Schedule", href: "/calendar" }, { v: "check-ins", l: "Check-ins", href: "/calendar?tab=check-ins" }].map((t) => (
             <Link
@@ -47,7 +48,7 @@ async function CalendarTabs({ searchParams }: { searchParams: PageProps<"/calend
       <Suspense key={tab} fallback={<div className="p-6"><Skeleton className="h-[560px] rounded-xl" /></div>}>
         {tab === "check-ins" ? <CheckInsList status={typeof sp.status === "string" ? sp.status : undefined} /> : <Calendar searchParams={searchParams} />}
       </Suspense>
-    </>
+    </div>
   )
 }
 

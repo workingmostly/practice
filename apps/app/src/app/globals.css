@@ -8,6 +8,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-brand: var(--brand);
+  --color-brand-text: var(--brand-on-tint);
   --color-success: var(--success);
   --color-subtle: var(--subtle);
   --color-hairline: var(--hairline);
@@ -93,7 +94,10 @@
   --sidebar-ring: #B4AFA7;
   --pane-shadow: var(--brand-pane-shadow);
   --card-shadow: var(--brand-card-shadow);
+  /* Orange means "needs a look" or "now": unread counts, what's next, today. Never buttons.
+     Solid with white for new things; a light tint with this darker orange for the rest. */
   --brand: var(--brand-accent);
+  --brand-on-tint: #A8440F;
   --success: var(--brand-green);
   --subtle: var(--brand-grey-2);
   --hairline: var(--brand-line-2);
@@ -129,6 +133,7 @@
   --pane-shadow: 0 0 0 1px rgba(255, 255, 255, .05);
   --card-shadow: 0 0 0 1px rgba(255, 255, 255, .06);
   --subtle: #7A756E;
+  --brand-on-tint: #F4A47C;
   --hairline: #2A2826;
 }
 

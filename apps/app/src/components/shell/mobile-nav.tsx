@@ -111,7 +111,7 @@ function TabBar({ meta, offers, pathname }: BarProps & { pathname: string }) {
 function Badge({ meta }: { meta: Promise<NavMeta> }) {
   const n = use(meta).inbox
   return n ? (
-    <span className="absolute top-2 left-1/2 ml-2 min-w-[18px] rounded-full bg-brand px-1 text-center text-[10px] leading-[18px] font-semibold text-white">{n}</span>
+    <span className="absolute top-2 left-1/2 ml-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] leading-none font-semibold text-white">{n}</span>
   ) : null
 }
 
@@ -144,7 +144,7 @@ function Tile({ item, note, active, onNavigate }: { item: NavItem; note?: string
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{item.label}</span>
           {/* Always a line for the note, so every label sits at the same height. */}
-          <span className={cn("block h-4 truncate text-[11px]/4", active ? "text-background/70" : "text-muted-foreground")}>{note}</span>
+          <span className={cn("block h-4 truncate text-[11px]/4", active ? "text-background/70" : "font-medium text-brand-text")}>{note}</span>
         </span>
       </Link>
     </li>

@@ -132,11 +132,11 @@ function Gate({ offers, item, children }: { offers: Promise<Offers>; item: NavIt
 
 type MetaProps = { meta: Promise<NavMeta>; k: NavItem["key"] }
 
-/** Beside the item's name: "3", "Check-in 14:00". */
+/** No tabular-nums on these: its "1" has a wide foot, which looks low and off-centre in a circle. Beside the item's name: unread messages in solid orange, and "Check-in 14:00" or "1 unpaid" in a tint of it. */
 function Meta({ meta, k }: MetaProps) {
   const value = use(meta)[k]
   return value ? (
-    <span className="min-w-[18px] shrink-0 rounded-full bg-foreground/[.07] px-1.5 text-center text-[11px]/[18px] font-medium text-muted-foreground tabular-nums">{value}</span>
+    <span className={cn("flex h-[18px] shrink-0 items-center justify-center rounded-full text-[11px] leading-none", k === "inbox" ? "min-w-[18px] bg-brand px-1 font-semibold text-white" : "bg-brand/[.14] px-1.5 font-medium text-brand-text")}>{value}</span>
   ) : null
 }
 
@@ -152,7 +152,7 @@ function IconBadge({ meta, k, collapsed }: MetaProps & { collapsed: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "absolute rounded-full bg-brand text-center text-[9px]/[14px] font-semibold text-white tabular-nums ring-2 transition-[opacity,scale]",
+        "absolute flex items-center justify-center rounded-full bg-brand text-[9px] leading-none font-semibold text-white ring-2 transition-[opacity,scale]",
         count ? "-top-1.5 left-[11px] h-3.5 min-w-3.5 px-[3px]" : "-top-0.5 -right-0.5 size-2",
         SIDEBAR_MOTION,
         collapsed ? "ring-sidebar" : "scale-50 opacity-0 ring-transparent",

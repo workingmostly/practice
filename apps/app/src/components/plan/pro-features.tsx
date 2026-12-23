@@ -1,8 +1,9 @@
-import { Globe, MessageSquareText } from "lucide-react"
+import { EyeOff, Globe, MessageSquareText } from "lucide-react"
 
 const EXTRAS = [
   { icon: MessageSquareText, text: "Ask Claude or ChatGPT about your practice" },
-  { icon: Globe, text: "Your profile on your own domain, without “Powered by Practice”" },
+  { icon: EyeOff, text: "Hide “Powered by Practice” on your profile" },
+  { icon: Globe, text: "Use your own domain" },
 ]
 
 /** What Pro adds besides seats, where they're already choosing how many. */

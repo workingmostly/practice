@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=202612212022">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612221200">
+<link rel="stylesheet" href="styles.css?v=202612231810">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -610,25 +610,26 @@
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Training plans and nutrition</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Payments and calendar</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Your public profile</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>No transaction fees</li>
       </ul>
       <a class="btn" href="#start">Join the waitlist</a>
     </div>
     <div class="plan plan--pay">
-      <p class="plan__name">Pro</p>
+      <p class="plan__name"><span class="pro-badge"><svg width="12" height="9" aria-hidden="true"><use href="#logo"/></svg>Pro</span></p>
       <p class="plan__price"><b data-price>£2</b><span>per client<br>a month</span></p>
       <p class="plan__desc">For each active client after your first two. Never more than <span data-cap>£100</span> a month.</p>
       <ul class="ticks">
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Everything in Free</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Only pay for the clients you’re coaching</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Ask Claude or ChatGPT about your practice</li>
-        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Your own domain, without “Powered by Practice”</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Hide “Powered by Practice” on your profile</li>
+        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Use your own domain</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Pause a client, stop paying for them</li>
-        <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>No cut of what your clients pay you</li>
       </ul>
       <div class="est">
-        <div class="est__row"><label for="clients-range">If you have</label><span><output id="clients-out" for="clients-range">12</output> clients</span></div>
-        <input id="clients-range" class="est__range" type="range" min="1" max="80" value="12" style="--p: .1392">
-        <div class="est__row est__res"><span id="calc-breakdown">You’d pay</span><span><b id="calc-cost">£20</b> a month</span></div>
+        <div class="est__row"><label for="clients-range">If you have</label><span><output id="clients-out" for="clients-range">10</output> clients</span></div>
+        <input id="clients-range" class="est__range" type="range" min="1" max="80" value="10" style="--p: .1139">
+        <div class="est__row est__res"><span id="calc-breakdown">You’d pay</span><span><b id="calc-cost">£16</b> a month</span></div>
       </div>
     </div>
     <div class="plan plan--gym">
@@ -647,6 +648,7 @@
       <p class="ai__kicker"><svg width="16" height="16" aria-hidden="true"><use href="#i-ai"/></svg>AI assistants</p>
       <h2 id="ai-h">Ask AI about your practice</h2>
       <p class="lead">Connect Claude or ChatGPT and ask about your clients, calendar and payments, the way you’d ask a colleague. It can read your practice, but it can’t change, send or delete anything.</p>
+      <a class="ai__pro" href="#pricing">Included with <span class="pro-badge"><svg width="12" height="9" aria-hidden="true"><use href="#logo"/></svg>Pro</span></a>
     </div>
 
     <div class="ai__demo">

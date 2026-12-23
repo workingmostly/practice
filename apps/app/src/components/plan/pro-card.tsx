@@ -24,7 +24,7 @@ export function ProCard({ action }: { action: React.ReactNode }) {
       <ul className="mt-5 grid gap-3 sm:grid-cols-3">
         <Extra text={`${pounds(SEAT_PENCE)} a month for each extra client`}><Clients /></Extra>
         <Extra text="Ask Claude or ChatGPT about your practice"><Question /></Extra>
-        <Extra text="Your own domain, without “Powered by Practice”"><Profile /></Extra>
+        <Extra text="Hide “Powered by Practice”, and use your own domain"><Profile /></Extra>
       </ul>
     </section>
   )

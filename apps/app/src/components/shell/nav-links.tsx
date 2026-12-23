@@ -132,11 +132,11 @@ function Gate({ offers, item, children }: { offers: Promise<Offers>; item: NavIt
 
 type MetaProps = { meta: Promise<NavMeta>; k: NavItem["key"] }
 
-/** No tabular-nums on these: its "1" has a wide foot, which looks low and off-centre in a circle. Beside the item's name: unread messages in solid orange, and "Check-in 14:00" or "1 unpaid" in a tint of it. */
+/** No tabular-nums on these: its "1" has a wide foot, which looks low and off-centre in a circle. Beside the item's name: "3", "Check-in 14:00", "1 unpaid", all styled the same. A bare count is a circle. */
 function Meta({ meta, k }: MetaProps) {
   const value = use(meta)[k]
   return value ? (
-    <span className={cn("flex h-[18px] shrink-0 items-center justify-center rounded-full text-[11px] leading-none", k === "inbox" ? "min-w-[18px] bg-brand px-1 font-semibold text-white" : "bg-brand/[.14] px-1.5 font-medium text-brand-text")}>{value}</span>
+    <span className={cn("flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand/[.14] text-[11px] leading-none font-medium text-brand-text", /^\d+$/.test(value) ? "px-1" : "px-1.5")}>{value}</span>
   ) : null
 }
 

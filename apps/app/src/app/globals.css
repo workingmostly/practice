@@ -95,7 +95,7 @@
   --pane-shadow: var(--brand-pane-shadow);
   --card-shadow: var(--brand-card-shadow);
   /* Orange means "needs a look" or "now": unread counts, what's next, today. Never buttons.
-     Solid with white for new things; a light tint with this darker orange for the rest. */
+     Labels are a light tint with this darker orange text; only dots and small icon badges are solid. */
   --brand: var(--brand-accent);
   --brand-on-tint: #A8440F;
   --success: var(--brand-green);

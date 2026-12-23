@@ -174,9 +174,9 @@ h3 { font-size: clamp(22px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -.02
 .side__search kbd:first-of-type { margin-left: auto; }
 .side__item { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px 0 9px; border-radius: 9px; color: var(--ink); font-weight: 500; white-space: nowrap; }
 .side__item svg { color: var(--grey); flex-shrink: 0; }
-/* The app's notification colour: solid orange for new things, a tint for what's next or owed. Never buttons. */
+/* The app's notification colour, for counts and what's next. Never buttons. */
 .side__item em { display: flex; align-items: center; justify-content: center; height: 18px; margin-left: -4px; padding: 0 6px; border-radius: 99px; background: rgba(232, 105, 43, .14); color: #A8440F; font-style: normal; font-size: 10.5px; line-height: 1; font-weight: 500; transition: opacity .3s; }
-.side__item em[data-meta-inbox] { min-width: 18px; padding: 0 4px; background: var(--acc); color: #fff; font-weight: 600; }
+.side__item em[data-meta-inbox] { min-width: 18px; padding: 0 4px; }
 .side__item em:empty { display: none; }
 .side__item.is-on { background: #fff; box-shadow: 0 1px 2px rgba(17, 17, 17, .06), 0 0 0 1px rgba(17, 17, 17, .04); }
 .side__item.is-on svg { color: var(--ink); }
@@ -1365,7 +1365,7 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 /* 06 profile: the profile on a phone, and the enquiry it sends to your inbox */
 .sk--inbox { width: 320px; padding: 14px 14px 12px; }
 .sk__kick { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.sk__kick em { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: var(--acc); color: #fff; font-style: normal; font-size: 11px; font-weight: 600; }
+.sk__kick em { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: rgba(232, 105, 43, .14); color: #A8440F; font-style: normal; font-size: 11px; font-weight: 500; }
 .enq { padding: 12px; border-radius: 12px; background: #F7F5F2; }
 .enq p { margin-top: 10px; font-size: 12.5px; color: var(--body); line-height: 1.45; }
 .enq__acts { display: flex; gap: 6px; margin-top: 12px; }

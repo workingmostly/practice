@@ -53,15 +53,20 @@ export function SidebarFrame({ menu, search, nav, feature }: { menu: React.React
           collapsed ? "w-[64px]" : "w-[232px]",
         )}
       >
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+        <div className="relative z-10 grid grid-cols-[minmax(0,1fr)] gap-3">
           {menu}
           {search}
         </div>
-        {/* Only the links scroll. */}
-        <div className="-mx-3 min-h-0 flex-1 overflow-y-auto px-3">{nav}</div>
+        {/*
+          Only the links scroll. They start halfway up behind the search box, so they slip under it. The card floats over the end of them: it's sticky, so links pass underneath
+          and the last one still scrolls clear. The strip behind its lower half hides them below it.
+        */}
+        <div className="scroll-fade -mx-3 -mt-[34px] -mb-4 flex min-h-0 flex-1 scroll-pt-10 flex-col overflow-y-auto px-3 pt-[34px]">
+          <div className="flex-1 shrink-0 basis-auto pb-4">{nav}</div>
+          <div data-floating className="sticky bottom-0 z-10 shrink-0 pb-3 before:absolute before:inset-x-0 before:bottom-0 before:-z-10 before:h-1/2 before:bg-sidebar empty:hidden">{feature}</div>
+        </div>
         {/* The toggle is the last row, so it sits in one fixed place in both states. Help is in the menu at the top. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          {feature}
+        <div className="relative grid grid-cols-[minmax(0,1fr)]">
           <button
             type="button"
             onClick={toggle}

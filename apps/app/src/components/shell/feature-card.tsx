@@ -60,7 +60,7 @@ export function FeatureCard({ skip }: { skip: Promise<string[]> }) {
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-xl bg-background shadow-[0_0_0_1px_rgba(17,17,17,.05),0_1px_3px_rgba(17,17,17,.06)]",
+        "group relative overflow-hidden rounded-xl bg-background shadow-[0_0_0_1px_rgba(17,17,17,.06),0_-6px_20px_rgba(17,17,17,.10),0_2px_6px_rgba(17,17,17,.06)] dark:shadow-[0_0_0_1px_rgba(255,255,255,.08),0_-8px_24px_rgba(0,0,0,.7)]",
         leaving
           ? "pointer-events-none animate-out fill-mode-forwards duration-[260ms] ease-in fade-out slide-out-to-left-[110%]"
           : "animate-in duration-300 fade-in slide-in-from-bottom-1",

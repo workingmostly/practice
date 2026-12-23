@@ -154,3 +154,21 @@
     cursor: pointer;
   }
 }
+/*
+ * A scrolling list whose edges fade where there's more to scroll to, and are crisp where there isn't.
+ * With a card floating over the end ([data-floating]), links go under that instead of fading.
+ * Browsers without scroll timelines just clip, as before.
+ */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-bottom { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes fade-top { from { --fade-top: 0px; } to { --fade-top: 28px; } }
+@keyframes fade-bottom { from { --fade-bottom: 28px; } to { --fade-bottom: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .scroll-fade {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+    animation: fade-top linear both, fade-bottom linear both;
+    animation-timeline: scroll(self), scroll(self);
+    animation-range: 0px 28px, calc(100% - 28px) 100%;
+  }
+  .scroll-fade:has(> [data-floating]:not(:empty)) { animation-name: fade-top, none; }
+}

@@ -991,10 +991,44 @@ export type Database = {
           },
         ]
       }
+      practice_domains: {
+        Row: {
+          created_at: string
+          domain: string
+          live_at: string | null
+          proof: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          domain: string
+          live_at?: string | null
+          proof?: string | null
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          live_at?: string | null
+          proof?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_domains_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_plans: {
         Row: {
           cancel_at_period_end: boolean
           card_brand: string | null
+          card_issuer: string | null
           card_last4: string | null
           checkout_session_id: string | null
           period_end: string | null
@@ -1010,6 +1044,7 @@ export type Database = {
         Insert: {
           cancel_at_period_end?: boolean
           card_brand?: string | null
+          card_issuer?: string | null
           card_last4?: string | null
           checkout_session_id?: string | null
           period_end?: string | null
@@ -1024,6 +1059,7 @@ export type Database = {
         Update: {
           cancel_at_period_end?: boolean
           card_brand?: string | null
+          card_issuer?: string | null
           card_last4?: string | null
           checkout_session_id?: string | null
           period_end?: string | null
@@ -1749,6 +1785,8 @@ export type Database = {
         Returns: string
       }
       get_payment_request: { Args: { p_token: string }; Returns: Json }
+      domain_profile: { Args: { p_domain: string }; Returns: Json }
+      profile_domain: { Args: { p_handle: string }; Returns: string | null }
       get_public_profile: { Args: { p_handle: string }; Returns: Json }
       get_shared_folder: { Args: { p_token: string }; Returns: Json }
       get_shared_program: { Args: { p_token: string }; Returns: Json }

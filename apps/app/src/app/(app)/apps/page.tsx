@@ -2,10 +2,11 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ChevronDown } from "lucide-react"
-import { AppToggle } from "@/components/apps/app-toggle"
+import { AppButton } from "@/components/apps/app-button"
 import { PlayerCard } from "@/components/apps/player-card"
 import { AppIcon } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
+import { StatusBadge } from "@/components/status-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { APP_GUIDES } from "@/lib/app-guides"
 import { NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
@@ -33,7 +34,7 @@ const SUPPORT: Record<string, { how: "sync" | "guided"; soon?: boolean; text: st
 type Kind = "training" | "nutrition"
 
 /**
- * Apps: the training and nutrition apps the coach and their clients use, a tab each. Turn on the ones the
+ * Apps: the training and nutrition apps the coach and their clients use, a tab each. Add the ones the
  * practice works with; each says how programs get there and how to keep up with clients who log in it.
  */
 export default function Page({ searchParams }: PageProps<"/apps">) {
@@ -87,8 +88,8 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
       <PageBody className="grid max-w-5xl gap-10">
         <Section
           description={tab === "training"
-            ? "Every client can follow their program in Practice. Turn on the apps you'll also let clients use: their plan link then shows how to get their program into each one."
-            : "Turn on the apps you'll let clients log food in."}
+            ? "Every client can follow their program in Practice. Add the apps you'll also let clients use: their plan link then shows how to get their program into each one."
+            : "Add the apps you'll let clients log food in."}
         >
           {tab === "training" ? (
             <PlayerCard />
@@ -124,13 +125,14 @@ function AppCard({ app, on, owner, clients }: { app: App; on: boolean; owner: bo
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
             {app.label}
-            {SUPPORT[app.value] ? <SupportBadge {...SUPPORT[app.value]} /> : null}
+            <StatusBadge on={on}>{on ? "Added" : "Not added"}</StatusBadge>
           </p>
           <p className="text-xs text-muted-foreground">
+            {SUPPORT[app.value] ? `${supportLabel(SUPPORT[app.value])} · ` : ""}
             {clients.length === 1 ? "1 client uses it" : clients.length ? `${clients.length} clients use it` : "No clients use it yet"}
           </p>
         </div>
-        <AppToggle app={app.value} label={app.label} on={on} disabled={!owner} />
+        {owner ? <AppButton app={app.value} label={app.label} on={on} clients={clients.length} /> : null}
       </div>
       {SUPPORT[app.value] ? <p className="mt-3 text-sm">{SUPPORT[app.value].text}</p> : null}
       {g ? (
@@ -157,13 +159,5 @@ function AppCard({ app, on, owner, clients }: { app: App; on: boolean; owner: bo
   )
 }
 
-function SupportBadge({ how, soon }: { how: "sync" | "guided"; soon?: boolean }) {
-  return (
-    <span className={cn(
-      "rounded-full px-2 py-0.5 text-[11px] font-normal",
-      how === "sync" && !soon ? "bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground",
-    )}>
-      {how === "sync" ? (soon ? "Automatic sync coming soon" : "Syncs automatically") : "Client copies it in"}
-    </span>
-  )
-}
+const supportLabel = ({ how, soon }: { how: "sync" | "guided"; soon?: boolean }) =>
+  how === "guided" ? "Client copies it in" : soon ? "Automatic sync coming soon" : "Syncs automatically"

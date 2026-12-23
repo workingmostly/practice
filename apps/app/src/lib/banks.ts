@@ -141,6 +141,15 @@ export function bankById(id: string | null | undefined): Bank | null {
   return id && id in B ? bank(id as BankId) : null
 }
 
+/** The bank a card's issuer name means, if it's one we know: "MONZO BANK LTD" is Monzo. */
+export function bankForIssuer(issuer: string | null | undefined): Bank | null {
+  const words = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `
+  const name = words(issuer ?? "")
+  // The longest name that fits: "Bank of Scotland" is inside "Royal Bank of Scotland".
+  const hit = (Object.keys(B) as BankId[]).filter((id) => name.includes(words(B[id].name))).sort((a, b) => B[b].name.length - B[a].name.length)[0]
+  return hit ? bank(hit) : null
+}
+
 /** A favicon-sized logo for the bank, from its own website. */
 export function bankLogoUrl(b: Bank) {
   return `https://www.google.com/s2/favicons?domain=${b.domain}&sz=64`

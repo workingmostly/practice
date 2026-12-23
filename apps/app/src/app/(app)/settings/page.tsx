@@ -2,14 +2,16 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Download } from "lucide-react"
-import { ClientAvatar } from "@/components/clients/client-avatar"
+import { AppIcon, ClientAvatar } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { AddSeatsButton } from "@/components/plan/plan-buttons"
 import { PlanPage } from "@/components/plan/plan-page"
+import { ProBadge } from "@/components/plan/pro-badge"
 import { BusinessForm } from "@/components/settings/business-form"
 import { PracticeImage } from "@/components/settings/practice-image"
 import { DeleteAccount, DisconnectButton } from "@/components/settings/danger-zone"
 import { McpSetup } from "@/components/settings/mcp-setup"
+import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getScope, getUser } from "@/lib/dal"
@@ -80,7 +82,7 @@ const CONNECTION_GROUPS: { title: string; description: string; items: Connection
     items: [
       { provider: "google", label: "Google Calendar", icon: "/icons/googlecalendar.png", detail: "Two-way sync with your Google Calendar, and Meet links on check-ins." },
       { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
-      { provider: "typeform", label: "Typeform", icon: "", detail: "Form responses arrive in your Inbox." },
+      { provider: "typeform", label: "Typeform", icon: "/icons/typeform.png", detail: "Form responses arrive in your Inbox." },
     ],
   },
   {
@@ -149,13 +151,11 @@ async function Connections() {
               const connected = c.provider === "stripe" ? Boolean(stripeAcct?.charges_enabled) : row?.status === "connected"
               return (
                 <li key={c.provider} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  {c.icon ? <img src={c.icon} alt="" className="size-8 rounded-md" /> : <div className="grid size-8 place-items-center rounded-md bg-foreground text-xs font-semibold text-background">T</div>}
+                  <AppIcon src={c.icon} label="" className="size-8 rounded-md" />
                   <div className="min-w-48 flex-1">
                     <div className="flex items-center gap-2 font-medium">
                       {c.label}
-                      <span className={connected ? "rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-normal text-emerald-800" : "rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground"}>
-                        {connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}
-                      </span>
+                      <StatusBadge on={connected}>{connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}</StatusBadge>
                     </div>
                     <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
                   </div>
@@ -192,7 +192,7 @@ async function AiAssistants() {
   const aiApps = grants.map((g) => ({ id: g.client.id, name: g.client.name || "AI app", since: formatDay(g.granted_at, workspace.timezone) }))
   return (
     <Section id="mcp" title="Connect to ChatGPT or Claude">
-      <McpSetup url={`${env.siteUrl}/api/mcp`} apps={aiApps} upgrade={plan.live ? null : <>Part of Pro.{plan.owner ? <AddSeatsButton plan={plan} /> : null}</>} />
+      <McpSetup url={`${env.siteUrl}/api/mcp`} apps={aiApps} upgrade={plan.live ? null : <><ProBadge />{plan.owner ? <AddSeatsButton plan={plan} /> : null}</>} />
     </Section>
   )
 }

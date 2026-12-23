@@ -23,6 +23,10 @@ export const roomFor = (active: number, reserved = 0) => Math.max(active, FREE_C
 export const pounds = (pence: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: pence % 100 ? 2 : 0 }).format(pence / 100)
 
+const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" }
+export type SavedCard = { brand: string; last4: string; /** The bank, when Stripe says. */ issuer: string | null }
+export const cardName = (card: SavedCard) => `${BRANDS[card.brand] ?? "Card"} ending ${card.last4}`
+
 const LIVE = ["active", "trialing", "past_due"]
 /** Whether a Stripe status lets the practice go past the free clients. The same list is in enforce_client_limit(). */
 export const isLive = (status: string | null | undefined) => LIVE.includes(status ?? "")
@@ -42,7 +46,8 @@ export type Plan = {
   /** When it stops, if they've cancelled. */
   endsOn: string | null
   renewsOn: string | null
-  card: { brand: string; last4: string } | null
+  /** The card saved for paying Practice. It can be added before they go Pro. */
+  card: SavedCard | null
   owner: boolean
 }
 

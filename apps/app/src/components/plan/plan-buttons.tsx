@@ -27,11 +27,11 @@ export function RemoveSeatsButton({ plan: { active, reserved, renewsOn } }: { pl
 }
 
 /** Opens Stripe's page for the card and billing details. */
-export function PortalButton({ card = false, primary }: { card?: boolean; primary?: boolean }) {
+export function PortalButton({ card = false, saved = true, primary }: { card?: boolean; /** Whether there's a card to change, or one to add. */ saved?: boolean; primary?: boolean }) {
   const [pending, start] = useTransition()
   return (
     <Button size="sm" variant={primary ? "default" : card ? "outline" : "ghost"} disabled={pending} onClick={() => start(async () => { const r = await openPlanPortal(card); if (r?.error) toast.error(r.error) })}>
-      {pending ? <Loader2 className="animate-spin" /> : null}{card ? "Update card" : "Billing details"}
+      {pending ? <Loader2 className="animate-spin" /> : null}{!card ? "Billing details" : saved ? "Change card" : "Add card"}
     </Button>
   )
 }

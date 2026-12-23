@@ -44,7 +44,7 @@ export function PlanNotice({ plan }: { plan: Plan }) {
   return (
     <Link href="/settings?tab=subscription" className="flex items-center gap-4 border-b border-hairline px-4 py-2.5 text-sm hover:bg-muted/40 sm:px-6">
       <span className="flex min-w-0 flex-1 items-start gap-1.5"><TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />{problem}</span>
-      <span className="shrink-0 font-medium">{plan.pastDue ? "Update card" : "Go Pro"}</span>
+      <span className="shrink-0 font-medium">{plan.pastDue ? "Change card" : "Go Pro"}</span>
     </Link>
   )
 }
@@ -57,7 +57,7 @@ export function PlanAlert({ plan }: { plan: Plan }) {
     <Link href="/settings?tab=subscription" className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
       <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
       <span className="flex-1">{problem}</span>
-      <span className="shrink-0 font-medium">{plan.pastDue ? "Update card" : "Go Pro"}</span>
+      <span className="shrink-0 font-medium">{plan.pastDue ? "Change card" : "Go Pro"}</span>
     </Link>
   )
 }

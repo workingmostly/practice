@@ -15,7 +15,7 @@ import type { Database } from "@/lib/supabase/types"
  */
 
 type Db = SupabaseClient<Database>
-type Card = { id: string; card?: { brand: string; last4: string } | null }
+type Card = { id: string; card?: { brand: string; last4: string; /** The bank. Stripe leaves it out for many cards. */ issuer?: string | null } | null }
 type StripePlan = {
   id: string; status: string; cancel_at_period_end: boolean; created: number; metadata: Record<string, string>
   default_payment_method: Card | null
@@ -102,10 +102,19 @@ export async function refreshPlan(wsId: string): Promise<boolean> {
   })
   // The one that's running, else the latest. An abandoned first payment isn't a plan.
   const sub = subs.find((s) => isLive(s.status)) ?? subs.filter((s) => !s.status.startsWith("incomplete")).sort((a, b) => b.created - a.created)[0]
-  if (!sub) return false
+  if (!sub) {
+    // No plan yet, but they may have added a card ready for one.
+    const customer = await stripe<StripePlan["customer"]>("GET", `customers/${row.stripe_customer_id}`, { expand: ["invoice_settings.default_payment_method"] })
+    const saved = customer.invoice_settings?.default_payment_method?.card
+    if (saved?.last4 !== (row.card_last4 ?? undefined) || saved?.brand !== (row.card_brand ?? undefined) || (saved?.issuer ?? null) !== row.card_issuer) {
+      const { error } = await admin.from("practice_plans").update({ card_brand: saved?.brand ?? null, card_last4: saved?.last4 ?? null, card_issuer: saved?.issuer ?? null }).eq("workspace_id", wsId)
+      if (error) throw new Error(error.message)
+    }
+    return false
+  }
   const card = sub.default_payment_method ?? sub.customer.invoice_settings?.default_payment_method ?? null
   if (isLive(sub.status) && sub.default_payment_method) {
-    // Checkout ties the card to the subscription; "Update card" changes the customer's. Keep one, so updating works.
+    // Checkout ties the card to the subscription; "Change card" changes the customer's. Keep one, so updating works.
     await stripe("POST", `customers/${sub.customer.id}`, { invoice_settings: { default_payment_method: sub.default_payment_method.id } })
     await stripe("POST", `subscriptions/${sub.id}`, { default_payment_method: "" })
   }
@@ -114,7 +123,7 @@ export async function refreshPlan(wsId: string): Promise<boolean> {
     stripe_subscription_id: sub.id, status: sub.status, seats: item?.quantity ?? 0, reserved: Number(sub.metadata.reserved) || 0,
     period_end: item ? new Date(item.current_period_end * 1000).toISOString() : null,
     cancel_at_period_end: sub.cancel_at_period_end,
-    card_brand: card?.card?.brand ?? null, card_last4: card?.card?.last4 ?? null,
+    card_brand: card?.card?.brand ?? null, card_last4: card?.card?.last4 ?? null, card_issuer: card?.card?.issuer ?? null,
   }).eq("workspace_id", wsId)
   if (error) throw new Error(error.message)
   return isLive(sub.status)
@@ -134,6 +143,47 @@ async function seatPrice() {
   return made.id
 }
 
+/** The practice as Practice's own Stripe customer, made the first time it's needed. */
+async function planCustomer(admin: Db, ws: { id: string; name: string }, email: string | null) {
+  const row = await planRow(admin, ws.id)
+  if (row?.stripe_customer_id) return row.stripe_customer_id
+  const customer = await stripe<{ id: string }>("POST", "customers", { name: ws.name, email, metadata: { practice_workspace_id: ws.id } }, undefined, `plan-customer-${ws.id}`)
+  const { error } = await admin.from("practice_plans").upsert({ workspace_id: ws.id, stripe_customer_id: customer.id })
+  if (error) throw new Error(error.message)
+  return customer.id
+}
+
+/**
+ * Starts the plan on the card they've already saved. False if that card can't be charged like this, because
+ * it was declined or their bank wants to check it's them: nothing has been taken, and the card form can do it.
+ */
+export async function startPlanOnSavedCard(wsId: string, adding: number, reserved = 0): Promise<boolean> {
+  const admin = createServiceClient()
+  // Straight from Stripe, so a plan already started somewhere else is never started twice.
+  if (await refreshPlan(wsId)) return true
+  const row = await planRow(admin, wsId)
+  if (!row?.stripe_customer_id || !row.card_last4) return false
+  const seats = paidSeats((await countActive(admin, wsId)) + adding, reserved)
+  if (!seats) return false
+  if (row.checkout_session_id) {
+    // A card form left open elsewhere can't be paid as well.
+    const old = await stripe<CheckoutSession>("GET", `checkout/sessions/${row.checkout_session_id}`)
+    if (old.status === "open") await stripe("POST", `checkout/sessions/${old.id}/expire`)
+  }
+  try {
+    await stripe("POST", "subscriptions", {
+      customer: row.stripe_customer_id, items: [{ price: await seatPrice(), quantity: seats }],
+      // Paid now or not made at all.
+      payment_behavior: "error_if_incomplete",
+      metadata: { practice_workspace_id: wsId, reserved: String(reserved) },
+    }, undefined, `plan-saved-${wsId}-${row.stripe_subscription_id ?? "first"}-${seats}-${reserved}-${Math.floor(Date.now() / 60_000)}`)
+  } catch (e) {
+    console.error("startPlanOnSavedCard", e instanceof Error ? e.message : e)
+    return refreshPlan(wsId)
+  }
+  return refreshPlan(wsId)
+}
+
 /** The card form that starts a paid plan with room for `adding` more clients, or holding `reserved` paid seats. One per practice, reused while it's open. */
 export async function startPlan(ws: { id: string; name: string }, email: string | null, adding: number, reserved = 0): Promise<CardStart> {
   if (!cardConfigured()) return { state: "error", error: "Card payments aren't set up yet. Please try again later." }
@@ -144,12 +194,8 @@ export async function startPlan(ws: { id: string; name: string }, email: string 
     const seats = paidSeats((await countActive(admin, ws.id)) + adding, reserved)
     if (!seats) return { state: "closed" }
 
-    if (!row?.stripe_customer_id) {
-      const customer = await stripe<{ id: string }>("POST", "customers", { name: ws.name, email, metadata: { practice_workspace_id: ws.id } }, undefined, `plan-customer-${ws.id}`)
-      const { error } = await admin.from("practice_plans").upsert({ workspace_id: ws.id, stripe_customer_id: customer.id })
-      if (error) throw new Error(error.message)
-      row = await planRow(admin, ws.id)
-    }
+    await planCustomer(admin, ws, email)
+    row = await planRow(admin, ws.id)
     const ready = (s: CheckoutSession): CardStart => s.client_secret
       ? { state: "ready", clientSecret: s.client_secret, publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!, needsEmail: false }
       : { state: "error", error: "The card form couldn't load. Please try again." }
@@ -214,23 +260,32 @@ export async function endPlanNow(db: Db, wsId: string) {
   if (row?.stripe_subscription_id && isLive(row.status)) await stripe("DELETE", `subscriptions/${row.stripe_subscription_id}`)
 }
 
-/** Stripe's own page for the billing address and VAT number, or, with `card`, straight to changing the card. */
-export async function planPortal(wsId: string, card = false): Promise<string> {
-  const row = await planRow(createServiceClient(), wsId)
-  if (!row?.stripe_customer_id) throw new Error("No plan yet")
+/** Cards, Apple Pay and Google Pay: Stripe's page would otherwise offer every way to pay the account has on, like Pix. */
+async function cardsOnly() {
+  const on = { display_preference: { preference: "on" } }
+  const made = await stripe<{ id: string } & Record<string, { display_preference?: { value: string } } | string>>(
+    "POST", "payment_method_configurations", { name: "Practice subscriptions", card: on, apple_pay: on, google_pay: on }, undefined, "plan-cards-only")
+  const others = Object.entries(made).flatMap(([k, v]) => (typeof v === "object" && v?.display_preference?.value === "on" && !["card", "apple_pay", "google_pay"].includes(k) ? [k] : []))
+  if (others.length) await stripe("POST", `payment_method_configurations/${made.id}`, Object.fromEntries(others.map((k) => [k, { display_preference: { preference: "off" } }])))
+  return made.id
+}
+
+/** Stripe's own page for the billing address and VAT number, or, with `card`, straight to adding or changing the card. */
+export async function planPortal(ws: { id: string; name: string }, email: string | null, card = false): Promise<string> {
+  const customer = await planCustomer(createServiceClient(), ws, email)
   const { data } = await stripe<{ data: { id: string; metadata: Record<string, string> }[] }>("GET", "billing_portal/configurations", { active: true, limit: 100 })
-  const config = data.find((c) => c.metadata.practice === "plan") ?? await stripe<{ id: string }>("POST", "billing_portal/configurations", {
-    metadata: { practice: "plan" },
+  const config = data.find((c) => c.metadata.practice === "plan-cards") ?? await stripe<{ id: string }>("POST", "billing_portal/configurations", {
+    metadata: { practice: "plan-cards" },
     features: {
-      payment_method_update: { enabled: true }, invoice_history: { enabled: true },
+      payment_method_update: { enabled: true, payment_method_configuration: await cardsOnly() }, invoice_history: { enabled: true },
       customer_update: { enabled: true, allowed_updates: ["email", "address", "tax_id"] },
       // Cancelling is in Practice, where we can say what happens to their clients.
       subscription_cancel: { enabled: false },
     },
-  }, undefined, "plan-portal")
+  }, undefined, "plan-portal-cards")
   const back = `${env.siteUrl}/settings?tab=subscription`
   const session = await stripe<{ url: string }>("POST", "billing_portal/sessions", {
-    customer: row.stripe_customer_id, configuration: config.id, return_url: back,
+    customer, configuration: config.id, return_url: back,
     ...(card ? { flow_data: { type: "payment_method_update", after_completion: { type: "redirect", redirect: { return_url: back } } } } : {}),
   })
   return session.url

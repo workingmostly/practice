@@ -85,6 +85,10 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
             <BankDetailsCard details={bank} owner={owner} currency={workspace.currency} />
           </Section>
           <Section title="Other payments" description="Cash or anything else: request it as a manual payment and mark it paid when it arrives." />
+          <p className="border-t border-hairline pt-5 text-sm text-muted-foreground">
+            This is how clients pay you. The card you pay for Practice with is separate, in{" "}
+            <Link href="/settings?tab=subscription" className="underline underline-offset-2">Settings → Subscription</Link>.
+          </p>
         </div>
       ) : (
         <Payments services={services ?? []} stripeReady={stripeReady} bank={bank} />

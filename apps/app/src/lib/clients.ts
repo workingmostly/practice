@@ -27,7 +27,7 @@ export const MAX_GOALS = 10
 export const MAX_GOAL_LENGTH = 60
 
 /** App icons that are white, so they need an edge to stand off a white page. */
-export const LIGHT_ICONS = new Set(["/icons/cronometer.png"])
+export const LIGHT_ICONS = new Set(["/icons/cronometer.png", "/icons/typeform.png"])
 
 export const TRAINING_APPS = [
   { value: "hevy", label: "Hevy", icon: "/icons/hevy.png" },

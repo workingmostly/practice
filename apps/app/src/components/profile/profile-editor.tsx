@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { requestVerification, saveProfile, saveQualifications, setHandle, setPublished, setProfileServices, uploadImage } from "@/app/(app)/profile/actions"
+import { checkDomain } from "@/app/(app)/profile/domain-actions"
 import type { IdentityCheck, SavedQualification } from "@/lib/data/profile"
 import Link from "next/link"
 import type { BillingService } from "@/components/billing/services-card"
@@ -21,8 +22,10 @@ import { tagGroupsFor } from "@/lib/profile-tags"
 import type { ProfileTheme } from "@/lib/profile-theme"
 import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import type { OwnDomain } from "@/lib/domains"
 import type { Plan } from "@/lib/plan"
 import { BrandingEditor } from "./branding-editor"
+import { askDomain, OwnDomainDialog, OwnDomainRow } from "./own-domain"
 import { PoweredBy } from "./powered-by"
 import { AcceptingDot } from "./accepting-badge"
 import { TagPicker } from "./tag-picker"
@@ -58,7 +61,7 @@ function tidySocials(s: Basics["socials"]): Socials {
 
 export function ProfileEditor({
   handle: initialHandle, currency, published: initialPublished, basics: initialBasics, services, form,
-  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan,
+  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan, domain: initialDomain,
 }: {
   handle: string
   currency: string
@@ -72,8 +75,9 @@ export function ProfileEditor({
   identity: IdentityCheck
   /** What the practice coaches: its tag suggestions come first. */
   offers: Offers
-  /** Pro can hide "Powered by Practice". */
+  /** Pro can hide "Powered by Practice", and use their own domain. */
   plan: Plan
+  domain: OwnDomain | null
 }) {
   const tagGroups = useMemo(() => tagGroupsFor(offers), [offers])
   const [b, setB] = useState(initialBasics)
@@ -89,6 +93,13 @@ export function ProfileEditor({
   const [tab, setTab] = useState<"content" | "design">("content")
   const [copied, setCopied] = useState(false)
   const [handle, setHandle_] = useState(initialHandle)
+  const [domain, setDomain] = useState(initialDomain)
+  const [domainOpen, setDomainOpen] = useState(false)
+  // They may have added the DNS records since they were last here.
+  const unfinished = Boolean(initialDomain && !initialDomain.live && plan.owner)
+  useEffect(() => {
+    if (unfinished) checkDomain().then((r) => { if ("status" in r && r.status?.live) setDomain({ domain: r.status.domain, live: true }) }, () => {})
+  }, [unfinished])
   const [addressOpen, setAddressOpen] = useState(false)
   const [newHandle, setNewHandle] = useState(initialHandle)
   const [handleError, setHandleError] = useState<string | null>(null)
@@ -191,7 +202,8 @@ export function ProfileEditor({
     setB(saved.b); setUseLink(Boolean(saved.b.booking_url.trim())); lastLink.current = saved.b.booking_url; setShown(saved.shown); setTheme(saved.theme); setQuals(saved.quals)
     setDirty(false)
   }
-  const url = `${PROFILE_HOST}/${handle}`
+  const url = domain?.live && plan.live ? domain.domain : `${PROFILE_HOST}/${handle}`
+  const openDomain = () => { setAddressOpen(false); askDomain(plan, domain, () => setDomainOpen(true)) }
   const openAddress = (open: boolean) => {
     setAddressOpen(open)
     if (open) { setNewHandle(handle); setHandleError(null) }
@@ -291,6 +303,7 @@ export function ProfileEditor({
               </div>
               {handleError ? <p className="text-xs text-destructive">{handleError}</p> : <p className="text-xs text-muted-foreground">Lowercase letters, numbers and hyphens. Your old address will stop working.</p>}
             </div>
+            {plan.owner ? <button type="button" onClick={openDomain} className="justify-self-start text-sm font-medium underline underline-offset-2">{domain ? `Manage ${domain.domain}` : "Use your own domain"}</button> : null}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => setAddressOpen(false)}>Cancel</Button>
               <Button type="submit" size="sm" disabled={changingHandle || newHandle.trim() === handle}>{changingHandle ? <Loader2 className="animate-spin" /> : null} Save address</Button>
@@ -304,6 +317,7 @@ export function ProfileEditor({
 
   return (
     <div className="@container">
+      <OwnDomainDialog open={domainOpen} onOpenChange={setDomainOpen} domain={domain} onChange={setDomain} />
       <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_320px] @5xl:gap-14">
         <div className="mx-auto grid w-full max-w-xl min-w-0 grid-cols-1 content-start gap-4">
           <div className="flex rounded-lg bg-muted p-0.5" role="tablist" aria-label="Edit">
@@ -467,7 +481,10 @@ export function ProfileEditor({
           ) : (
             <Card title="Design">
               <BrandingEditor theme={theme} onChange={editTheme} />
-              <div className="mt-2 border-t border-hairline pt-4"><PoweredBy shown={theme.powered_by} plan={plan} onChange={(v) => editTheme({ powered_by: v })} /></div>
+              <div className="mt-2 grid gap-4 border-t border-hairline pt-4">
+                <OwnDomainRow domain={domain} plan={plan} onOpen={openDomain} />
+                <PoweredBy shown={theme.powered_by} plan={plan} onChange={(v) => editTheme({ powered_by: v })} />
+              </div>
             </Card>
           )}
 

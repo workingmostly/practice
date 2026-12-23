@@ -28,6 +28,16 @@ async function cachedProfile(handle: string) {
   return data
 }
 
+/** The coach's own domain, if their published profile is on one. Cached like the profile. */
+export async function getProfileDomain(handle: string): Promise<string | null> {
+  "use cache"
+  cacheLife("hours")
+  cacheTag(profileTag(handle))
+  const supabase = createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
+  const { data } = await supabase.rpc("profile_domain", { p_handle: handle })
+  return data
+}
+
 /**
  * A hidden profile, for someone in that practice only, so they can see their page before publishing it.
  * Reads their session (not cached), and row-level security only returns their own practice.

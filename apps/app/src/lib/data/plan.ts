@@ -1,6 +1,7 @@
 import "server-only"
 import { cache } from "react"
 import { getScope } from "@/lib/dal"
+import type { OwnDomain } from "@/lib/domains"
 import { FREE_CLIENTS, isLive, LEAST_SEATS, type Plan } from "@/lib/plan"
 
 /** The practice's plan and how many clients count towards it. Read once per request. */
@@ -21,7 +22,14 @@ export const getPlan = cache(async (): Promise<Plan> => {
     ended: !live && Boolean(row?.stripe_subscription_id),
     endsOn: live && row?.cancel_at_period_end ? row.period_end : null,
     renewsOn: live && !row?.cancel_at_period_end ? (row?.period_end ?? null) : null,
-    card: row?.card_brand && row.card_last4 ? { brand: row.card_brand, last4: row.card_last4 } : null,
+    card: row?.card_brand && row.card_last4 ? { brand: row.card_brand, last4: row.card_last4, issuer: row.card_issuer ?? null } : null,
     owner: workspace.role === "owner",
   }
 })
+
+/** The practice's own domain for its profile, if it has set one up. */
+export async function getOwnDomain(): Promise<OwnDomain | null> {
+  const { supabase, wsId } = await getScope()
+  const { data } = await supabase.from("practice_domains").select("domain, live_at").eq("workspace_id", wsId).maybeSingle()
+  return data ? { domain: data.domain, live: Boolean(data.live_at) } : null
+}

@@ -1,14 +1,13 @@
 import "server-only"
 import { Smartphone } from "lucide-react"
 import QRCode from "qrcode"
-import { PROFILE_HOST } from "@/lib/profile"
 
 /**
  * A QR code of the profile's address in the bottom-right corner, for someone reading it on a
  * computer to open it on their phone. Only on wide screens with a mouse: on a phone it's no use.
  */
-export async function ProfileQr({ handle }: { handle: string }) {
-  const url = `https://${PROFILE_HOST}/${handle}`
+export async function ProfileQr({ address }: { address: string }) {
+  const url = `https://${address}`
   const svg = await QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } })
   return (
     <aside className="fixed right-5 bottom-5 z-40 hidden w-[132px] rounded-[14px] border border-[var(--pp-line)] bg-[var(--pp-card)] p-2.5 text-center shadow-[0_1px_2px_rgb(0_0_0/.04),0_8px_24px_-12px_rgb(0_0_0/.16)] min-[900px]:block [@media(pointer:coarse)]:hidden">

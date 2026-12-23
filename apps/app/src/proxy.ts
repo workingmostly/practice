@@ -1,5 +1,8 @@
 import { createServerClient } from "@supabase/ssr"
+import { createClient } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
+import { ownDomain } from "@/lib/domains"
+import { PROFILE_HOST } from "@/lib/profile"
 
 // Pages anyone can open without signing in.
 const PUBLIC = [/^\/login/, /^\/w\//, /^\/f\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/(waitlist|contact)$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/]
@@ -14,11 +17,31 @@ function isProfileAddress(pathname: string) {
   return Boolean(handle && !APP_PAGES.has(handle))
 }
 
+/** A coach's own domain shows their profile and nothing else: never the app, or anywhere to sign in. */
+async function profileOnly(request: NextRequest, domain: string) {
+  const { pathname } = request.nextUrl
+  if (pathname !== "/") {
+    if (pathname.startsWith("/api/") || pathname.includes(".")) return new NextResponse("Not found", { status: 404 })
+    return NextResponse.redirect(`${request.nextUrl.protocol}//${request.headers.get("host")}/`)
+  }
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } })
+  const { data, error } = await supabase.rpc("domain_profile", { p_domain: domain })
+  if (error) return new NextResponse("This page isn't available just now. Please try again in a minute.", { status: 503, headers: { "retry-after": "60" } })
+  const to = data as { handle: string; on: boolean } | null
+  if (!to) return NextResponse.redirect(`https://${PROFILE_HOST}`)
+  // Their Pro has ended: links to the domain still find them.
+  if (!to.on) return NextResponse.redirect(`https://${PROFILE_HOST}/${to.handle}`)
+  return NextResponse.rewrite(new URL(`/p/${to.handle}`, request.url))
+}
+
 /**
  * Runs before every page: refreshes the Supabase session cookie and sends
  * signed-out visitors to /login. Data access is still checked by Row Level Security.
  */
 export async function proxy(request: NextRequest) {
+  const domain = ownDomain(request.headers.get("host"), process.env.NEXT_PUBLIC_SITE_URL)
+  if (domain) return profileOnly(request, domain)
+
   let response = NextResponse.next({ request })
 
   const supabase = createServerClient(

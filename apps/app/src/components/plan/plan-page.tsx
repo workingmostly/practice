@@ -1,18 +1,19 @@
 import { Suspense } from "react"
+import Link from "next/link"
 import { ExternalLink } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cardConfigured } from "@/lib/checkout"
 import { getScope } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
 import { formatDay } from "@/lib/format"
-import { CAP_PENCE, FREE_CLIENTS, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
+import { CAP_PENCE, cardName, FREE_CLIENTS, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
 import { planBills, refreshPlan } from "@/lib/practice-billing"
+import { PaymentCard } from "./payment-card"
 import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
-import { ProFeatures } from "./pro-features"
+import { ProBadge } from "./pro-badge"
+import { ProCard } from "./pro-card"
 import { planProblem } from "./plan-strip"
 import { SeatMeter } from "./seat-meter"
-
-const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" }
 
 /** Settings → Subscription: what the practice pays Practice, what for, and everything to change it. */
 export async function PlanPage() {
@@ -27,10 +28,11 @@ export async function PlanPage() {
   const empty = plan.live ? room - Math.max(plan.active, FREE_CLIENTS + LEAST_SEATS) : 0
   const cost = plan.live ? planCost(plan.active, plan.reserved) : 0
   return (
-    <div className="grid gap-10">
+    <div className="grid gap-8">
+      <div className="grid gap-3 md:grid-cols-[1.5fr_1fr]">
       <section className="rounded-xl border border-hairline">
         <div className="grid gap-5 p-4 sm:p-5">
-          <h2 className="font-semibold">{plan.live ? "Pro" : "Free"}</h2>
+          <h2 className="font-semibold">{plan.live ? <ProBadge className="flex" /> : "Free"}</h2>
           {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
           {plan.endsOn ? <p className="text-sm">Pro ends on {day(plan.endsOn)}.</p> : null}
           <dl className="grid grid-cols-2 gap-4">
@@ -42,7 +44,7 @@ export async function PlanPage() {
             <p className="text-sm text-muted-foreground">{seatsLine(plan, room)}</p>
             {plan.owner && plan.live ? (
               <span className="flex flex-wrap gap-1">
-                {plan.pastDue ? <PortalButton card primary /> : plan.endsOn ? <KeepPlan /> : (
+                {plan.pastDue ? null : plan.endsOn ? <KeepPlan /> : (
                   <>
                     {empty ? <RemoveSeatsButton plan={plan} /> : null}
                     {/* At the most they'll ever pay, more clients are free anyway. */}
@@ -53,35 +55,17 @@ export async function PlanPage() {
             ) : null}
           </div>
         </div>
-        {plan.renewsOn ?? plan.endsOn ? (
-          <div className="border-t border-hairline px-4 py-3 text-sm text-muted-foreground sm:px-5">
-            {plan.endsOn ? "You won't be charged again." : `Next bill on ${day(plan.renewsOn!)}: ${pounds(cost)}. Seats you add are free until then.`}
-          </div>
-        ) : null}
       </section>
+      <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(cost)} on ${day(plan.renewsOn)}` : null} />
+      </div>
 
-      {plan.live ? null : (
-        <section className="flex flex-wrap items-end justify-between gap-5 rounded-xl border border-hairline p-4 sm:p-5">
-          <div className="grid gap-4">
-            <div>
-              <h2 className="font-semibold">Pro</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">Everything in Free, and {pounds(SEAT_PENCE)} a month for each extra seat.</p>
-            </div>
-            <ProFeatures />
-          </div>
-          {plan.owner ? <AddSeatsButton plan={plan} /> : null}
-        </section>
-      )}
+      {plan.live ? null : <ProCard action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
 
-      {plan.card || bills ? (
+      {bills ? (
         <section className="grid gap-4">
-          <h2 className="font-semibold">Card and invoices</h2>
+          <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Invoices</h2>{plan.owner ? <PortalButton /> : null}</div>
           <div className="divide-y divide-hairline rounded-xl border border-hairline text-sm">
-            <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-              <span>{plan.card ? <>{BRANDS[plan.card.brand] ?? "Card"} ending <span className="tabular-nums">{plan.card.last4}</span></> : "No card saved"}</span>
-              {plan.owner ? <span className="flex gap-1"><PortalButton />{plan.live ? <PortalButton card /> : null}</span> : null}
-            </div>
-            {bills ? <Suspense fallback={<div className="p-4"><Skeleton className="h-5 w-full" /></div>}><Bills bills={bills} day={day} /></Suspense> : null}
+            <Suspense fallback={<div className="p-4"><Skeleton className="h-5 w-full" /></div>}><Bills bills={bills} day={day} /></Suspense>
           </div>
         </section>
       ) : null}
@@ -97,6 +81,30 @@ function seatsLine({ live, reserved, active }: Plan, room: number) {
   if (planCost(active, reserved) === CAP_PENCE) return "You're at the most you'll ever pay. Any more clients are free."
   const made = room > FREE_CLIENTS ? `${FREE_CLIENTS} free, ${room - FREE_CLIENTS} at ${pounds(SEAT_PENCE)} each. ` : ""
   return made + (reserved >= active - FREE_CLIENTS ? "Pause a client and their seat is free for someone else." : "Pause a client and you stop paying for them.")
+}
+
+/** The card that pays Practice, beside what it pays for. It can be added before there's anything to pay. */
+function PaymentMethod({ plan, next }: { plan: Plan; next: string | null }) {
+  const { card, owner, pastDue } = plan
+  return (
+    <section id="payment-method" className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-hairline p-4 sm:p-5">
+      <h2 className="font-semibold">Payment method</h2>
+      <div className="flex items-center gap-3">
+        <PaymentCard card={card} />
+        <div className="min-w-0 text-sm">
+          <p className="font-medium">{card ? cardName(card) : "No card saved"}</p>
+          <p className={pastDue ? "text-destructive" : "text-muted-foreground"}>
+            {pastDue ? "Your last payment failed." : !card ? "Add one now, or when you go Pro." : next ?? (plan.endsOn ? "You won't be charged again." : "Nothing to pay for now.")}
+          </p>
+        </div>
+      </div>
+      {owner ? <div><PortalButton card saved={Boolean(card)} primary={pastDue} /></div> : null}
+      <p className="mt-auto text-sm text-muted-foreground">
+        Only for paying Practice. How clients pay you is in{" "}
+        <Link href="/billing?tab=methods" className="underline underline-offset-2">Billing</Link>.
+      </p>
+    </section>
+  )
 }
 
 function Figure({ label, value, of }: { label: string; value: string; of?: number }) {

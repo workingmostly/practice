@@ -1,5 +1,6 @@
 "use server"
 
+import { disconnectOwnDomain, domainsConfigured } from "@/lib/domain-connect"
 import { endPlanNow } from "@/lib/practice-billing"
 import { revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -81,6 +82,7 @@ export async function deleteAccount(confirmHandle: string): Promise<{ error?: st
     console.error("endPlanNow", e instanceof Error ? e.message : e)
     return { error: "Couldn't end your Practice subscription, so nothing was deleted. Please try again." }
   }
+  if (domainsConfigured()) await disconnectOwnDomain(wsId).catch((e) => console.error("disconnectOwnDomain", e instanceof Error ? e.message : e))
   const { error } = await supabase.from("workspaces").delete().eq("id", wsId)
   if (error) return { error: "Couldn't delete. Please try again." }
   if (googleToken) await revokeGoogle(googleToken)

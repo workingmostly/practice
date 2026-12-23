@@ -5,8 +5,11 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
 import { MAX_GOAL_LENGTH, MAX_GOALS } from "@/lib/clients"
+import type { PlanGate } from "@/lib/plan"
+import { checkPlan, clientsChanged, isPlanLimit } from "@/lib/practice-billing"
 
-export type FormState = { error?: string; ok?: boolean; id?: string } | null
+/** `gate`: the plan needs a card, or a yes, first. `monthly`: what the plan now costs, when this changed it. */
+export type FormState = { error?: string; ok?: boolean; id?: string; gate?: PlanGate; monthly?: number | null } | null
 
 const blank = (v: FormDataEntryValue | null) => {
   const s = typeof v === "string" ? v.trim() : ""
@@ -47,11 +50,15 @@ export async function addClient(_: FormState, form: FormData): Promise<FormState
   const parsed = readClient(form)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
   const { supabase, wsId, workspace } = await getScope()
+  const adding = parsed.data.status === "active" ? 1 : 0
+  const gate = await checkPlan(supabase, wsId, adding)
+  if (gate) return { gate }
   const { data, error } = await supabase
     .from("clients")
     .insert({ ...parsed.data, workspace_id: wsId, started_on: parsed.data.started_on ?? todayIn(workspace.timezone) })
     .select("id")
     .single()
+  if (isPlanLimit(error)) return { gate: (await checkPlan(supabase, wsId, adding)) ?? undefined, error: "Please try again." }
   if (error || !data) return { error: "Couldn't add the client. Please try again." }
 
   const programId = blank(form.get("program_id"))
@@ -59,18 +66,30 @@ export async function addClient(_: FormState, form: FormData): Promise<FormState
   if (programId) await supabase.from("client_programs").insert({ workspace_id: wsId, client_id: data.id, program_id: programId })
   if (planId) await supabase.from("client_nutrition").insert({ workspace_id: wsId, client_id: data.id, nutrition_plan_id: planId })
 
+  const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
-  return { ok: true, id: data.id }
+  return { ok: true, id: data.id, monthly }
 }
 
 export async function updateClient(id: string, _: FormState, form: FormData): Promise<FormState> {
   const parsed = readClient(form)
   if (!parsed.success) return { error: parsed.error.issues[0].message }
   const { supabase, wsId } = await getScope()
+  const gate = await gateStatus(id, parsed.data.status)
+  if (gate) return { gate }
   const { error } = await supabase.from("clients").update(parsed.data).eq("id", id).eq("workspace_id", wsId)
   if (error) return { error: "Couldn't save. Please try again." }
+  const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
-  return { ok: true, id }
+  return { ok: true, id, monthly }
+}
+
+/** Whether moving this client to `status` takes the practice past what its plan covers. */
+async function gateStatus(id: string, status: string) {
+  if (status !== "active") return null
+  const { supabase, wsId } = await getScope()
+  const { data } = await supabase.from("clients").select("status").eq("id", id).eq("workspace_id", wsId).maybeSingle()
+  return data && data.status !== "active" ? checkPlan(supabase, wsId, 1) : null
 }
 
 export async function saveNotes(id: string, notes: string) {
@@ -80,16 +99,23 @@ export async function saveNotes(id: string, notes: string) {
   revalidatePath("/clients")
 }
 
-export async function setStatus(id: string, status: "active" | "paused" | "lead" | "archived") {
+export async function setStatus(id: string, status: "active" | "paused" | "lead" | "archived"): Promise<NonNullable<FormState>> {
   const { supabase, wsId } = await getScope()
-  await supabase.from("clients").update({ status }).eq("id", id).eq("workspace_id", wsId)
+  const gate = await gateStatus(id, status)
+  if (gate) return { gate }
+  const { error } = await supabase.from("clients").update({ status }).eq("id", id).eq("workspace_id", wsId)
+  if (error) return { error: "Couldn't change the client. Please try again." }
+  const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
+  return { ok: true, monthly }
 }
 
-export async function deleteClient(id: string) {
+export async function deleteClient(id: string): Promise<{ monthly: number | null }> {
   const { supabase, wsId } = await getScope()
   await supabase.from("clients").delete().eq("id", id).eq("workspace_id", wsId)
+  const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
+  return { monthly }
 }
 
 /** Makes a program (or nutrition plan) the client's current one, ending the previous one today. */
@@ -111,8 +137,11 @@ export async function assignNutrition(clientId: string, planId: string | null) {
   revalidatePath("/", "layout")
 }
 
-/** Adds clients from a CSV with a header row. Recognises name, email, phone, goals, status and notes columns. */
-export async function importClients(csv: string): Promise<{ added: number; skipped: number; error?: string }> {
+/**
+ * Adds clients from a CSV with a header row. Recognises name, email, phone, goals, status and notes columns.
+ * `confirmed`: they've agreed to the new price. `asLeads`: bring in active clients as leads, which are free.
+ */
+export async function importClients(csv: string, opts: { confirmed?: boolean; asLeads?: boolean } = {}): Promise<{ added: number; skipped: number; error?: string; gate?: PlanGate; monthly?: number | null }> {
   const rows = parseCsv(csv.replace(/^\uFEFF/, "")) // spreadsheet exports often start with a byte-order mark
   if (rows.length < 2) return { added: 0, skipped: 0, error: "The file needs a header row and at least one client." }
   const header = rows[0].map((h) => h.trim().toLowerCase())
@@ -139,16 +168,19 @@ export async function importClients(csv: string): Promise<{ added: number; skipp
       email: email && z.email().safeParse(email).success ? email : null,
       phone: phoneCol >= 0 ? r[phoneCol]?.trim() || null : null,
       goals: goalCol >= 0 ? [...new Set((r[goalCol] ?? "").split(/[;,|]/).map((g) => g.trim().slice(0, MAX_GOAL_LENGTH)).filter(Boolean))].slice(0, MAX_GOALS) : [],
-      status: ["active", "paused", "lead", "archived"].includes(status) ? status : "active",
+      status: ["paused", "lead", "archived"].includes(status) ? status : opts.asLeads ? "lead" : "active",
       notes: notesCol >= 0 ? r[notesCol]?.trim().slice(0, 20000) || null : null,
     })
   }
   if (!records.length) return { added: 0, skipped, error: "No rows had a name." }
   const { supabase, wsId } = await getScope()
+  const gate = await checkPlan(supabase, wsId, records.filter((r) => r.status === "active").length, opts.confirmed === true)
+  if (gate) return { added: 0, skipped, gate }
   const { error } = await supabase.from("clients").insert(records.map((c) => ({ ...c, workspace_id: wsId })))
   if (error) return { added: 0, skipped, error: "Couldn't import the file. Please check it and try again." }
+  const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
-  return { added: records.length, skipped }
+  return { added: records.length, skipped, monthly }
 }
 
 function parseCsv(text: string): string[][] {

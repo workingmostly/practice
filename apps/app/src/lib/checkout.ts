@@ -11,7 +11,7 @@ export type CheckoutSession = {
   metadata?: Record<string, string>
 }
 export type CardStart =
-  | { state: "ready"; clientSecret: string; account: string; publishableKey: string; needsEmail: boolean }
+  | { state: "ready"; clientSecret: string; account?: string; publishableKey: string; needsEmail: boolean }
   | { state: "paid" | "processing" | "closed" }
   | { state: "error"; error: string }
 

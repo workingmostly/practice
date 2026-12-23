@@ -61,7 +61,7 @@ export function PayPage({ token, request: r }: { token: string; request: Payment
               {/* Kept while the other tab is open, so nothing typed is lost. */}
               {r.card ? (
                 <div id="panel-card" role={tabs ? "tabpanel" : undefined} aria-labelledby={tabs ? "tab-card" : undefined} hidden={way !== "card"} className="mt-5">
-                  <CardForm open={() => openCard(token)} repeats={r.interval} practice={r.practice.name} onDone={setDone} />
+                  <CardForm open={() => openCard(token)} note={r.interval ? `You'll be charged this every ${INTERVAL_NOUN[r.interval]} until you cancel. To cancel, ask ${r.practice.name}.` : undefined} onDone={setDone} />
                 </div>
               ) : null}
               {r.bank ? (

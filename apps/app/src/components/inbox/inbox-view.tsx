@@ -7,6 +7,7 @@ import { Archive, ArchiveRestore, ChevronLeft, ExternalLink, Inbox as InboxIcon,
 import { toast } from "sonner"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Button } from "@/components/ui/button"
+import { askPlan, planToast } from "@/components/plan/plan-gate"
 import { archiveItem, convertToClient, deleteItem, markRead } from "@/app/(app)/inbox/actions"
 import type { InboxData } from "@/lib/data/inbox"
 import { cn } from "@/lib/utils"
@@ -24,6 +25,12 @@ export function InboxView({ data, filter }: { data: InboxData; filter: string })
   const params = useSearchParams()
   const openId = params.get("item")
   const [pending, start] = useTransition()
+  const convert = (id: string) => start(async () => {
+    const res = await convertToClient(id)
+    if (res.gate) askPlan({ gate: res.gate, go: () => convert(id) })
+    else if (res.error) toast.error(res.error)
+    else { planToast("Client added", res.monthly); router.push(`/clients?client=${res.clientId}`) }
+  })
 
   const href = (patch: Record<string, string | null>) => {
     const p = new URLSearchParams(params)
@@ -92,11 +99,7 @@ export function InboxView({ data, filter }: { data: InboxData; filter: string })
                   <Button
                     size="sm"
                     disabled={pending}
-                    onClick={() => start(async () => {
-                      const res = await convertToClient(o.id)
-                      if (res.error) toast.error(res.error)
-                      else { toast.success("Client added"); router.push(`/clients?client=${res.clientId}`) }
-                    })}
+                    onClick={() => convert(o.id)}
                   >
                     {pending ? <Loader2 className="animate-spin" /> : <UserPlus />} Convert to client
                   </Button>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import type { CardStart } from "@/lib/checkout"
-import { INTERVAL_NOUN, type Interval } from "@/lib/subscriptions"
+import { cn } from "@/lib/utils"
 
 /** The parts of Stripe.js used here. Its version goes with STRIPE_VERSION in lib/stripe.ts. */
 const STRIPE_JS = "https://js.stripe.com/endive/stripe.js"
@@ -44,16 +44,32 @@ const appearance = {
   },
 }
 
+/** The same form on the app's dark theme. (Payment pages are always light.) */
+const dark = {
+  theme: "night",
+  variables: { ...appearance.variables, colorPrimary: "#F4F2EE", colorBackground: "#1A1918", colorText: "#ECE9E3", colorTextSecondary: "#A39E97", colorTextPlaceholder: "#7A756E", colorDanger: "#E0664F" },
+  rules: {
+    ".Input": { borderColor: "#3A3835", boxShadow: "none", padding: "13px" },
+    ".Input:focus": { borderColor: "#F4F2EE", boxShadow: "0 0 0 1px #F4F2EE" },
+    ".Label": { color: "#A39E97", fontSize: "13px" },
+  },
+}
+
 const LOAD_ERROR = "The card form couldn't load. Check your connection and try again."
 
 /** Apple Pay (or Google Pay) when the device has it, then card fields. The card goes to Stripe, never to us. */
-export function CardForm({ open, repeats, practice, onDone }: {
-  open: () => Promise<CardStart>; repeats: Interval | null; practice: string; onDone: (d: "paid" | "processing" | "closed") => void
+export function CardForm({ open, note, inApp = false, onDone }: {
+  open: () => Promise<CardStart>
+  /** Under the button: what they're agreeing to. */
+  note?: string
+  /** Inside the app, so it follows the app's light or dark theme. */
+  inApp?: boolean
+  onDone: (d: "paid" | "processing" | "closed") => void
 }) {
   const card = useRef<HTMLDivElement>(null)
   const wallet = useRef<HTMLDivElement>(null)
   const actions = useRef<Actions | null>(null)
-  const latest = useRef({ open, onDone })
+  const latest = useRef({ open, onDone, inApp })
   const [session, setSession] = useState<Session | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const [hasWallet, setHasWallet] = useState(false)
@@ -63,7 +79,7 @@ export function CardForm({ open, repeats, practice, onDone }: {
   const [paying, setPaying] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
-  useEffect(() => { latest.current = { open, onDone } })
+  useEffect(() => { latest.current = { open, onDone, inApp } })
 
   async function pay(extra: Record<string, unknown>) {
     if (!actions.current) return
@@ -93,7 +109,7 @@ export function CardForm({ open, repeats, practice, onDone }: {
       if (s.state === "error") { setError(s.error); setState("failed"); return }
       if (s.state !== "ready") return latest.current.onDone(s.state)
       const checkout = stripeJs(s.publishableKey, s.account ? { stripeAccount: s.account } : {})
-        .initCheckoutElementsSdk({ clientSecret: s.clientSecret, elementsOptions: { appearance, savedPaymentMethod: { enableSave: "never", enableRedisplay: "never" } } })
+        .initCheckoutElementsSdk({ clientSecret: s.clientSecret, elementsOptions: { appearance: latest.current.inApp && document.documentElement.classList.contains("dark") ? dark : appearance, savedPaymentMethod: { enableSave: "never", enableRedisplay: "never" } } })
       checkout.on("change", (x) => { if (live) setSession(x) })
       const loaded = await checkout.loadActions()
       if (!live) return
@@ -130,7 +146,7 @@ export function CardForm({ open, repeats, practice, onDone }: {
 
   if (state === "failed") {
     return (
-      <div className="grid gap-3 rounded-xl bg-[#F7F5F2] p-4 text-sm">
+      <div className={cn("grid gap-3 rounded-xl p-4 text-sm", inApp ? "bg-muted" : "bg-[#F7F5F2]")}>
         <p role="alert">{error}</p>
         <button type="button" onClick={() => { setError(null); setState("loading"); setAttempt((n) => n + 1) }} className="justify-self-start font-medium underline underline-offset-2">Try again</button>
       </div>
@@ -156,10 +172,10 @@ export function CardForm({ open, repeats, practice, onDone }: {
         <div ref={card} />
       </div>
       {error ? <p role="alert" className="text-sm text-[var(--brand-red)]">{error}</p> : null}
-      <button type="submit" disabled={state !== "ready" || paying} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--brand-ink)] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60">
+      <button type="submit" disabled={state !== "ready" || paying} className={cn("flex h-12 items-center justify-center gap-2 rounded-xl font-medium transition-opacity hover:opacity-90 disabled:opacity-60", inApp ? "bg-primary text-primary-foreground" : "bg-[var(--brand-ink)] text-white")}>
         {paying ? <Loader2 className="size-4 animate-spin" /> : null} Pay {session?.total.total.amount ?? ""}
       </button>
-      {repeats ? <p className="text-center text-xs text-[var(--brand-grey)]">You&apos;ll be charged this every {INTERVAL_NOUN[repeats]} until you cancel. To cancel, ask {practice}.</p> : null}
+      {note ? <p className={cn("text-center text-xs", inApp ? "text-muted-foreground" : "text-[var(--brand-grey)]")}>{note}</p> : null}
     </form>
   )
 }

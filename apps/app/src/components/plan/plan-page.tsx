@@ -1,0 +1,126 @@
+import { Suspense } from "react"
+import { ExternalLink } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cardConfigured } from "@/lib/checkout"
+import { getScope } from "@/lib/dal"
+import { getPlan } from "@/lib/data/plan"
+import { formatDay } from "@/lib/format"
+import { CAP_PENCE, FREE_CLIENTS, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
+import { planBills, refreshPlan } from "@/lib/practice-billing"
+import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
+import { ProFeatures } from "./pro-features"
+import { planProblem } from "./plan-strip"
+import { SeatMeter } from "./seat-meter"
+
+const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" }
+
+/** Settings → Subscription: what the practice pays Practice, what for, and everything to change it. */
+export async function PlanPage() {
+  const { workspace, wsId } = await getScope()
+  // They may have just come back from changing their card on Stripe's page.
+  if (cardConfigured()) await refreshPlan(wsId).catch((e) => console.error("refreshPlan", e instanceof Error ? e.message : e))
+  const plan = await getPlan()
+  const day = (iso: string) => formatDay(iso, workspace.timezone)
+  const bills = plan.live || plan.ended ? planBills(wsId) : null
+  const problem = planProblem(plan)
+  const room = roomFor(plan.active, plan.reserved)
+  const empty = plan.live ? room - Math.max(plan.active, FREE_CLIENTS + LEAST_SEATS) : 0
+  const cost = plan.live ? planCost(plan.active, plan.reserved) : 0
+  return (
+    <div className="grid gap-10">
+      <section className="rounded-xl border border-hairline">
+        <div className="grid gap-5 p-4 sm:p-5">
+          <h2 className="font-semibold">{plan.live ? "Pro" : "Free"}</h2>
+          {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
+          {plan.endsOn ? <p className="text-sm">Pro ends on {day(plan.endsOn)}.</p> : null}
+          <dl className="grid grid-cols-2 gap-4">
+            <Figure label="Seats taken" value={String(plan.active)} of={plan.over ? FREE_CLIENTS : room} />
+            <Figure label="Total each month" value={pounds(cost)} />
+          </dl>
+          <SeatMeter active={plan.active} reserved={plan.reserved} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">{seatsLine(plan, room)}</p>
+            {plan.owner && plan.live ? (
+              <span className="flex flex-wrap gap-1">
+                {plan.pastDue ? <PortalButton card primary /> : plan.endsOn ? <KeepPlan /> : (
+                  <>
+                    {empty ? <RemoveSeatsButton plan={plan} /> : null}
+                    {/* At the most they'll ever pay, more clients are free anyway. */}
+                    {cost < CAP_PENCE ? <AddSeatsButton plan={plan} /> : null}
+                  </>
+                )}
+              </span>
+            ) : null}
+          </div>
+        </div>
+        {plan.renewsOn ?? plan.endsOn ? (
+          <div className="border-t border-hairline px-4 py-3 text-sm text-muted-foreground sm:px-5">
+            {plan.endsOn ? "You won't be charged again." : `Next bill on ${day(plan.renewsOn!)}: ${pounds(cost)}. Seats you add are free until then.`}
+          </div>
+        ) : null}
+      </section>
+
+      {plan.live ? null : (
+        <section className="flex flex-wrap items-end justify-between gap-5 rounded-xl border border-hairline p-4 sm:p-5">
+          <div className="grid gap-4">
+            <div>
+              <h2 className="font-semibold">Pro</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Everything in Free, and {pounds(SEAT_PENCE)} a month for each extra seat.</p>
+            </div>
+            <ProFeatures />
+          </div>
+          {plan.owner ? <AddSeatsButton plan={plan} /> : null}
+        </section>
+      )}
+
+      {plan.card || bills ? (
+        <section className="grid gap-4">
+          <h2 className="font-semibold">Card and invoices</h2>
+          <div className="divide-y divide-hairline rounded-xl border border-hairline text-sm">
+            <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+              <span>{plan.card ? <>{BRANDS[plan.card.brand] ?? "Card"} ending <span className="tabular-nums">{plan.card.last4}</span></> : "No card saved"}</span>
+              {plan.owner ? <span className="flex gap-1"><PortalButton />{plan.live ? <PortalButton card /> : null}</span> : null}
+            </div>
+            {bills ? <Suspense fallback={<div className="p-4"><Skeleton className="h-5 w-full" /></div>}><Bills bills={bills} day={day} /></Suspense> : null}
+          </div>
+        </section>
+      ) : null}
+
+      {plan.live && plan.owner && plan.renewsOn ? <div className="-ml-2.5"><CancelPlan active={plan.active} until={day(plan.renewsOn)} /></div> : null}
+    </div>
+  )
+}
+
+/** What the seats are made of, and how the price moves. */
+function seatsLine({ live, reserved, active }: Plan, room: number) {
+  if (!live) return `Your first ${FREE_CLIENTS} seats are always free.`
+  if (planCost(active, reserved) === CAP_PENCE) return "You're at the most you'll ever pay. Any more clients are free."
+  const made = room > FREE_CLIENTS ? `${FREE_CLIENTS} free, ${room - FREE_CLIENTS} at ${pounds(SEAT_PENCE)} each. ` : ""
+  return made + (reserved >= active - FREE_CLIENTS ? "Pause a client and their seat is free for someone else." : "Pause a client and you stop paying for them.")
+}
+
+function Figure({ label, value, of }: { label: string; value: string; of?: number }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
+        {value}{of === undefined ? null : <span className="text-base font-normal tracking-normal text-muted-foreground"> of {of}</span>}
+      </dd>
+    </div>
+  )
+}
+
+type Pending = ReturnType<typeof planBills>
+
+async function Bills({ bills, day }: { bills: Pending; day: (iso: string) => string }) {
+  const past = await bills
+  if (!past.length) return <p className="px-4 py-3 text-muted-foreground sm:px-5">No invoices yet.</p>
+  return past.map((i) => (
+    <div key={i.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+      <span className="flex-1">{day(i.at)}</span>
+      {i.status !== "paid" ? <span className="text-destructive">Not paid</span> : null}
+      <span className="tabular-nums">{pounds(i.pence)}</span>
+      {i.url ? <a href={i.url} target="_blank" rel="noreferrer" aria-label={`Invoice from ${day(i.at)}`} className="text-muted-foreground hover:text-foreground"><ExternalLink className="size-4" /></a> : <span className="size-4" />}
+    </div>
+  ))
+}

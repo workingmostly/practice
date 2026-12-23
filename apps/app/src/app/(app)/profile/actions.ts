@@ -42,6 +42,7 @@ const Profile = z.object({
   profile_cover_url: z.url({ protocol: /^https$/ }).max(500).nullable(),
   profile_page_color: z.string().regex(/^#[0-9a-f]{6}$/).nullable(),
   profile_page_pattern: z.enum(PAGE_PATTERNS),
+  profile_powered_by: z.boolean(),
 })
 
 export type ProfileInput = z.input<typeof Profile>

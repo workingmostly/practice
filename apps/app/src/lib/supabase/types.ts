@@ -991,6 +991,60 @@ export type Database = {
           },
         ]
       }
+      practice_plans: {
+        Row: {
+          cancel_at_period_end: boolean
+          card_brand: string | null
+          card_last4: string | null
+          checkout_session_id: string | null
+          period_end: string | null
+          reserved: number
+          seats: number
+          status: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_period_end?: boolean
+          card_brand?: string | null
+          card_last4?: string | null
+          checkout_session_id?: string | null
+          period_end?: string | null
+          reserved?: number
+          seats?: number
+          status?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          card_brand?: string | null
+          card_last4?: string | null
+          checkout_session_id?: string | null
+          period_end?: string | null
+          reserved?: number
+          seats?: number
+          status?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_plans_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1514,6 +1568,7 @@ export type Database = {
           profile_cover_url: string | null
           profile_page_color: string | null
           profile_page_pattern: string
+          profile_powered_by: boolean
           profile_font: string
           profile_published: boolean
           specialisms: string[]
@@ -1544,6 +1599,7 @@ export type Database = {
           profile_cover_url?: string | null
           profile_page_color?: string | null
           profile_page_pattern?: string
+          profile_powered_by?: boolean
           profile_font?: string
           profile_published?: boolean
           specialisms?: string[]
@@ -1574,6 +1630,7 @@ export type Database = {
           profile_cover_url?: string | null
           profile_page_color?: string | null
           profile_page_pattern?: string
+          profile_powered_by?: boolean
           profile_font?: string
           profile_published?: boolean
           specialisms?: string[]

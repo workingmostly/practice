@@ -1,11 +1,12 @@
 import { connection, NextResponse } from "next/server"
 import { createServiceClient } from "@/lib/supabase/server"
+import { syncAllPlans } from "@/lib/practice-billing"
 import { issueDuePayments } from "@/lib/subscriptions"
 
 /**
  * Daily (vercel.json): issues the payment requests due today for bank transfer and manual
- * subscriptions. Vercel sends CRON_SECRET; with it set, nothing else can run this. Running it is
- * harmless anyway: it only issues requests that are due, once each.
+ * subscriptions, and checks what coaches pay Practice matches their clients. Vercel sends CRON_SECRET; with it set, nothing else can run this. Running it is
+ * harmless anyway: it only issues requests that are due, once each, and corrects seats that are wrong.
  */
 export async function GET(request: Request) {
   // Runs on every call, never built ahead.
@@ -15,5 +16,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 })
   }
   const issued = await issueDuePayments(createServiceClient())
-  return NextResponse.json({ issued })
+  const plans = await syncAllPlans()
+  return NextResponse.json({ issued, plans })
 }

@@ -2,6 +2,7 @@ import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
 import { createClient as createSupabase } from "@supabase/supabase-js"
 import { normaliseSocials, type PublicProfile } from "@/lib/profile"
+import { isLive } from "@/lib/plan"
 import { normaliseTheme } from "@/lib/profile-theme"
 import type { Database } from "@/lib/supabase/types"
 import { env } from "@/lib/env"
@@ -38,17 +39,18 @@ export async function getOwnHiddenProfile(handle: string): Promise<PublicProfile
   if (!claims?.claims?.sub) return null
   const { data: w } = await supabase.from("workspaces").select("*").eq("handle", handle.toLowerCase()).maybeSingle()
   if (!w || w.profile_published) return null
-  const [{ data: services }, { data: form }, { data: quals }, { data: check }] = await Promise.all([
+  const [{ data: services }, { data: form }, { data: quals }, { data: check }, { data: plan }] = await Promise.all([
     supabase.from("services").select("name, description, price_pence, billing_interval").eq("workspace_id", w.id).eq("published", true).order("position"),
     supabase.from("intake_forms").select("title, intro, fields, success_message").eq("workspace_id", w.id).eq("published", true).maybeSingle(),
     supabase.from("qualifications").select("title, awarding_body, year, register_url, status, verified_method, reviewed_at").eq("workspace_id", w.id).eq("published", true).order("position"),
     supabase.from("identity_checks").select("status, checked_name, reviewed_at").eq("workspace_id", w.id).maybeSingle(),
+    supabase.from("practice_plans").select("status").eq("workspace_id", w.id).maybeSingle(),
   ])
   return {
     name: w.name, handle: w.handle, logo_url: w.logo_url, headline: w.headline, bio: w.bio, location: w.location,
     specialisms: w.specialisms ?? [], online: w.offers_online, accepting_clients: w.accepting_clients, links: (w.links as PublicProfile["links"] | null) ?? [], socials: normaliseSocials(w.socials), booking_url: w.booking_url, currency: w.currency,
     verified_at: check?.status === "verified" && check.checked_name === w.name ? check.reviewed_at : null,
-    theme: normaliseTheme({ accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font, cover_url: w.profile_cover_url, page_color: w.profile_page_color, page_pattern: w.profile_page_pattern } as Partial<PublicProfile["theme"]>),
+    theme: normaliseTheme({ accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font, cover_url: w.profile_cover_url, page_color: w.profile_page_color, page_pattern: w.profile_page_pattern, powered_by: w.profile_powered_by || !isLive(plan?.status) } as Partial<PublicProfile["theme"]>),
     services: (services ?? []) as PublicProfile["services"],
     qualifications: (quals ?? []).map((q) => {
       const verified = q.status === "verified"

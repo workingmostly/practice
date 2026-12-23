@@ -3,6 +3,7 @@ import { createClient as createSupabase, type SupabaseClient } from "@supabase/s
 import type { AuthInfo } from "@modelcontextprotocol/server"
 import type { Database } from "@/lib/supabase/types"
 import { env } from "@/lib/env"
+import { isLive } from "@/lib/plan"
 
 /** Where AI apps sign coaches in: Supabase Auth's OAuth 2.1 server for this project. */
 export function authServerUrl() {
@@ -55,5 +56,7 @@ export async function scopeFor(auth: AuthInfo | undefined): Promise<McpScope> {
     .maybeSingle()
   const ws = data?.workspaces as { id: string; timezone: string | null; currency: string | null } | null | undefined
   if (!ws) throw new Error("This Practice account hasn’t set up a practice yet. Finish signing up at app.ourpractice.co first.")
+  const { data: plan } = await supabase.from("practice_plans").select("status").eq("workspace_id", ws.id).maybeSingle()
+  if (!isLive(plan?.status)) throw new Error("Asking AI about your practice is part of Practice Pro. Go Pro at app.ourpractice.co/settings?tab=subscription, then ask again.")
   return { supabase, wsId: ws.id, timezone: ws.timezone || "Europe/London", currency: ws.currency || "GBP" }
 }

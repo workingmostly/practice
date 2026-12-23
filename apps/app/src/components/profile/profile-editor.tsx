@@ -21,7 +21,9 @@ import { tagGroupsFor } from "@/lib/profile-tags"
 import type { ProfileTheme } from "@/lib/profile-theme"
 import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import type { Plan } from "@/lib/plan"
 import { BrandingEditor } from "./branding-editor"
+import { PoweredBy } from "./powered-by"
 import { AcceptingDot } from "./accepting-badge"
 import { TagPicker } from "./tag-picker"
 import { InstagramIcon, WhatsAppIcon, YouTubeIcon } from "./social-icons"
@@ -56,7 +58,7 @@ function tidySocials(s: Basics["socials"]): Socials {
 
 export function ProfileEditor({
   handle: initialHandle, currency, published: initialPublished, basics: initialBasics, services, form,
-  theme: initialTheme, qualifications: initialQualifications, identity, offers,
+  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan,
 }: {
   handle: string
   currency: string
@@ -70,6 +72,8 @@ export function ProfileEditor({
   identity: IdentityCheck
   /** What the practice coaches: its tag suggestions come first. */
   offers: Offers
+  /** Pro can hide "Powered by Practice". */
+  plan: Plan
 }) {
   const tagGroups = useMemo(() => tagGroupsFor(offers), [offers])
   const [b, setB] = useState(initialBasics)
@@ -149,7 +153,7 @@ export function ProfileEditor({
       links: b.links.filter((l) => l.label.trim() || l.url.trim()), booking_url: opt(b.booking_url), logo_url: opt(b.logo_url),
       socials: tidySocials(b.socials),
       profile_accent: theme.accent, profile_background: theme.background, profile_button_shape: theme.button_shape,
-      profile_button_fill: theme.button_fill, profile_font: theme.font, profile_cover_url: theme.cover_url, profile_page_color: theme.page_color, profile_page_pattern: theme.page_pattern,
+      profile_button_fill: theme.button_fill, profile_font: theme.font, profile_cover_url: theme.cover_url, profile_page_color: theme.page_color, profile_page_pattern: theme.page_pattern, profile_powered_by: theme.powered_by,
     })
     if (res.error) return void toast.error(res.error)
     const res2 = await setProfileServices(shown)
@@ -169,7 +173,7 @@ export function ProfileEditor({
   const preview: PublicProfile = {
     name: b.name || "Your name", handle, logo_url: b.logo_url || null, headline: b.headline || null, bio: b.bio || null,
     location: b.location || null, online: b.online, accepting_clients: b.accepting, specialisms: b.specialisms, links: b.links.filter((l) => l.label && l.url), socials: tidySocials(b.socials),
-    booking_url: b.booking_url || null, currency, theme,
+    booking_url: b.booking_url || null, currency, theme: { ...theme, powered_by: theme.powered_by || !plan.live },
     // The tick is for the name we checked: an unsaved new name previews without it.
     verified_at: identity.status === "verified" && b.name.trim() === saved.b.name.trim() ? identity.reviewedAt : null,
     qualifications: quals.filter((q) => q.published && q.title.trim()).map((q) => {
@@ -463,6 +467,7 @@ export function ProfileEditor({
           ) : (
             <Card title="Design">
               <BrandingEditor theme={theme} onChange={editTheme} />
+              <div className="mt-2 border-t border-hairline pt-4"><PoweredBy shown={theme.powered_by} plan={plan} onChange={(v) => editTheme({ powered_by: v })} /></div>
             </Card>
           )}
 

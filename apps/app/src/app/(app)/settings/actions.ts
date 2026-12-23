@@ -1,5 +1,6 @@
 "use server"
 
+import { endPlanNow } from "@/lib/practice-billing"
 import { revalidatePath, updateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
@@ -73,6 +74,13 @@ export async function deleteAccount(confirmHandle: string): Promise<{ error?: st
   if (workspace.role !== "owner") return { error: "Only the owner can delete the practice." }
   if (confirmHandle.trim().toLowerCase() !== workspace.handle) return { error: `Type ${workspace.handle} to confirm.` }
   const googleToken = env.supabaseSecretKey ? await googleRefreshToken(wsId) : null
+  // First, so a deleted practice is never charged again.
+  try {
+    await endPlanNow(supabase, wsId)
+  } catch (e) {
+    console.error("endPlanNow", e instanceof Error ? e.message : e)
+    return { error: "Couldn't end your Practice subscription, so nothing was deleted. Please try again." }
+  }
   const { error } = await supabase.from("workspaces").delete().eq("id", wsId)
   if (error) return { error: "Couldn't delete. Please try again." }
   if (googleToken) await revokeGoogle(googleToken)

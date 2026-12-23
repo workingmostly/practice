@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { NativeSelect } from "@/components/ui/native-select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { askPlan, planToast } from "@/components/plan/plan-gate"
 import { assignNutrition, assignProgram, deleteClient, saveNotes, setStatus, updateClient } from "@/app/(app)/clients/actions"
 import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
@@ -289,6 +290,12 @@ export function ClientProfile({
 
 function ClientMenu({ id, status, onDeleted }: { id: string; status: string; onDeleted: () => void }) {
   const [pending, start] = useTransition()
+  const change = (to: "active" | "archived", done: string) => start(async () => {
+    const res = await setStatus(id, to)
+    if (res.gate) askPlan({ gate: res.gate, go: () => change(to, done) })
+    else if (res.error) toast.error(res.error)
+    else planToast(done, res.monthly)
+  })
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -298,11 +305,11 @@ function ClientMenu({ id, status, onDeleted }: { id: string; status: string; onD
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {status === "archived" ? (
-          <DropdownMenuItem onSelect={() => start(async () => { await setStatus(id, "active"); toast.success("Client restored") })}>
+          <DropdownMenuItem onSelect={() => change("active", "Client restored")}>
             <Archive /> Restore
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem onSelect={() => start(async () => { await setStatus(id, "archived"); toast.success("Client archived") })}>
+          <DropdownMenuItem onSelect={() => change("archived", "Client archived")}>
             <Archive /> Archive
           </DropdownMenuItem>
         )}
@@ -311,7 +318,7 @@ function ClientMenu({ id, status, onDeleted }: { id: string; status: string; onD
           variant="destructive"
           onSelect={() => {
             if (!confirm("Delete this client and everything stored about them? This can't be undone.")) return
-            start(async () => { await deleteClient(id); toast.success("Client deleted"); onDeleted() })
+            start(async () => { const { monthly } = await deleteClient(id); planToast("Client deleted", monthly); onDeleted() })
           }}
         >
           <Trash2 /> Delete
@@ -346,6 +353,7 @@ function Overview({ detail }: { detail: ClientDetail }) {
   const [editing, setEditing] = useState(false)
   const showTraining = coachesTraining(detail.offers)
   const showNutrition = coachesNutrition(detail.offers)
+  const saved = (_?: string, monthly?: number | null) => { setEditing(false); planToast("Saved", monthly) }
 
   return (
     <>
@@ -383,7 +391,15 @@ function Overview({ detail }: { detail: ClientDetail }) {
             client={client}
             offers={detail.offers}
             submitLabel="Save"
-            onDone={() => { setEditing(false); toast.success("Saved") }}
+            onDone={saved}
+            onGate={(gate, form) => askPlan({
+              gate,
+              go: async () => {
+                const res = await updateClient(client.id, null, form)
+                if (res?.ok) saved(res.id, res.monthly)
+                else toast.error(res?.error ?? "Couldn't save. Please try again.")
+              },
+            })}
           />
         ) : (
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

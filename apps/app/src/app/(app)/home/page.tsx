@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { listClients } from "@/lib/data/clients"
 import { getHome, type HomeData } from "@/lib/data/home"
+import { getPlan } from "@/lib/data/plan"
+import { PlanAlert } from "@/components/plan/plan-strip"
 import { getWorkspace } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
 import { PROFILE_HOST } from "@/lib/profile"
@@ -33,7 +35,7 @@ export default function Page() {
 }
 
 async function Home() {
-  const [data, clients, workspace] = await Promise.all([getHome(), listClients(), getWorkspace()])
+  const [data, clients, workspace, plan] = await Promise.all([getHome(), listClients(), getWorkspace(), getPlan()])
   const s = data.stats
   const t = data.trends
   const setupLeft = data.setup.filter((x) => !x.done)
@@ -45,6 +47,7 @@ async function Home() {
         actions={<Button size="sm" asChild><Link href="/clients?new=1"><Plus /> Add client</Link></Button>}
       />
       <PageBody className="grid gap-6">
+        <PlanAlert plan={plan} />
         <InstallNudge />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Active clients" value={String(s.activeClients)} sub={s.activeClients ? "View all clients" : "None yet"} href="/clients"

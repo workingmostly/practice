@@ -9,6 +9,8 @@ import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getClientDetail, listAssignables, listClients } from "@/lib/data/clients"
+import { getPlan } from "@/lib/data/plan"
+import { PlanNotice, PlanUsage } from "@/components/plan/plan-strip"
 import { getWorkspace } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
 
@@ -27,11 +29,17 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
       <PageHeader
         title="Clients"
         actions={
-          <Suspense fallback={<Button size="sm" disabled><Plus /> Add client</Button>}>
-            <AddClientButton />
-          </Suspense>
+          <>
+            <Suspense fallback={null}><Usage /></Suspense>
+            <Suspense fallback={<Button size="sm" disabled><Plus /> Add client</Button>}>
+              <AddClientButton />
+            </Suspense>
+          </>
         }
       />
+      <Suspense fallback={null}>
+        <Notice />
+      </Suspense>
       <Suspense fallback={<ListSkeleton />}>
         <ClientsList />
       </Suspense>
@@ -40,8 +48,16 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
 }
 
 async function AddClientButton() {
-  const [{ programs, plans }, workspace] = await Promise.all([listAssignables(), getWorkspace()])
-  return <AddClient programs={programs} plans={plans} offers={toOffers(workspace.offers)} />
+  const [{ programs, plans }, workspace, plan] = await Promise.all([listAssignables(), getWorkspace(), getPlan()])
+  return <AddClient plan={plan} programs={programs} plans={plans} offers={toOffers(workspace.offers)} />
+}
+
+async function Usage() {
+  return <PlanUsage plan={await getPlan()} />
+}
+
+async function Notice() {
+  return <PlanNotice plan={await getPlan()} />
 }
 
 async function ClientsList() {

@@ -7,25 +7,53 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { addClient, importClients } from "@/app/(app)/clients/actions"
+import { askPlan, planToast } from "@/components/plan/plan-gate"
+import { FREE_CLIENTS, planCost, pounds, SEAT_PENCE, type Plan, type PlanGate } from "@/lib/plan"
+import type { Tables } from "@/lib/supabase/types"
 import { ClientForm, type Option } from "./client-form"
 import type { Offers } from "@/lib/offers"
 
 /** "Add client" opens from the button, or from ?new=1 (the command palette and Home use that). */
-export function AddClient({ programs, plans, offers, withImport = true }: { programs: Option[]; plans: Option[]; offers?: Offers; withImport?: boolean }) {
+export function AddClient({ programs, plans, offers, plan, withImport = true }: { programs: Option[]; plans: Option[]; offers?: Offers; plan: Plan; withImport?: boolean }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
   const [manual, setManual] = useState(false)
+  // What they typed, kept while the paywall is open so going back finds it as it was.
+  const [draft, setDraft] = useState<FormData | null>(null)
   const open = manual || params.get("new") === "1"
 
   const setOpen = (next: boolean) => {
     setManual(next)
+    setDraft(null)
     if (!next && params.get("new")) {
       const p = new URLSearchParams(params)
       p.delete("new")
       router.replace(p.size ? `${pathname}?${p}` : pathname, { scroll: false })
     }
   }
+
+  const added = (id?: string, monthly?: number | null) => {
+    setManual(false)
+    setDraft(null)
+    planToast("Client added", monthly)
+    router.push(`/clients?client=${id}`, { scroll: false })
+  }
+
+  const gated = (gate: PlanGate, form: FormData) => {
+    setOpen(false)
+    const reopen = () => { setDraft(form); setManual(true) }
+    const send = async () => {
+      const res = await addClient(null, form)
+      if (res?.ok) added(res.id, res.monthly)
+      else { toast.error(res?.error ?? "Couldn't add the client. Please try again."); reopen() }
+    }
+    askPlan({ gate, go: send, back: reopen, instead: { label: "Add as a lead, free", run: () => { form.set("status", "lead"); void send() } } })
+  }
+
+  const next = plan.active + 1
+  const note = plan.live ? (planCost(next, plan.reserved) > planCost(plan.active, plan.reserved) ? `This adds a seat, ${pounds(SEAT_PENCE)} a month${plan.renewsOn ? " from your next bill" : ""}.` : plan.reserved ? "You have a seat for them." : undefined)
+    : next > FREE_CLIENTS ? `Your ${FREE_CLIENTS} free seats are taken. Another is ${pounds(SEAT_PENCE)} a month, with Pro.` : undefined
 
   return (
     <>
@@ -45,16 +73,26 @@ export function AddClient({ programs, plans, offers, withImport = true }: { prog
             plans={plans}
             offers={offers}
             submitLabel="Add client"
-            onDone={(id) => {
-              setManual(false)
-              toast.success("Client added")
-              router.push(`/clients?client=${id}`, { scroll: false })
-            }}
+            note={note}
+            {...(draft ? fromDraft(draft) : {})}
+            onDone={added}
+            onGate={gated}
           />
         </DialogContent>
       </Dialog>
     </>
   )
+}
+
+/** A filled-in form, back as the values it starts with. */
+function fromDraft(form: FormData) {
+  const v = (k: string) => String(form.get(k) ?? "") || null
+  const client: Partial<Tables<"clients">> = {
+    name: v("name") ?? "", email: v("email"), phone: v("phone"), status: v("status") ?? "active", goals: form.getAll("goals").map(String).filter(Boolean),
+    preferred_contact: v("preferred_contact"), contact_handle: v("contact_handle"), training_app: v("training_app"), nutrition_app: v("nutrition_app"),
+    started_on: v("started_on"), notes: v("notes"),
+  }
+  return { client, draft: { program: v("program_id") ?? "", plan: v("nutrition_plan_id") ?? "" } }
 }
 
 function ImportClients() {
@@ -65,15 +103,25 @@ function ImportClients() {
   const onFile = (file: File | undefined) => {
     if (!file) return
     setError(null)
-    start(async () => {
-      const text = await file.text()
-      const res = await importClients(text)
-      if (res.error) setError(res.error)
-      else {
-        toast.success(`Imported ${res.added} client${res.added === 1 ? "" : "s"}${res.skipped ? `, skipped ${res.skipped}` : ""}`)
-        setOpen(false)
-      }
-    })
+    start(async () => send(await file.text()))
+  }
+
+  const send = async (text: string, opts?: { confirmed?: boolean; asLeads?: boolean }) => {
+    const res = await importClients(text, opts)
+    if (res.gate) {
+      setOpen(false)
+      askPlan({
+        gate: res.gate,
+        go: () => void send(text, { confirmed: true }),
+        instead: { label: "Import as leads, free", run: () => void send(text, { asLeads: true }) },
+      })
+    } else if (res.error) {
+      setError(res.error)
+      setOpen(true)
+    } else {
+      planToast(`Imported ${res.added} client${res.added === 1 ? "" : "s"}${res.skipped ? `, skipped ${res.skipped}` : ""}`, res.monthly)
+      setOpen(false)
+    }
   }
 
   return (

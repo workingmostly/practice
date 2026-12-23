@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache"
 import { getScope } from "@/lib/dal"
+import type { PlanGate } from "@/lib/plan"
+import { checkPlan, clientsChanged } from "@/lib/practice-billing"
 
 export async function markRead(id: string, read = true) {
   const { supabase, wsId } = await getScope()
@@ -22,7 +24,7 @@ export async function deleteItem(id: string) {
 }
 
 /** Turns an enquiry into a client, using the name, email, phone and goal they gave. */
-export async function convertToClient(id: string): Promise<{ clientId?: string; error?: string }> {
+export async function convertToClient(id: string): Promise<{ clientId?: string; error?: string; gate?: PlanGate; monthly?: number | null }> {
   const { supabase, wsId } = await getScope()
   const { data: item } = await supabase.from("inbox_items").select("*").eq("id", id).eq("workspace_id", wsId).single()
   if (!item) return { error: "Message not found." }
@@ -37,6 +39,8 @@ export async function convertToClient(id: string): Promise<{ clientId?: string; 
       return { clientId: existing.id }
     }
   }
+  const gate = await checkPlan(supabase, wsId, 1)
+  if (gate) return { gate }
   const phone = answers.phone ?? Object.entries(answers).find(([k]) => /phone|mobile/i.test(k))?.[1] ?? null
   const { data: client, error } = await supabase.from("clients").insert({
     workspace_id: wsId,
@@ -53,6 +57,7 @@ export async function convertToClient(id: string): Promise<{ clientId?: string; 
   }).select("id").single()
   if (error || !client) return { error: "Couldn't create the client." }
   await supabase.from("inbox_items").update({ client_id: client.id, read_at: new Date().toISOString() }).eq("id", id)
+  const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
-  return { clientId: client.id }
+  return { clientId: client.id, monthly }
 }

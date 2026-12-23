@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useRef, useState } from "react"
+import { startTransition, useActionState, useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select"
 import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import type { Tables } from "@/lib/supabase/types"
+import type { PlanGate } from "@/lib/plan"
 import type { FormState } from "@/app/(app)/clients/actions"
 import { AppSelect, ContactSelect, StatusSelect } from "./app-select"
 import { GoalsPicker } from "./goals-picker"
@@ -18,14 +19,20 @@ import { GoalsPicker } from "./goals-picker"
 export type Option = { id: string; name: string }
 
 export function ClientForm({
-  action, client, programs, plans, submitLabel, onDone, offers = "both",
+  action, client, programs, plans, submitLabel, onDone, onGate, note, draft, offers = "both",
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>
   client?: Partial<Tables<"clients">>
+  /** The plans picked in a form being filled in again. */
+  draft?: { program: string; plan: string }
   programs?: Option[]
   plans?: Option[]
   submitLabel: string
-  onDone?: (id?: string) => void
+  onDone?: (id?: string, monthly?: number | null) => void
+  /** The plan needs something first. What they typed comes back, to send again. */
+  onGate?: (gate: PlanGate, form: FormData) => void
+  /** Beside the button. */
+  note?: string
   /** Hides the training or nutrition fields a practice doesn't use, keeping whatever was saved. */
   offers?: Offers
 }) {
@@ -33,27 +40,30 @@ export function ClientForm({
   const nutrition = coachesNutrition(offers)
   const [state, formAction, pending] = useActionState(action, null)
   const [contact, setContact] = useState<string>(client?.preferred_contact ?? "whatsapp")
+  const sent = useRef<FormData | null>(null)
   const startedRef = useRef<HTMLInputElement>(null)
   // A new client starts today. Read the date on the device after render, so the server never does.
   useEffect(() => {
-    if (!client && startedRef.current && !startedRef.current.value) startedRef.current.value = localToday()
+    if (!client?.started_on && !client?.id && startedRef.current && !startedRef.current.value) startedRef.current.value = localToday()
   }, [client])
   const placeholder = CONTACT_METHODS.find((m) => m.value === contact)?.placeholder
 
   useEffect(() => {
-    if (state?.ok) onDone?.(state.id)
+    if (state?.ok) onDone?.(state.id, state.monthly)
+    else if (state?.gate && sent.current) onGate?.(state.gate, sent.current)
     // Only react to a new result.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
   useEffect(() => {
-    if (state?.error) toast.error(state.error)
+    if (state?.error && !state.gate) toast.error(state.error)
   }, [state])
 
   return (
-    <form action={formAction} className="grid gap-4">
+    // Sent by hand rather than with action={}, which would clear what they typed if it's turned down.
+    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.currentTarget); sent.current = form; startTransition(() => formAction(form)) }}>
       <Row>
         <Field label="Name" htmlFor="name">
-          <Input id="name" name="name" required maxLength={120} defaultValue={client?.name ?? ""} autoFocus={!client} />
+          <Input id="name" name="name" required maxLength={120} defaultValue={client?.name ?? ""} autoFocus={!client?.id} />
         </Field>
         <Field label="Status" htmlFor="status">
           <StatusSelect id="status" name="status" defaultValue={client?.status ?? "active"} />
@@ -94,7 +104,7 @@ export function ClientForm({
         <Row>
           {programs && training ? (
             <Field label="Training plan" htmlFor="program_id">
-              <NativeSelect id="program_id" name="program_id" defaultValue="">
+              <NativeSelect id="program_id" name="program_id" defaultValue={draft?.program ?? ""}>
                 <option value="">None yet</option>
                 {programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </NativeSelect>
@@ -102,7 +112,7 @@ export function ClientForm({
           ) : null}
           {plans && nutrition ? (
             <Field label="Nutrition plan" htmlFor="nutrition_plan_id">
-              <NativeSelect id="nutrition_plan_id" name="nutrition_plan_id" defaultValue="">
+              <NativeSelect id="nutrition_plan_id" name="nutrition_plan_id" defaultValue={draft?.plan ?? ""}>
                 <option value="">None yet</option>
                 {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </NativeSelect>
@@ -123,7 +133,8 @@ export function ClientForm({
           defaultValue={client?.notes ?? ""}
         />
       </Field>
-      <div className="flex justify-end pt-1">
+      <div className="flex items-center justify-end gap-4 pt-1">
+        {note ? <p className="mr-auto text-sm text-muted-foreground">{note}</p> : null}
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2 className="animate-spin" /> : null}
           {submitLabel}

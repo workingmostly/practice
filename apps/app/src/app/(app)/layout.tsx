@@ -1,3 +1,4 @@
+import { PlanGateHost } from "@/components/plan/plan-gate"
 import { FeedbackHost } from "@/components/feedback/feedback-dialog"
 import { Suspense } from "react"
 import { getNavMeta, getOffers, hasAiApp } from "@/lib/nav-meta"
@@ -58,6 +59,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <InstallGuideHost />
         <FeedbackHost />
+        <PlanGateHost />
       </div>
     </PaletteProvider>
   )

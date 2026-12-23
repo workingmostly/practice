@@ -174,6 +174,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
           </ProfileSteps>
         </article>
 
+        {t.powered_by ? (
         <footer className="pt-4 pb-8 text-center text-xs/[1.55] text-[var(--pp-page-muted)]">
           Powered by{" "}
           <a href="https://www.ourpractice.co" className="inline-flex items-center gap-[3px] align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
@@ -189,6 +190,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
             Start your own <ArrowRight className="size-3 shrink-0" aria-hidden />
           </a>
         </footer>
+        ) : <div className="h-8" />}
       </div>
       {/* The QR code to open the page on a phone, on the real page only: it takes on the coach's colours here. */}
       {corner}

@@ -25,9 +25,11 @@ export type ProfileTheme = {
   page_color: string | null
   /** A pattern on the page behind the card: plain, the website hero's dots, or a grid. */
   page_pattern: (typeof PAGE_PATTERNS)[number]
+  /** "Powered by Practice" under the card. Only Pro can hide it: the database says so for the public page. */
+  powered_by: boolean
 }
 
-export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null, page_pattern: "plain" }
+export const DEFAULT_THEME: ProfileTheme = { accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null, page_pattern: "plain", powered_by: true }
 
 export const ACCENTS = [
   { name: "Ink", value: "#111111" },
@@ -70,6 +72,7 @@ export function normaliseTheme(t: Partial<Record<keyof ProfileTheme, unknown>> |
     cover_url: typeof t?.cover_url === "string" && t.cover_url.startsWith("https://") ? t.cover_url : null,
     page_color: typeof t?.page_color === "string" && HEX.test(t.page_color.toLowerCase()) ? t.page_color.toLowerCase() : null,
     page_pattern: pick(PAGE_PATTERNS, t?.page_pattern, DEFAULT_THEME.page_pattern),
+    powered_by: t?.powered_by !== false,
   }
 }
 

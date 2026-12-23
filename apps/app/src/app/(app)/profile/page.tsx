@@ -5,6 +5,7 @@ import { PageBody, PageHeader } from "@/components/page-header"
 import { IntakeFormEditor } from "@/components/profile/intake-form-editor"
 import { ProfileEditor } from "@/components/profile/profile-editor"
 import { Skeleton } from "@/components/ui/skeleton"
+import { getPlan } from "@/lib/data/plan"
 import { getProfileEditor } from "@/lib/data/profile"
 import { toOffers } from "@/lib/offers"
 import { normaliseSocials } from "@/lib/profile"
@@ -24,7 +25,8 @@ export default function Page({ searchParams }: PageProps<"/profile">) {
 async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const tab = (await searchParams).tab === "form" ? "form" : "profile"
   const { workspace: ws, services, intake, qualifications, identity } = await getProfileEditor()
-  const theme = normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font, cover_url: ws.profile_cover_url, page_color: ws.profile_page_color, page_pattern: ws.profile_page_pattern })
+  const plan = await getPlan()
+  const theme = normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font, cover_url: ws.profile_cover_url, page_color: ws.profile_page_color, page_pattern: ws.profile_page_pattern, powered_by: ws.profile_powered_by })
   return (
     <>
       <PageHeader title="Profile" description="Your public page and the enquiry form on it.">
@@ -46,7 +48,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
               specialisms: ws.specialisms ?? [], online: ws.offers_online, accepting_clients: ws.accepting_clients,
               links: (ws.links as { label: string; url: string }[] | null) ?? [], socials: normaliseSocials(ws.socials), booking_url: ws.booking_url, currency: ws.currency,
               verified_at: identity.status === "verified" ? identity.reviewedAt : null,
-              theme,
+              theme: { ...theme, powered_by: theme.powered_by || !plan.live },
               services: services.filter((s) => s.published).map((s) => ({ name: s.name, description: s.description, price_pence: s.price_pence, billing_interval: s.billing_interval })),
               qualifications: qualifications.filter((q) => q.published && q.title.trim()).map((q) => {
                 const verified = q.status === "verified"
@@ -65,6 +67,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
             identity={identity}
             offers={toOffers(ws.offers)}
             theme={theme}
+            plan={plan}
             form={intake.published ? { title: intake.title, intro: intake.intro ?? null, success_message: intake.success_message, fields: intake.fields as never } : null}
             basics={{
               name: ws.name, headline: ws.headline ?? "", bio: ws.bio ?? "", location: ws.location ?? "", online: ws.offers_online, accepting: ws.accepting_clients, specialisms: ws.specialisms,

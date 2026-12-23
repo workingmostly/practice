@@ -4,6 +4,8 @@ import Link from "next/link"
 import { Download } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
+import { AddSeatsButton } from "@/components/plan/plan-buttons"
+import { PlanPage } from "@/components/plan/plan-page"
 import { BusinessForm } from "@/components/settings/business-form"
 import { PracticeImage } from "@/components/settings/practice-image"
 import { DeleteAccount, DisconnectButton } from "@/components/settings/danger-zone"
@@ -11,6 +13,7 @@ import { McpSetup } from "@/components/settings/mcp-setup"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getScope, getUser } from "@/lib/dal"
+import { getPlan } from "@/lib/data/plan"
 import { stripeConfigured } from "@/lib/stripe"
 import { googleConfigured } from "@/lib/google"
 import { GoogleResult } from "@/components/integrations/google-result"
@@ -21,9 +24,10 @@ import { toOffers } from "@/lib/offers"
 
 export const metadata: Metadata = { title: "Settings" }
 
-/** Settings in four tabs, so each is short: the practice itself, apps it's connected to, AI assistants, and data. */
+/** Settings in five tabs, so each is short: the practice itself, what it pays for Practice, apps it's connected to, AI assistants, and data. */
 const TABS = [
   { v: "general", l: "General" },
+  { v: "subscription", l: "Subscription" },
   { v: "connections", l: "Connections" },
   { v: "ai", l: "AI assistants" },
   { v: "data", l: "Data and account" },
@@ -59,7 +63,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/settings">
       </PageHeader>
       <PageBody className="max-w-3xl">
         <Suspense key={tab} fallback={<div className="grid gap-6"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-40 rounded-xl" /></div>}>
-          {tab === "general" ? <General /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
+          {tab === "general" ? <General /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
         </Suspense>
       </PageBody>
     </>
@@ -182,13 +186,13 @@ async function Connections() {
 
 /** ChatGPT, Claude and other AI apps, over MCP. */
 async function AiAssistants() {
-  const { supabase, workspace } = await getScope()
+  const [{ supabase, workspace }, plan] = await Promise.all([getScope(), getPlan()])
   // AI apps the coach has approved. Errors (for example the OAuth server switched off) mean none.
   const grants = await supabase.auth.oauth.listGrants().then((r) => r.data ?? [], () => [])
   const aiApps = grants.map((g) => ({ id: g.client.id, name: g.client.name || "AI app", since: formatDay(g.granted_at, workspace.timezone) }))
   return (
     <Section id="mcp" title="Connect to ChatGPT or Claude">
-      <McpSetup url={`${env.siteUrl}/api/mcp`} apps={aiApps} />
+      <McpSetup url={`${env.siteUrl}/api/mcp`} apps={aiApps} upgrade={plan.live ? null : <>Part of Pro.{plan.owner ? <AddSeatsButton plan={plan} /> : null}</>} />
     </Section>
   )
 }

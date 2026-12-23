@@ -1,0 +1,27 @@
+import "server-only"
+import { cache } from "react"
+import { getScope } from "@/lib/dal"
+import { FREE_CLIENTS, isLive, LEAST_SEATS, type Plan } from "@/lib/plan"
+
+/** The practice's plan and how many clients count towards it. Read once per request. */
+export const getPlan = cache(async (): Promise<Plan> => {
+  const { supabase, wsId, workspace } = await getScope()
+  const [{ count }, { data: row }] = await Promise.all([
+    supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
+    supabase.from("practice_plans").select("*").eq("workspace_id", wsId).maybeSingle(),
+  ])
+  const active = count ?? 0
+  const live = isLive(row?.status)
+  return {
+    active,
+    reserved: live ? Math.max(row?.reserved ?? 0, LEAST_SEATS) : 0,
+    live,
+    pastDue: row?.status === "past_due",
+    over: !live && active > FREE_CLIENTS,
+    ended: !live && Boolean(row?.stripe_subscription_id),
+    endsOn: live && row?.cancel_at_period_end ? row.period_end : null,
+    renewsOn: live && !row?.cancel_at_period_end ? (row?.period_end ?? null) : null,
+    card: row?.card_brand && row.card_last4 ? { brand: row.card_brand, last4: row.card_last4 } : null,
+    owner: workspace.role === "owner",
+  }
+})

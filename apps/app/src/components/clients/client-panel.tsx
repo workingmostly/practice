@@ -23,6 +23,8 @@ import { formatDay, formatMoney } from "@/lib/format"
 import { INTERVAL_NOUN, type Interval } from "@/lib/subscriptions"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
+import { CopyNutritionLink } from "@/components/nutrition/copy-link"
+import { FoodLog } from "@/components/nutrition/food-log"
 import { PhotoButton } from "./client-photo"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -544,6 +546,15 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
           </Link>
         ) : <Empty icon={Salad}>No nutrition plan yet</Empty>}
       </Section>
+      {plan || detail.foods.length ? (
+        <Section title="Food diary" action={plan ? <CopyNutritionLink name={detail.client.name} link={detail.nutritionLink} /> : null}>
+          {detail.foods.length ? <FoodLog logs={detail.foods} calories={plan?.calories ?? null} protein={plan?.protein_g ?? null} /> : (
+            <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-sm text-pretty text-muted-foreground">
+              Send {detail.client.name.split(" ")[0]} their link to see their targets and log what they eat. It shows up here.
+            </p>
+          )}
+        </Section>
+      ) : null}
       {past.length ? (
         <Section title="Previous plans">
           <History items={past.map((p) => ({ id: p.id, name: p.nutrition_plans?.name ?? "Deleted plan", from: p.starts_on, to: p.ends_on }))} />
@@ -637,7 +648,7 @@ function BillingTab({ detail }: { detail: ClientDetail }) {
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <span className="font-medium">{formatMoney(s.amount_pence, s.currency)}<span className="font-normal text-muted-foreground"> / {INTERVAL_NOUN[s.billing_interval as Interval] ?? s.billing_interval}</span></span>
-                <span className={s.status === "active" ? "text-xs text-emerald-700" : s.status === "past_due" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                <span className={s.status === "active" ? "text-xs text-emerald-700 dark:text-emerald-400" : s.status === "past_due" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
                   {SUBSCRIPTION_STATUS[s.status] ?? s.status}
                 </span>
               </div>
@@ -660,7 +671,7 @@ function BillingTab({ detail }: { detail: ClientDetail }) {
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <span className="font-medium">{formatMoney(i.amount_pence, i.currency)}</span>
-                <span className={i.status === "paid" ? "text-xs text-emerald-700" : i.status === "failed" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                <span className={i.status === "paid" ? "text-xs text-emerald-700 dark:text-emerald-400" : i.status === "failed" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
                   {INVOICE_STATUS[i.status] ?? i.status}
                 </span>
               </div>

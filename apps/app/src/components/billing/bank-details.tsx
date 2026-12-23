@@ -180,10 +180,10 @@ function BankDialog({ initial, currency, onClose }: { initial: BankDetails | nul
           <div aria-live="polite" className="min-h-12">
             {result ? (
               <div className={cn("flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm",
-                result.tone === "ok" ? "border-emerald-200 bg-emerald-50/60" : result.tone === "warn" ? "border-amber-200 bg-amber-50/60" : "border-red-200 bg-red-50/60")}>
+                result.tone === "ok" ? "border-emerald-200 bg-emerald-50/60 dark:border-emerald-500/30 dark:bg-emerald-500/10" : result.tone === "warn" ? "border-amber-200 bg-amber-50/60 dark:border-amber-500/30 dark:bg-amber-500/10" : "border-red-200 bg-red-50/60 dark:border-red-500/30 dark:bg-red-500/10")}>
                 {result.tone === "error" ? <AlertCircle className="size-5 shrink-0 text-destructive" /> : <BankLogo bank={result.bank} />}
-                <span className={cn("min-w-0 flex-1", result.tone === "error" ? "text-destructive" : result.tone === "warn" ? "text-amber-900" : "font-medium")}>{result.text}</span>
-                {result.tone === "ok" ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-label="Recognised" /> : null}
+                <span className={cn("min-w-0 flex-1", result.tone === "error" ? "text-destructive" : result.tone === "warn" ? "text-amber-900 dark:text-amber-400" : "font-medium")}>{result.text}</span>
+                {result.tone === "ok" ? <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-label="Recognised" /> : null}
               </div>
             ) : (
               <p className="pt-1 text-xs text-muted-foreground">{kind === "uk" ? "We'll show which bank this is once the sort code is in." : "We'll check the IBAN and show which bank it is as you type."}</p>

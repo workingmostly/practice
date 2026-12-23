@@ -57,7 +57,7 @@ function PendingRow({ q }: { q: QualificationReview }) {
             {register ? (
               <span className="text-muted-foreground">{register.name}</span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-amber-700"><TriangleAlert className="size-3.5" /> Not a known register: check the site is genuine</span>
+              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><TriangleAlert className="size-3.5" /> Not a known register: check the site is genuine</span>
             )}
           </div>
         ) : null}

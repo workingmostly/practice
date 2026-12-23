@@ -430,7 +430,7 @@ function SetTable({ exercise, plan, sets, last, onEdit, onTick }: {
           const kind = SET_KINDS[s.kind]
           return (
             <li key={i} className={cn(cols, "rounded-2xl p-1 transition-colors", s.done && "bg-emerald-50 dark:bg-emerald-950/40")}>
-              <span className={cn("grid size-7 place-items-center rounded-lg text-xs font-semibold", kind.short ? "bg-amber-100 text-amber-800" : "text-muted-foreground")}>
+              <span className={cn("grid size-7 place-items-center rounded-lg text-xs font-semibold", kind.short ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" : "text-muted-foreground")}>
                 {kind.short || i + 1 - sets.slice(0, i).filter((x) => SET_KINDS[x.kind].short).length}
               </span>
               <span className="truncate text-xs text-muted-foreground">{before(i)}</span>

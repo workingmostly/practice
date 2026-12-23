@@ -35,14 +35,14 @@ type Method = "either" | "stripe" | "bank" | "manual"
 type Repeat = "one_off" | "week" | "four_weeks" | "month"
 
 const STATUS: Record<string, { label: string; className: string }> = {
-  open: { label: "Unpaid", className: "bg-amber-50 text-amber-800" },
-  paid: { label: "Paid", className: "bg-emerald-50 text-emerald-800" },
-  failed: { label: "Failed", className: "bg-red-50 text-red-700" },
+  open: { label: "Unpaid", className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" },
+  paid: { label: "Paid", className: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" },
+  failed: { label: "Failed", className: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300" },
   void: { label: "Void", className: "bg-muted text-muted-foreground" },
   draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
 }
 /** The client says they've sent it: time to check the bank, then mark it paid. */
-const TRANSFER_SENT = { label: "Transfer sent, check your bank", className: "bg-amber-50 text-amber-800" }
+const TRANSFER_SENT = { label: "Transfer sent, check your bank", className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" }
 
 export function BillingView({ invoices, clients, services, currency, stripeReady, bank, notice }: {
   invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null

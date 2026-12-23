@@ -116,7 +116,7 @@ export function SignInForm() {
   return (
     <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
       <h1 className="text-xl font-semibold">Sign in to Practice</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">Welcome back. Pick how you’d like to sign in.</p>
+      <p className="mt-1.5 text-sm text-muted-foreground">Pick how you’d like to sign in.</p>
 
       <div className="mt-6 grid gap-2.5">
         <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("google")} disabled={!!oauthPending}>

@@ -47,6 +47,9 @@ export const NUTRITION_APPS = [
   { value: "none", label: "None", icon: null },
 ] as const
 
+/** The apps a practice can say it works with: every real one above. */
+export const KNOWN_APPS = new Set<string>([...TRAINING_APPS, ...NUTRITION_APPS].map((a) => a.value).filter((v) => v !== "other" && v !== "none"))
+
 export const CONTACT_METHODS = [
   { value: "whatsapp", label: "WhatsApp", placeholder: "+44 7700 900123" },
   { value: "email", label: "Email", placeholder: "name@example.com" },

@@ -25,10 +25,10 @@ export type Subscription = {
 const METHOD_LABEL = { stripe: "Card, through Stripe", bank: "Bank transfer", manual: "Paid another way" } as const
 
 const STATUS: Record<SubscriptionStatus, { label: string; className: string }> = {
-  active: { label: "Active", className: "bg-emerald-50 text-emerald-800" },
+  active: { label: "Active", className: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300" },
   pending: { label: "Waiting to start", className: "bg-sky-50 text-sky-800" },
-  past_due: { label: "Payment failed", className: "bg-red-50 text-red-700" },
-  paused: { label: "Paused", className: "bg-amber-50 text-amber-800" },
+  past_due: { label: "Payment failed", className: "bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300" },
+  paused: { label: "Paused", className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" },
   cancelled: { label: "Cancelled", className: "bg-muted text-muted-foreground" },
 }
 

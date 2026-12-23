@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ChevronDown } from "lucide-react"
 import { AppButton } from "@/components/apps/app-button"
+import { DiaryCard } from "@/components/apps/diary-card"
 import { PlayerCard } from "@/components/apps/player-card"
 import { AppIcon } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -89,11 +90,11 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
         <Section
           description={tab === "training"
             ? "Every client can follow their program in Practice. Add the apps you'll also let clients use: their plan link then shows how to get their program into each one."
-            : "Add the apps you'll let clients log food in."}
+            : "Every client can log their food in Practice. Add the apps you'll also let clients use."}
         >
           {tab === "training" ? (
             <PlayerCard />
-          ) : null}
+          ) : <DiaryCard />}
           {list.map((a) => (
             <AppCard key={a.value} app={a} on={used.has(a.value)} owner={owner} clients={clients.filter((c) => c[col] === a.value)} />
           ))}

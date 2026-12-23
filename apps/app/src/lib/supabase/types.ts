@@ -253,6 +253,7 @@ export type Database = {
           name: string
           notes: string | null
           nutrition_app: string | null
+          nutrition_token: string
           phone: string | null
           preferred_contact: string | null
           started_on: string | null
@@ -273,6 +274,7 @@ export type Database = {
           name: string
           notes?: string | null
           nutrition_app?: string | null
+          nutrition_token?: string
           phone?: string | null
           preferred_contact?: string | null
           started_on?: string | null
@@ -292,6 +294,7 @@ export type Database = {
           name?: string
           notes?: string | null
           nutrition_app?: string | null
+          nutrition_token?: string
           phone?: string | null
           preferred_contact?: string | null
           started_on?: string | null
@@ -1549,6 +1552,57 @@ export type Database = {
           },
         ]
       }
+      nutrition_logs: {
+        Row: {
+          calories: number
+          carbs_g: number | null
+          client_id: string
+          created_at: string
+          day: string
+          fat_g: number | null
+          id: string
+          meal: string
+          name: string
+          protein_g: number | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          calories: number
+          carbs_g?: number | null
+          client_id: string
+          created_at?: string
+          day: string
+          fat_g?: number | null
+          id?: string
+          meal: string
+          name: string
+          protein_g?: number | null
+          workspace_id: string
+        }
+        Update: {
+          calories?: number
+          carbs_g?: number | null
+          client_id?: string
+          created_at?: string
+          day?: string
+          fat_g?: number | null
+          id?: string
+          meal?: string
+          name?: string
+          protein_g?: number | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutrition_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workspace_members: {
         Row: {
           created_at: string
@@ -1789,6 +1843,9 @@ export type Database = {
       profile_domain: { Args: { p_handle: string }; Returns: string | null }
       get_public_profile: { Args: { p_handle: string }; Returns: Json }
       get_shared_folder: { Args: { p_token: string }; Returns: Json }
+      get_shared_nutrition: { Args: { p_token: string; p_day: string }; Returns: Json }
+      log_shared_food: { Args: { p_token: string; p_day: string; p_meal: string; p_name: string; p_calories: number; p_protein: number | null; p_carbs: number | null; p_fat: number | null }; Returns: string }
+      remove_shared_food: { Args: { p_token: string; p_id: string }; Returns: boolean }
       get_shared_program: { Args: { p_token: string }; Returns: Json }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       handle_reserved: { Args: { p_handle: string }; Returns: boolean }

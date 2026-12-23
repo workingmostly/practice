@@ -1,0 +1,40 @@
+import { Suspense } from "react"
+import type { Metadata } from "next"
+import { redirect } from "next/navigation"
+import { Wizard } from "@/components/onboarding/wizard"
+import { STEPS, type StepKey } from "@/lib/onboarding"
+import { getUser } from "@/lib/dal"
+import { toOffers } from "@/lib/offers"
+import { createClient } from "@/lib/supabase/server"
+import type { Tables } from "@/lib/supabase/types"
+
+export const metadata: Metadata = { title: "Set up your practice" }
+
+/**
+ * A new coach's first few minutes. The first step creates the practice; each one after saves as it goes, so
+ * they can leave at any point and pick the rest up from Home's checklist.
+ */
+export default function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-sidebar" />}>
+      <Onboarding searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Onboarding({ searchParams }: Pick<PageProps<"/onboarding">, "searchParams">) {
+  const [user, supabase, sp] = await Promise.all([getUser(), createClient(), searchParams])
+  const { data } = await supabase.from("workspace_members").select("role, workspaces(*)").eq("user_id", user.id).order("created_at").limit(1).maybeSingle()
+  const ws = data?.workspaces as Tables<"workspaces"> | null | undefined
+  const wanted = STEPS.find((s) => s === sp.step && s !== "practice")
+  // Someone who's already set up only comes back here part-way through.
+  if (ws && (!wanted || data?.role !== "owner")) redirect("/home")
+  const step: StepKey = ws && wanted ? wanted : "practice"
+  return (
+    <Wizard
+      step={step}
+      userName={user.name}
+      practice={ws ? { name: ws.name, handle: ws.handle, photo: ws.logo_url, offers: toOffers(ws.offers), apps: ws.apps ?? [] } : null}
+    />
+  )
+}

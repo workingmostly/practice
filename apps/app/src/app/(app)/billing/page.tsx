@@ -191,7 +191,7 @@ function StripeCard({ stripeReady, hasAccount, chargesEnabled, notice }: { strip
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-hairline px-4 py-3 text-sm">
         <img src="/icons/stripe.png" alt="" className="size-8 rounded-md" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 font-medium"><CheckCircle2 className="size-4 text-emerald-600" /> Stripe is connected</div>
+          <div className="flex items-center gap-1.5 font-medium"><CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" /> Stripe is connected</div>
           <div className="text-muted-foreground">Payments go straight to your own Stripe account.</div>
         </div>
         <Button size="sm" variant="outline" asChild><a href="https://dashboard.stripe.com" target="_blank" rel="noreferrer">Stripe dashboard <ExternalLink /></a></Button>

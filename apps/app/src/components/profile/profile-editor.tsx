@@ -372,7 +372,7 @@ export function ProfileEditor({
                 <Field label="Practice name" id="pf-name">
                   <Input id="pf-name" value={b.name} onChange={(e) => edit({ name: e.target.value })} maxLength={80} placeholder="Jess Carter" />
                   {identity.status === "verified" && b.name.trim() !== saved.b.name.trim() ? (
-                    <p className="text-xs text-amber-700">Saving a new name removes your Verified tick until Practice checks again.</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-400">Saving a new name removes your Verified tick until Practice checks again.</p>
                   ) : null}
                 </Field>
                 <div className="grid gap-3 @md:grid-cols-2">

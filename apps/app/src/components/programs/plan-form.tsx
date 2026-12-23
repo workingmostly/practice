@@ -83,8 +83,9 @@ export function PlanForm({
         <Input id="link_url" name="link_url" type="url" defaultValue={plan?.link_url ?? ""} placeholder="https://notion.so/…" />
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="notes">Notes</Label>
+        <Label htmlFor="notes">Notes for your clients</Label>
         <Textarea id="notes" name="notes" defaultValue={plan?.notes ?? ""} placeholder="Meal timing, foods to favour, refeed days…" className="min-h-28" />
+        <p className="text-xs text-muted-foreground">Clients see these, and the link above, with their targets.</p>
       </div>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox name="is_template" defaultChecked={plan?.is_template ?? false} /> This is a template

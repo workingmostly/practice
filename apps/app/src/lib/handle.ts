@@ -22,6 +22,11 @@ export const RESERVED_HANDLES = new Set([
   "settings", "signin", "signup", "status", "support", "team", "terms", "www",
 ])
 
+/** Addresses to offer when the one they want is taken. */
+export function spareHandles(handle: string) {
+  return ["coaching", "coach", "hq", "2"].map((end) => `${handle.slice(0, 40 - end.length).replace(/-+$/, "")}${end}`)
+}
+
 export function handleProblem(handle: string): string | null {
   if (handle.length < 3) return "At least 3 characters."
   if (handle.length > 40) return "40 characters at most."

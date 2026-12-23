@@ -12,14 +12,14 @@ const COPY = {
     title: "Which apps do your clients train in?",
     body: "Choose the apps your practice works with, so programs reach clients where they already log, and you know how to keep up with each.",
     icons: ["/icons/strong.png", "/icons/hevy.png", "/icons/garmin.png", "/icons/practice-dark.svg"],
-    tint: "border-[#E9E2D6] from-[#FBF6EE] via-[#FDFBF7] to-[#F3F1FB]",
+    tint: "border-[#E9E2D6] from-[#FBF6EE] via-[#FDFBF7] to-[#F3F1FB] dark:border-border dark:from-muted/70 dark:via-background dark:to-muted/40",
     grid: "bg-[linear-gradient(#a16207_1px,transparent_1px),linear-gradient(90deg,#a16207_1px,transparent_1px)]",
   },
   nutrition: {
     title: "Which apps do your clients log food in?",
     body: "Choose the apps your practice works with, so clients know where to put their targets, and you know how to keep up with each.",
-    icons: ["/icons/myfitnesspal.png", "/icons/macrofactor.png", "/icons/cronometer.png", "/icons/usemacro.png"],
-    tint: "border-[#DCEBDF] from-[#EFF7F0] via-[#F8FBF8] to-[#EEF4FB]",
+    icons: ["/icons/myfitnesspal.png", "/icons/macrofactor.png", "/icons/usemacro.png", "/icons/practice-dark.svg"],
+    tint: "border-[#DCEBDF] from-[#EFF7F0] via-[#F8FBF8] to-[#EEF4FB] dark:border-border dark:from-muted/70 dark:via-background dark:to-muted/40",
     grid: "bg-[linear-gradient(#15803d_1px,transparent_1px),linear-gradient(90deg,#15803d_1px,transparent_1px)]",
   },
 } as const
@@ -45,7 +45,7 @@ export function AppsCalloutCard({ kind }: { kind: Kind }) {
               key={src}
               src={src}
               alt=""
-              className={cn("-ml-3 size-12 rounded-xl bg-white shadow-sm ring-2 ring-white first:ml-0", ["-rotate-6", "rotate-2 -translate-y-1", "-rotate-2", "rotate-6 translate-y-0.5"][i])}
+              className={cn("-ml-3 size-12 rounded-xl bg-white shadow-sm ring-2 ring-white dark:ring-background first:ml-0", ["-rotate-6", "rotate-2 -translate-y-1", "-rotate-2", "rotate-6 translate-y-0.5"][i])}
             />
           ))}
         </div>

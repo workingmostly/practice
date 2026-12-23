@@ -2,9 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { getScope } from "@/lib/dal"
-import { NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
-
-const KNOWN = new Set<string>([...TRAINING_APPS, ...NUTRITION_APPS].map((a) => a.value).filter((v) => v !== "other" && v !== "none"))
+import { KNOWN_APPS as KNOWN } from "@/lib/clients"
 
 /** Turns an app the practice works with on or off. */
 export async function setPracticeApp(app: string, on: boolean): Promise<{ error?: string }> {

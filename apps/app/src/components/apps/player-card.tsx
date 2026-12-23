@@ -12,7 +12,7 @@ const BENCH = { name: "Bench Press", muscle: "chest", category: null, equipment:
  */
 export function PlayerCard() {
   return (
-    <li className="relative overflow-hidden rounded-xl border border-hairline bg-gradient-to-br from-[#FBF6EE] via-background to-[#F3F1FB] md:col-span-2">
+    <li className="relative overflow-hidden rounded-xl border border-hairline bg-gradient-to-br from-[#FBF6EE] via-background to-[#F3F1FB] dark:from-muted/70 dark:to-muted/40 md:col-span-2">
       <div className="relative flex items-end gap-5 px-4 pt-4">
         <div className="min-w-0 flex-1 pb-4">
           <div className="flex items-center gap-3">

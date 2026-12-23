@@ -435,7 +435,7 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
 function ConnectGoogle({ state }: { state: "ready" | "unavailable" | "owner" }) {
   return (
     <div className="mx-4 mb-4 sm:mx-6">
-      <div className="relative overflow-hidden rounded-2xl border border-[#DCE6F5] bg-gradient-to-br from-[#EEF4FE] via-[#F7F9FE] to-[#EEF7F1] p-5 sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl border border-[#DCE6F5] bg-gradient-to-br from-[#EEF4FE] via-[#F7F9FE] to-[#EEF7F1] dark:border-border dark:from-muted/70 dark:via-background dark:to-muted/40 p-5 sm:p-6">
         {/* faint calendar grid behind the content */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(#4285F40d_1px,transparent_1px),linear-gradient(90deg,#4285F40d_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:linear-gradient(90deg,transparent,black_60%)]" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
@@ -461,7 +461,7 @@ function ConnectGoogle({ state }: { state: "ready" | "unavailable" | "owner" }) 
             </p>
             <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium text-foreground/80">
               {["Two-way sync", "Meet links on online check-ins", "Your existing events"].map((t) => (
-                <li key={t} className="rounded-full bg-white/80 px-2.5 py-1 ring-1 ring-black/5">{t}</li>
+                <li key={t} className="rounded-full bg-white/80 px-2.5 py-1 ring-1 ring-black/5 dark:bg-foreground/8 dark:ring-white/10">{t}</li>
               ))}
             </ul>
           </div>

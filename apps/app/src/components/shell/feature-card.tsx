@@ -106,8 +106,8 @@ function AssistantsArt() {
         <span className="w-3 border-t border-dashed border-muted-foreground/50" />
         <img src="/apple-icon.png" alt="" className={tile} />
       </div>
-      <div className={`${bubble} mr-4 self-start rounded-bl-[3px] bg-white ring-1 ring-black/5`}>Who missed a check-in?</div>
-      <div className={`${bubble} ml-4 self-end rounded-br-[3px] bg-[#e9e6e0] text-foreground/90`}>
+      <div className={`${bubble} mr-4 self-start rounded-bl-[3px] bg-white ring-1 ring-black/5 dark:bg-foreground/10 dark:ring-white/10`}>Who missed a check-in?</div>
+      <div className={`${bubble} ml-4 self-end rounded-br-[3px] bg-[#e9e6e0] text-foreground/90 dark:bg-foreground/18`}>
         Dan, Hannah and Tom. Dan&rsquo;s was due on Tuesday.
       </div>
     </div>

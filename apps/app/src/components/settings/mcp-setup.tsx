@@ -55,7 +55,7 @@ export function McpSetup({ url, apps, upgrade }: { url: string; apps: AiApp[]; /
           <p className="text-sm text-muted-foreground">Connect Claude or ChatGPT, then ask about your clients in plain English. It can read your practice but can’t change anything.</p>
         </div>
         {upgrade ? <div className="flex items-center gap-3 text-sm text-muted-foreground">{upgrade}</div> : apps.length ? (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">Connected</span>
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">Connected</span>
         ) : null}
       </div>
 

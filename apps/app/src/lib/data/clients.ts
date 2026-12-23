@@ -1,6 +1,7 @@
 import "server-only"
 import { checkInStatus } from "@/lib/data/check-ins"
 import { getScope } from "@/lib/dal"
+import { env } from "@/lib/env"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
 import type { Tables } from "@/lib/supabase/types"
@@ -92,7 +93,7 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
@@ -110,6 +111,9 @@ export async function getClientDetail(id: string) {
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
     supabase.from("content_folder_shares").select("shared_at, content_folders(id, name)")
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
+    // Two weeks of what they've logged from their nutrition link.
+    supabase.from("nutrition_logs").select("id, day, meal, name, calories, protein_g, carbs_g, fat_g")
+      .eq("client_id", id).gte("day", new Date(now.getTime() - 14 * 86400_000).toISOString().slice(0, 10)).order("created_at").limit(1000),
     listAssignables(),
   ])
   if (!client) return null
@@ -121,6 +125,8 @@ export async function getClientDetail(id: string) {
     offers: toOffers(workspace.offers),
     programHistory: programs.data ?? [],
     nutritionHistory: nutrition.data ?? [],
+    nutritionLink: `${env.siteUrl}/n/${client.nutrition_token}`,
+    foods: foods.data ?? [],
     checkIns: (checkIns.data ?? []).map((c) => ({ ...c, status: checkInStatus(c.status, c.scheduled_at) })),
     invoices: invoices.data ?? [],
     subscriptions: subscriptions.data ?? [],

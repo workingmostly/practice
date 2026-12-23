@@ -11,6 +11,7 @@ import { NavLinks } from "@/components/shell/nav-links"
 import { PaletteProvider } from "@/components/shell/palette-context"
 import { SearchButton } from "@/components/shell/search-button"
 import { SidebarFrame } from "@/components/shell/sidebar-frame"
+import { AppTheme } from "@/components/theme-provider"
 import { WorkspaceMenuServer, WorkspaceMenuSkeleton } from "@/components/shell/workspace-menu-server"
 
 /**
@@ -26,7 +27,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   const onPro = getPlan().then((p) => p.live)
 
   return (
-    <PaletteProvider>
+    <AppTheme><PaletteProvider>
       <div className="flex h-dvh overflow-hidden bg-sidebar">
         <SidebarFrame
           menu={
@@ -63,6 +64,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <FeedbackHost />
         <PlanGateHost />
       </div>
-    </PaletteProvider>
+    </PaletteProvider></AppTheme>
   )
 }

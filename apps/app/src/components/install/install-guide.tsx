@@ -115,7 +115,7 @@ export function InstallNudge() {
     window.dispatchEvent(new Event(DISMISSED))
   }
   return (
-    <div className="relative flex min-h-[132px] overflow-hidden rounded-xl border border-hairline bg-gradient-to-br from-[#F7F5F1] to-background">
+    <div className="relative flex min-h-[132px] overflow-hidden rounded-xl border border-hairline bg-gradient-to-br from-[#F7F5F1] to-background dark:from-muted/70">
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-3 py-4 pr-2 pl-4">
         <div>
           <div className="text-sm font-semibold">Put Practice on your Home Screen</div>
@@ -232,7 +232,7 @@ function Guide({ onDone }: { onDone: () => void }) {
   if (env.standalone) {
     return (
       <div className="grid justify-items-center gap-3 p-8 text-center">
-        <span className="grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-700"><Check /></span>
+        <span className="grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><Check /></span>
         <DialogTitle>You’re all set</DialogTitle>
         <DialogDescription>Practice is already on your Home Screen. You’re using it now.</DialogDescription>
         <Button className="mt-2" onClick={onDone}>Done</Button>

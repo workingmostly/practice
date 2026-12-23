@@ -62,7 +62,7 @@ async function Home() {
             trendLabel={`Paid per month over the last 6 months, ${t.paid.direction === "up" ? "ahead of" : t.paid.direction === "down" ? "behind" : "level with"} this point last month`}
             partial
           />
-          <Stat label="New enquiries" value={String(s.newEnquiries)} sub={s.newEnquiries ? "Waiting in your inbox" : "All caught up"} href="/inbox" highlight={s.newEnquiries > 0}
+          <Stat label="New enquiries" value={String(s.newEnquiries)} sub={s.newEnquiries ? "Waiting in your inbox" : "All caught up"} href="/inbox"
             trend={t.enquiries} trendLabel="Enquiries per week over the last 8 weeks" />
         </div>
 
@@ -132,8 +132,8 @@ async function Home() {
   )
 }
 
-function Stat({ label, value, sub, href, highlight, trend, trendLabel, partial }: {
-  label: string; value: string; sub: string; href: string; highlight?: boolean; trend?: Trend; trendLabel?: string; partial?: boolean
+function Stat({ label, value, sub, href, trend, trendLabel, partial }: {
+  label: string; value: string; sub: string; href: string; trend?: Trend; trendLabel?: string; partial?: boolean
 }) {
   return (
     <Link href={href} className="group flex h-full flex-col rounded-xl border border-hairline px-4 py-3.5 transition-shadow hover:shadow-card">
@@ -142,7 +142,7 @@ function Stat({ label, value, sub, href, highlight, trend, trendLabel, partial }
         <ArrowRight className="size-3 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden />
       </div>
       <div className="mt-1 flex items-end justify-between gap-3">
-        <div className={cn("shrink-0 text-2xl font-semibold tracking-tight tabular-nums", highlight && "text-brand")}>{value}</div>
+        <div className="shrink-0 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
         {trend ? <Sparkline trend={trend} label={trendLabel ?? label} partial={partial} className="mb-1" /> : null}
       </div>
       <div className="mt-0.5 truncate text-xs text-muted-foreground">{sub}</div>
@@ -254,7 +254,7 @@ function Setup({ items }: { items: HomeData["setup"] }) {
                 </div>
                 <div className="mt-3 text-sm font-medium">{i.label}</div>
                 <p className="mt-0.5 line-clamp-2 flex-1 text-xs text-muted-foreground">{i.description}</p>
-                <div className={cn("mt-3 inline-flex items-center gap-1 text-xs font-medium", i.done ? "text-emerald-700" : "text-foreground")}>
+                <div className={cn("mt-3 inline-flex items-center gap-1 text-xs font-medium", i.done ? "text-emerald-700 dark:text-emerald-400" : "text-foreground")}>
                   {i.done ? "Done" : <>{i.cta} <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" /></>}
                 </div>
               </Link>

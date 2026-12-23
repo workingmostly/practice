@@ -30,7 +30,8 @@ export async function saveBusiness(input: z.input<typeof Business>): Promise<{ e
   if (b.handle !== workspace.handle) {
     const problem = handleProblem(b.handle)
     if (problem) return { error: problem }
-    const { data: free } = await supabase.rpc("handle_available", { p_handle: b.handle })
+    const { data: free, error } = await supabase.rpc("handle_available", { p_handle: b.handle })
+    if (error) return { error: "Couldn't check that address. Please try again." }
     if (!free) return { error: "That address is taken. Try another." }
   }
   const { error } = await supabase.from("workspaces").update(b).eq("id", wsId)

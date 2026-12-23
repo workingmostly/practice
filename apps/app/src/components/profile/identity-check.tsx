@@ -45,7 +45,7 @@ export function IdentityCheckCard({ identity, nameChanged }: { identity: Identit
             Practice checked your practice is real and yours{identity.reviewedAt ? ` on ${formatDay(identity.reviewedAt)}` : ""}. The tick shows next to your name.
           </p>
           {nameChanged ? (
-            <p className="flex gap-1.5 text-xs text-amber-700"><TriangleAlert className="mt-px size-3.5 shrink-0" /> Saving a new practice name removes the tick until we check again.</p>
+            <p className="flex gap-1.5 text-xs text-amber-700 dark:text-amber-400"><TriangleAlert className="mt-px size-3.5 shrink-0" /> Saving a new practice name removes the tick until we check again.</p>
           ) : (
             <p className="text-xs text-muted-foreground">Changing your practice name removes it until we check again.</p>
           )}
@@ -64,7 +64,7 @@ export function IdentityCheckCard({ identity, nameChanged }: { identity: Identit
             Show visitors you’re real. Someone at Practice checks your practice exists and is run by you, then a tick appears next to your name. No ID documents needed.
           </p>
           {identity.status === "rejected" && identity.note ? (
-            <p className="flex gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {identity.note}</p>
+            <p className="flex gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"><TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {identity.note}</p>
           ) : null}
           <div className="grid gap-1.5">
             <Label htmlFor="id-evidence">How can we check it’s you?</Label>
@@ -92,6 +92,6 @@ export function IdentityCheckCard({ identity, nameChanged }: { identity: Identit
 function Status({ identity }: { identity: IdentityCheck }) {
   if (identity.status === "verified") return <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><BadgeCheck className="size-3.5" /> Verified</span>
   if (identity.status === "pending") return <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground"><Clock className="size-3.5" /> Being checked</span>
-  if (identity.status === "rejected") return <span className="text-xs font-medium text-amber-700">Not verified yet</span>
+  if (identity.status === "rejected") return <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Not verified yet</span>
   return null
 }

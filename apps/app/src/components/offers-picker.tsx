@@ -21,7 +21,7 @@ export function OffersPicker({
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition-[border-color,box-shadow]",
+              "flex cursor-pointer items-center gap-3 rounded-xl border bg-background px-3 py-2.5 transition-[border-color,box-shadow]",
               "has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
               checked ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-input hover:border-foreground/30",
               disabled && "cursor-default opacity-60",

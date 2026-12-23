@@ -199,7 +199,7 @@ function Status({ q, changedSinceCheck, dirty, requesting, onRequest }: { q: Qua
   )
 
   if (changedSinceCheck) {
-    return <Line icon={<ShieldQuestion className="text-amber-600" />} text="Verified, but you’ve changed what was checked. Once you save, it needs checking again." />
+    return <Line icon={<ShieldQuestion className="text-amber-600 dark:text-amber-400" />} text="Verified, but you’ve changed what was checked. Once you save, it needs checking again." />
   }
   if (q.status === "verified") {
     return (

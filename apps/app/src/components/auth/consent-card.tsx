@@ -34,7 +34,7 @@ export function ConsentCard({ id, app, email, host, failed }: { id: string; app:
       <p className="mt-6 text-sm font-medium">It will be able to:</p>
       <ul className="mt-2 grid gap-2 text-sm">
         {CAN.map((line) => (
-          <li key={line} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />{line}</li>
+          <li key={line} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />{line}</li>
         ))}
         <li className="flex gap-2 text-muted-foreground"><X className="mt-0.5 size-4 shrink-0" />It can’t change, send or delete anything</li>
       </ul>

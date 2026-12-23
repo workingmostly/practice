@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, ClipboardCheck, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus, X } from "lucide-react"
+import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus, X } from "lucide-react"
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from "@/components/ui/command"
@@ -103,7 +103,7 @@ export function CommandPalette({ offers: offersPromise }: { offers: Promise<Offe
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Go to">
-            {[...pages, { key: "check-ins", href: "/calendar?tab=check-ins", label: "Check-ins", icon: ClipboardCheck }, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
+            {[...pages, { key: "settings", href: "/settings", label: "Settings", icon: User }].map((n) => (
               <CommandItem key={n.key} value={`page ${n.label}`} onSelect={() => go(n.href)}>
                 <n.icon />
                 {n.label}

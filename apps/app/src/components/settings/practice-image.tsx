@@ -5,20 +5,9 @@ import { ImagePlus, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
+import { squareImage } from "@/lib/square-image"
 import { uploadImage } from "@/app/(app)/profile/actions"
 import { setPracticeImage } from "@/app/(app)/settings/actions"
-
-/** Crops to a centred square and scales to 512px WebP, so uploads are small and sharp. */
-async function toSquare(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
-  const side = Math.min(bitmap.width, bitmap.height)
-  const size = Math.min(512, side)
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = size
-  canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size)
-  bitmap.close()
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/webp", 0.9))
-}
 
 export function PracticeImage({ name, url, owner }: { name: string; url: string | null; owner: boolean }) {
   const [current, setCurrent] = useState(url)
@@ -26,12 +15,10 @@ export function PracticeImage({ name, url, owner }: { name: string; url: string 
   const input = useRef<HTMLInputElement>(null)
 
   const upload = (file: File) => start(async () => {
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return void toast.error("Use a PNG, JPEG or WebP image.")
-    if (file.size > 10 * 1024 * 1024) return void toast.error("Images can be up to 10 MB.")
-    let blob: Blob
-    try { blob = await toSquare(file) } catch { return void toast.error("Couldn't read that image.") }
+    const square = await squareImage(file)
+    if (typeof square === "string") return void toast.error(square)
     const fd = new FormData()
-    fd.set("file", new File([blob], "practice.webp", { type: "image/webp" }))
+    fd.set("file", square)
     const res = await uploadImage(fd)
     if (res.error || !res.url) return void toast.error(res.error ?? "Couldn't upload the image.")
     const saved = await setPracticeImage(res.url)

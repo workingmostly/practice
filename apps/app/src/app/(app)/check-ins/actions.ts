@@ -35,7 +35,7 @@ export async function logCheckIn(clientId: string) {
 
 export async function deleteCheckIn(id: string) {
   const { supabase, wsId } = await getScope()
-  await supabase.from("check_ins").delete().eq("id", id).eq("workspace_id", wsId)
+  const { data } = await supabase.from("check_ins").delete().eq("id", id).eq("workspace_id", wsId).select("client_id").maybeSingle()
   revalidatePath("/", "layout")
-  redirect("/calendar?tab=check-ins")
+  redirect(data?.client_id ? `/clients?client=${data.client_id}&tab=check-ins` : "/calendar")
 }

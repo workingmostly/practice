@@ -1,54 +1,23 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import Link from "next/link"
+import { Plus } from "lucide-react"
 import { CalendarView } from "@/components/calendar/calendar-view"
-import { CheckInsList } from "@/components/check-ins/check-ins-list"
 import { PageHeader } from "@/components/page-header"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getCalendar, type CalView } from "@/lib/data/calendar"
 import { getWorkspace } from "@/lib/dal"
 import { googleConfigured } from "@/lib/google"
 import { zonedParts } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Calendar" }
 
-/**
- * Two tabs: the schedule, and check-ins (the notes side of the sessions on it). Consults sit on the
- * schedule too, so sessions of every kind live here rather than in pages of their own.
- */
+/** Everything booked, of every kind. Check-in notes open from their event, or from the client. */
 export default function Page({ searchParams }: PageProps<"/calendar">) {
   return (
-    <Suspense fallback={<><PageHeader title="Calendar" /><div className="p-6"><Skeleton className="h-[560px] rounded-xl" /></div></>}>
-      <CalendarTabs searchParams={searchParams} />
+    <Suspense fallback={<><PageHeader title="Calendar" actions={<Button size="sm" disabled><Plus /> New event</Button>} /><div className="p-6"><Skeleton className="h-[560px] rounded-xl" /></div></>}>
+      <Calendar searchParams={searchParams} />
     </Suspense>
-  )
-}
-
-async function CalendarTabs({ searchParams }: { searchParams: PageProps<"/calendar">["searchParams"] }) {
-  const sp = await searchParams
-  const tab = sp.tab === "check-ins" ? "check-ins" : "schedule"
-  return (
-    // The schedule fills the pane on bigger screens, so its times scroll and everything above them stays.
-    <div className={cn(tab === "schedule" && "md:flex md:h-full md:flex-col")}>
-      <PageHeader title="Calendar" className="shrink-0">
-        <nav className="flex gap-5 overflow-x-auto px-4 sm:px-6">
-          {[{ v: "schedule", l: "Schedule", href: "/calendar" }, { v: "check-ins", l: "Check-ins", href: "/calendar?tab=check-ins" }].map((t) => (
-            <Link
-              key={t.v}
-              href={t.href}
-              aria-current={tab === t.v ? "page" : undefined}
-              className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium whitespace-nowrap", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-            >
-              {t.l}
-            </Link>
-          ))}
-        </nav>
-      </PageHeader>
-      <Suspense key={tab} fallback={<div className="p-6"><Skeleton className="h-[560px] rounded-xl" /></div>}>
-        {tab === "check-ins" ? <CheckInsList status={typeof sp.status === "string" ? sp.status : undefined} /> : <Calendar searchParams={searchParams} />}
-      </Suspense>
-    </div>
   )
 }
 

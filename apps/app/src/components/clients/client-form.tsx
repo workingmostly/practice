@@ -14,6 +14,7 @@ import type { Tables } from "@/lib/supabase/types"
 import type { PlanGate } from "@/lib/plan"
 import type { FormState } from "@/app/(app)/clients/actions"
 import { AppSelect, ContactSelect, StatusSelect } from "./app-select"
+import { PhotoField, type PhotoChange } from "./client-photo"
 import { GoalsPicker } from "./goals-picker"
 
 export type Option = { id: string; name: string }
@@ -23,8 +24,8 @@ export function ClientForm({
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>
   client?: Partial<Tables<"clients">>
-  /** The plans picked in a form being filled in again. */
-  draft?: { program: string; plan: string }
+  /** The plans and photo picked in a form being filled in again. */
+  draft?: { program: string; plan: string; photo?: File }
   programs?: Option[]
   plans?: Option[]
   submitLabel: string
@@ -40,6 +41,7 @@ export function ClientForm({
   const nutrition = coachesNutrition(offers)
   const [state, formAction, pending] = useActionState(action, null)
   const [contact, setContact] = useState<string>(client?.preferred_contact ?? "whatsapp")
+  const [photo, setPhoto] = useState<PhotoChange>(draft?.photo)
   const sent = useRef<FormData | null>(null)
   const startedRef = useRef<HTMLInputElement>(null)
   // A new client starts today. Read the date on the device after render, so the server never does.
@@ -60,7 +62,8 @@ export function ClientForm({
 
   return (
     // Sent by hand rather than with action={}, which would clear what they typed if it's turned down.
-    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.currentTarget); sent.current = form; startTransition(() => formAction(form)) }}>
+    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const form = new FormData(e.currentTarget); if (photo) form.set("photo", photo); else if (photo === null) form.set("remove_photo", "1"); sent.current = form; startTransition(() => formAction(form)) }}>
+      <PhotoField name={client?.name ?? ""} saved={client?.avatar_url} value={photo} onChange={setPhoto} />
       <Row>
         <Field label="Name" htmlFor="name">
           <Input id="name" name="name" required maxLength={120} defaultValue={client?.name ?? ""} autoFocus={!client?.id} />

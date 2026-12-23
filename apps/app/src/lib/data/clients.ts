@@ -1,4 +1,5 @@
 import "server-only"
+import { checkInStatus } from "@/lib/data/check-ins"
 import { getScope } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
@@ -120,7 +121,7 @@ export async function getClientDetail(id: string) {
     offers: toOffers(workspace.offers),
     programHistory: programs.data ?? [],
     nutritionHistory: nutrition.data ?? [],
-    checkIns: checkIns.data ?? [],
+    checkIns: (checkIns.data ?? []).map((c) => ({ ...c, status: checkInStatus(c.status, c.scheduled_at) })),
     invoices: invoices.data ?? [],
     subscriptions: subscriptions.data ?? [],
     events: (events.data ?? []).map((e) => ({ ...e, when: formatWhen(e.starts_at, workspace.timezone, now) })),

@@ -1,6 +1,7 @@
 "use client"
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -12,11 +13,15 @@ import { EventDetails } from "./event-details"
 import { EventDialog, type EventDraft } from "./event-dialog"
 import { EVENT_KINDS, GOOGLE_EVENT, eventLook } from "./event-kinds"
 import { EmptyState } from "@/components/empty-state"
+import { PageHeader } from "@/components/page-header"
+import { StatusBadge } from "@/components/status-badge"
 import { GoogleResult } from "@/components/integrations/google-result"
 
-const HOURS_FROM = 6
-const HOURS_TO = 22
+const DAY_MIN = 24 * 60
+/** The least an hour takes up. On screens tall enough for the whole day, hours stretch to fill the height. */
 const HOUR_PX = 48
+/** The time shown at the top to begin with. */
+const OPENS_AT = 7 * 60
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 export function addDays(date: string, n: number) {
@@ -36,8 +41,17 @@ function label(date: string, opts: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))
 }
 
+/** The minute it is now, or null on the server, which can't know when the page will be looked at. */
+function useMinute() {
+  return useSyncExternalStore(everyFewSeconds, () => Math.floor(Date.now() / 60_000), () => null)
+}
+function everyFewSeconds(cb: () => void) {
+  const t = setInterval(cb, 5_000)
+  return () => clearInterval(t)
+}
+
 export function CalendarView({
-  view, date, today, timezone, events, clients, googleConnected, googleConnect,
+  view, date, today: loadedToday, timezone, events, clients, googleConnected, googleConnect,
 }: {
   view: CalView
   date: string
@@ -52,6 +66,12 @@ export function CalendarView({
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
+  // The day and time now, where the coach is. Kept up to date, so a calendar left open moves on by itself.
+  const minute = useMinute()
+  const clock = minute === null ? null : zonedParts(new Date(minute * 60_000), timezone)
+  const today = clock ? `${clock.year}-${String(clock.month).padStart(2, "0")}-${String(clock.day).padStart(2, "0")}` : loadedToday
+  const nowMin = clock ? clock.hour * 60 + clock.minute : null
+  const times = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<EventDraft | null>(() => {
     if (params.get("new") !== "1") return null
     return { date: today, start: "09:00", kind: (params.get("kind") as EventDraft["kind"]) ?? "session", clientId: params.get("client") }
@@ -69,7 +89,15 @@ export function CalendarView({
     p.set("date", next.date ?? date)
     router.push(`${pathname}?${p}`, { scroll: false })
   }
+  const days = view === "day" ? [date] : Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i))
   const step = (dir: 1 | -1) => go({ date: view === "month" ? addMonths(date, dir) : addDays(date, dir * (view === "week" ? 7 : 1)) })
+
+  // Today is also the way back to now, if the times have been scrolled away from it.
+  const goToday = () => {
+    lastScroll = null
+    if (times.current && days.includes(today)) openTimes(times.current, nowMin)
+    go({ date: today })
+  }
 
   // Each event's local day and minutes, in the coach's timezone.
   // Anything over midnight, or lasting days, has a part on each day it touches.
@@ -126,19 +154,30 @@ export function CalendarView({
     })
   }
 
-  const days = view === "day" ? [date] : Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i))
-
   return (
     <div
-      className="flex min-h-0 flex-col md:flex-1"
+      // Fills the pane on bigger screens, so the times scroll and everything above them stays.
+      className="flex min-h-0 flex-col md:h-full"
       onPointerDownCapture={() => { dismissing.current = Boolean(viewed) }}
       onClick={() => { dismissing.current = false }}
     >
+      <PageHeader
+        title="Calendar"
+        className="shrink-0"
+        actions={
+          <>
+            {googleConnected ? <GoogleConnected /> : null}
+            <Button size="sm" onClick={() => setDraft({ date: date < today && view !== "day" ? today : date, start: "09:00", kind: "session", clientId: null })}>
+              <Plus /> New event
+            </Button>
+          </>
+        }
+      />
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-1">
           <Button size="icon-sm" variant="outline" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft /></Button>
           <Button size="icon-sm" variant="outline" aria-label="Next" onClick={() => step(1)}><ChevronRight /></Button>
-          <Button size="sm" variant="outline" onClick={() => go({ date: today })}>Today</Button>
+          <Button size="sm" variant="outline" onClick={goToday}>Today</Button>
         </div>
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h2>
         <div className="hidden rounded-lg border border-hairline p-0.5 md:flex">
@@ -152,9 +191,6 @@ export function CalendarView({
             </button>
           ))}
         </div>
-        <Button size="sm" onClick={() => setDraft({ date: date < today && view !== "day" ? today : date, start: "09:00", kind: "session", clientId: null })}>
-          <Plus /> New event
-        </Button>
       </div>
       {googleConnected || events.some((e) => e.source === "google") ? <Legend /> : null}
       <GoogleResult />
@@ -169,7 +205,7 @@ export function CalendarView({
         {view === "month" ? (
           <MonthGrid date={date} today={today} byDay={byDay} onOpen={openEvent} onDay={(d) => go({ view: "day", date: d })} />
         ) : (
-          <TimeGrid days={days} today={today} byDay={byDay} onOpen={openEvent} onSlot={(d, h) => { if (!dismissing.current) setDraft({ date: d, start: `${String(h).padStart(2, "0")}:00`, kind: "session", clientId: null }) }} />
+          <TimeGrid scroller={times} days={days} today={today} nowMin={nowMin} timezone={timezone} byDay={byDay} onOpen={openEvent} onSlot={(d, h) => { if (!dismissing.current) setDraft({ date: d, start: `${String(h).padStart(2, "0")}:00`, kind: "session", clientId: null }) }} />
         )}
       </div>
 
@@ -191,6 +227,17 @@ const LEGEND = [
   { from: "Practice", kinds: [EVENT_KINDS.session, EVENT_KINDS.check_in, EVENT_KINDS.consult, EVENT_KINDS.other] },
   { from: "Google Calendar", kinds: [GOOGLE_EVENT] },
 ]
+
+/** In the top bar while Google Calendar is connected. Opens Connections, where it can be disconnected. */
+function GoogleConnected() {
+  return (
+    <Link href="/settings?tab=connections" title="Google Calendar is connected" aria-label="Google Calendar is connected. See your connections" className="mr-1 flex rounded-full hover:opacity-80">
+      <StatusBadge on>
+        <span className="flex items-center gap-1.5"><img src="/icons/googlecalendar.png" alt="" className="size-3.5" /> Connected</span>
+      </StatusBadge>
+    </Link>
+  )
+}
 
 /** What the colours mean: where an event is from, then what kind it is. */
 function Legend() {
@@ -225,16 +272,16 @@ function MonthGrid({ date, today, byDay, onOpen, onDay }: {
   const start = mondayOf(first)
   const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i))
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto border-t border-hairline">
-      <div className="sticky top-0 z-10 grid grid-cols-7 border-b border-hairline bg-background text-xs text-muted-foreground">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-hairline">
+      <div className="sticky top-0 z-10 grid shrink-0 grid-cols-7 border-b border-hairline bg-background text-xs text-muted-foreground">
         {WEEKDAYS.map((d) => <div key={d} className="px-2 py-1.5">{d}</div>)}
       </div>
-      <div className="grid grid-cols-7">
+      <div className="grid flex-1 shrink-0 auto-rows-fr grid-cols-7">
         {cells.map((d) => {
           const list = byDay.get(d) ?? []
           return (
             <div key={d} className={cn("min-h-28 border-r border-b border-hairline p-1.5", d.slice(0, 7) !== date.slice(0, 7) && "bg-muted/30")}>
-              <button onClick={() => onDay(d)} className={cn("mb-1 grid size-6 place-items-center rounded-full text-xs", d === today ? "bg-foreground font-semibold text-background" : "text-muted-foreground hover:bg-muted")}>
+              <button onClick={() => onDay(d)} className={cn("mb-1 grid size-6 place-items-center rounded-full text-xs", d === today ? "bg-brand font-semibold text-white" : "text-muted-foreground hover:bg-muted")}>
                 {Number(d.slice(8))}
               </button>
               <div className="grid gap-0.5">
@@ -250,24 +297,53 @@ function MonthGrid({ date, today, byDay, onOpen, onDay }: {
 }
 
 /** Where the times were scrolled to, so moving to the next week or day stays at the same time. */
-let lastScroll = 0
+let lastScroll: number | null = null
 
-function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
-  days: string[]; today: string; byDay: Map<string, Placed[]>; onOpen: OpenEvent; onSlot: (d: string, h: number) => void
+/** Opens the times at the start of the working day, or wherever it takes to have now in view. */
+function openTimes(el: HTMLDivElement, nowMin: number | null) {
+  const head = (el.firstElementChild as HTMLElement).offsetHeight
+  const px = (el.scrollHeight - head) / DAY_MIN
+  const visible = (el.clientHeight - head) / px
+  let from = OPENS_AT
+  if (nowMin !== null && nowMin < from + 60) from = nowMin - 60
+  else if (nowMin !== null && nowMin > from + visible - 90) from = nowMin + 90 - visible
+  el.scrollTop = Math.max(0, from) * px
+}
+
+function TimeGrid({ scroller, days, today, nowMin, timezone, byDay, onOpen, onSlot }: {
+  scroller: React.RefObject<HTMLDivElement | null>; days: string[]; today: string; nowMin: number | null; timezone: string
+  byDay: Map<string, Placed[]>; onOpen: OpenEvent; onSlot: (d: string, h: number) => void
 }) {
-  const hours = Array.from({ length: HOURS_TO - HOURS_FROM }, (_, i) => HOURS_FROM + i)
-  const scroller = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = lastScroll }, [])
+  const hours = Array.from({ length: 24 }, (_, i) => i)
+  const at = (min: number) => `${(min / DAY_MIN) * 100}%`
+  const showsToday = days.includes(today)
+  const now = showsToday ? nowMin : null
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    // It can have no size yet: while the page is still arriving, or on a phone turned sideways later.
+    const open = () => {
+      if (!el.clientHeight) return false
+      const t = zonedParts(new Date(), timezone)
+      if (lastScroll === null) openTimes(el, showsToday ? t.hour * 60 + t.minute : null)
+      else el.scrollTo(0, lastScroll)
+      return true
+    }
+    if (open()) return
+    const sized = new ResizeObserver(() => { if (open()) sized.disconnect() })
+    sized.observe(el)
+    return () => sized.disconnect()
+  }, [scroller, showsToday, timezone])
   return (
-    <div ref={scroller} onScroll={(ev) => { lastScroll = ev.currentTarget.scrollTop }} className="min-h-0 flex-1 overflow-y-auto border-t border-hairline">
+    <div ref={scroller} onScroll={(ev) => { if (ev.currentTarget.clientHeight) lastScroll = ev.currentTarget.scrollTop }} className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-hairline">
       {/* The days, and anything all day, stay put while the times scroll under them. */}
-      <div className="sticky top-0 z-10 bg-background">
+      <div className="sticky top-0 z-10 shrink-0 bg-background">
       <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
         <div />
         {days.map((d) => (
           <div key={d} className="border-l border-hairline px-2 py-1.5 text-xs">
             <span className="text-muted-foreground">{label(d, { weekday: "short" })} </span>
-            <span className={cn("font-medium", d === today && "rounded-full bg-foreground px-1.5 text-background")}>{Number(d.slice(8))}</span>
+            <span className={cn("font-medium", d === today && "rounded-full bg-brand px-1.5 py-0.5 font-semibold text-white")}>{Number(d.slice(8))}</span>
           </div>
         ))}
       </div>
@@ -284,25 +360,31 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
         </div>
       ) : null}
       </div>
-      <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
-        <div>
-          {hours.map((h) => <div key={h} style={{ height: HOUR_PX }} className="pr-2 text-right text-[11px] text-muted-foreground tabular-nums">{String(h).padStart(2, "0")}:00</div>)}
+      <div className="relative grid flex-1 shrink-0" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))`, minHeight: 24 * HOUR_PX }}>
+        <div className="relative flex flex-col">
+          {/* The time now takes the place of an hour it would sit on top of. */}
+          {hours.map((h) => (
+            <div key={h} className="flex-1 pr-2 text-right text-[11px] text-muted-foreground tabular-nums">
+              {now !== null && now - h * 60 > -12 && now - h * 60 < 32 ? null : `${String(h).padStart(2, "0")}:00`}
+            </div>
+          ))}
+          {now !== null ? (
+            <time className="absolute right-2 -translate-y-1/2 text-[11px] font-semibold text-brand tabular-nums" style={{ top: at(now) }}>
+              {String(Math.floor(now / 60)).padStart(2, "0")}:{String(now % 60).padStart(2, "0")}
+            </time>
+          ) : null}
         </div>
         {days.map((d) => (
-          <div key={d} className="relative border-l border-hairline">
+          <div key={d} className="relative flex flex-col border-l border-hairline">
             {hours.map((h) => (
-              <button key={h} aria-label={`New event ${d} ${h}:00`} onClick={() => onSlot(d, h)} style={{ height: HOUR_PX }} className="block w-full border-b border-hairline/60 hover:bg-muted/40" />
+              <button key={h} aria-label={`New event ${d} ${h}:00`} onClick={() => onSlot(d, h)} className="block w-full flex-1 border-b border-hairline/60 hover:bg-muted/40" />
             ))}
             {sideBySide((byDay.get(d) ?? []).filter((p) => !p.allDay)).map(({ item: p, column, columns }) => {
-              const top = Math.max(0, (p.startMin - HOURS_FROM * 60) / 60) * HOUR_PX
-              const bottom = Math.min(HOURS_TO * 60, Math.max(p.endMin, p.startMin + 20) - 0)
-              const height = Math.max(20, ((bottom - Math.max(p.startMin, HOURS_FROM * 60)) / 60) * HOUR_PX - 2)
-              if (p.endMin <= HOURS_FROM * 60 || p.startMin >= HOURS_TO * 60) return null
               return (
                 <button
                   key={p.e.id}
                   onClick={(ev) => onOpen(p.e, ev.currentTarget)}
-                  style={{ top, height, left: `calc(${(column / columns) * 100}% + 4px)`, width: `calc(${100 / columns}% - ${columns > 1 ? 6 : 8}px)` }}
+                  style={{ top: at(p.startMin), height: `max(20px, calc(${at(p.endMin - p.startMin)} - 2px))`, left: `calc(${(column / columns) * 100}% + 4px)`, width: `calc(${100 / columns}% - ${columns > 1 ? 6 : 8}px)` }}
                   className={cn("absolute overflow-hidden rounded-md border px-1.5 py-1 text-left text-xs", eventLook(p.e).event)}
                 >
                   <div className="truncate font-medium">{p.e.title}</div>
@@ -310,6 +392,11 @@ function TimeGrid({ days, today, byDay, onOpen, onSlot }: {
                 </button>
               )
             })}
+            {now !== null && d === today ? (
+              <div aria-hidden className="pointer-events-none absolute inset-x-0 h-0.5 -translate-y-1/2 bg-brand" style={{ top: at(now) }}>
+                <span className="absolute top-1/2 left-0 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand" />
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
@@ -324,7 +411,7 @@ function Agenda({ days, byDay, today, onOpen }: { days: string[]; byDay: Map<str
     <div className="grid gap-4">
       {withEvents.map((d) => (
         <section key={d}>
-          <h3 className={cn("mb-1.5 text-xs font-medium text-muted-foreground", d === today && "text-foreground")}>
+          <h3 className={cn("mb-1.5 text-xs font-medium text-muted-foreground", d === today && "text-brand")}>
             {d === today ? "Today · " : ""}{label(d, { weekday: "long", day: "numeric", month: "long" })}
           </h3>
           <ul className="grid gap-1.5">

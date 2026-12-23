@@ -3,6 +3,7 @@
 import { zonedParts } from "@/lib/format"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { deleteClientPhoto, findGravatar, storeClientPhoto } from "@/lib/client-photos"
 import { getScope } from "@/lib/dal"
 import { MAX_GOAL_LENGTH, MAX_GOALS } from "@/lib/clients"
 import type { PlanGate } from "@/lib/plan"
@@ -53,11 +54,15 @@ export async function addClient(_: FormState, form: FormData): Promise<FormState
   const adding = parsed.data.status === "active" ? 1 : 0
   const gate = await checkPlan(supabase, wsId, adding)
   if (gate) return { gate }
+  const photo = form.get("photo")
+  const avatar_url = photo instanceof File ? await storeClientPhoto(supabase, wsId, photo) : null
+  if (photo instanceof File && !avatar_url) return { error: PHOTO_ERROR }
   const { data, error } = await supabase
     .from("clients")
-    .insert({ ...parsed.data, workspace_id: wsId, started_on: parsed.data.started_on ?? todayIn(workspace.timezone) })
+    .insert({ ...parsed.data, avatar_url, workspace_id: wsId, started_on: parsed.data.started_on ?? todayIn(workspace.timezone) })
     .select("id")
     .single()
+  if (error) await deleteClientPhoto(wsId, avatar_url)
   if (isPlanLimit(error)) return { gate: (await checkPlan(supabase, wsId, adding)) ?? undefined, error: "Please try again." }
   if (error || !data) return { error: "Couldn't add the client. Please try again." }
 
@@ -79,9 +84,46 @@ export async function updateClient(id: string, _: FormState, form: FormData): Pr
   if (gate) return { gate }
   const { error } = await supabase.from("clients").update(parsed.data).eq("id", id).eq("workspace_id", wsId)
   if (error) return { error: "Couldn't save. Please try again." }
+  const photo = form.get("photo")
+  if (photo instanceof File || form.get("remove_photo")) {
+    const res = await changePhoto(id, photo instanceof File ? photo : null)
+    if (res.error) return res
+  }
   const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
   return { ok: true, id, monthly }
+}
+
+const PHOTO_ERROR = "Couldn't save the photo. Please try another."
+
+/** Swaps a client's photo, or takes it away, and deletes the old one. */
+async function changePhoto(id: string, file: File | null): Promise<{ error?: string }> {
+  const { supabase, wsId } = await getScope()
+  const { data: before } = await supabase.from("clients").select("avatar_url").eq("id", id).eq("workspace_id", wsId).maybeSingle()
+  if (!before) return { error: PHOTO_ERROR }
+  const url = file ? await storeClientPhoto(supabase, wsId, file) : null
+  if (file && !url) return { error: PHOTO_ERROR }
+  const { error } = await supabase.from("clients").update({ avatar_url: url }).eq("id", id).eq("workspace_id", wsId)
+  await deleteClientPhoto(wsId, error ? url : before.avatar_url)
+  return error ? { error: PHOTO_ERROR } : {}
+}
+
+/** From the photo itself, on a client's profile. */
+export async function setClientPhoto(id: string, form: FormData): Promise<{ error?: string }> {
+  const file = form.get("photo")
+  if (!(file instanceof File)) return { error: PHOTO_ERROR }
+  const res = await changePhoto(id, file)
+  if (!res.error) revalidatePath("/", "layout")
+  return res
+}
+
+/** Looks for a photo on Gravatar, only when the coach asks. Nothing's saved until they save the client. */
+export async function findClientPhoto(email: string): Promise<{ photo?: string; error?: string }> {
+  await getScope()
+  if (!z.email().safeParse(email.trim()).success) return { error: "Add their email first." }
+  const res = await findGravatar(email)
+  if (res.photo) return { photo: res.photo }
+  return { error: res.error === "none" ? "There's no photo on Gravatar for that email." : "Couldn't reach Gravatar. Please try again." }
 }
 
 /** Whether moving this client to `status` takes the practice past what its plan covers. */
@@ -112,7 +154,8 @@ export async function setStatus(id: string, status: "active" | "paused" | "lead"
 
 export async function deleteClient(id: string): Promise<{ monthly: number | null }> {
   const { supabase, wsId } = await getScope()
-  await supabase.from("clients").delete().eq("id", id).eq("workspace_id", wsId)
+  const { data } = await supabase.from("clients").delete().eq("id", id).eq("workspace_id", wsId).select("avatar_url").maybeSingle()
+  await deleteClientPhoto(wsId, data?.avatar_url)
   const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
   return { monthly }

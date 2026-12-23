@@ -12,7 +12,7 @@ import { getCheckIn } from "@/lib/data/check-ins"
 
 export const metadata: Metadata = { title: "Check-in" }
 
-const CRUMBS = [{ label: "Calendar", href: "/calendar" }, { label: "Check-ins", href: "/calendar?tab=check-ins" }]
+const CRUMBS = [{ label: "Calendar", href: "/calendar" }]
 
 export default function Page({ params }: PageProps<"/check-ins/[id]">) {
   return (

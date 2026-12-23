@@ -92,7 +92,8 @@ function fromDraft(form: FormData) {
     preferred_contact: v("preferred_contact"), contact_handle: v("contact_handle"), training_app: v("training_app"), nutrition_app: v("nutrition_app"),
     started_on: v("started_on"), notes: v("notes"),
   }
-  return { client, draft: { program: v("program_id") ?? "", plan: v("nutrition_plan_id") ?? "" } }
+  const photo = form.get("photo")
+  return { client, draft: { program: v("program_id") ?? "", plan: v("nutrition_plan_id") ?? "", photo: photo instanceof File ? photo : undefined } }
 }
 
 function ImportClients() {

@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { askPlan, planToast } from "@/components/plan/plan-gate"
 import { assignNutrition, assignProgram, deleteClient, saveNotes, setStatus, updateClient } from "@/app/(app)/clients/actions"
+import { logCheckIn } from "@/app/(app)/check-ins/actions"
 import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
 import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS, appOf, contactHref, labelOf } from "@/lib/clients"
@@ -22,6 +23,7 @@ import { formatDay, formatMoney } from "@/lib/format"
 import { INTERVAL_NOUN, type Interval } from "@/lib/subscriptions"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
+import { PhotoButton } from "./client-photo"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/empty-state"
@@ -241,7 +243,7 @@ export function ClientProfile({
       <div className={cn("relative border-b border-hairline pt-5 pb-4", pad)}>
         {corner ? <div className="absolute top-3 right-3 flex gap-0.5">{corner}</div> : null}
         <div className={cn("flex items-start gap-3", corner && "pr-20")}>
-          <ClientAvatar name={client.name} src={client.avatar_url} className="size-12 text-sm" />
+          <PhotoButton id={client.id} name={client.name} url={client.avatar_url} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h2 className="truncate text-lg font-semibold">{client.name}</h2>
@@ -576,10 +578,18 @@ function History({ items }: { items: { id: string; name: string; from: string; t
 const CHECK_IN_STATUS: Record<string, string> = { upcoming: "Upcoming", to_review: "To review", done: "Done", missed: "Missed" }
 
 function CheckInsTab({ detail }: { detail: ClientDetail }) {
+  const [logging, log] = useTransition()
   return (
     <Section
       title="Check-ins"
-      action={<Button size="sm" variant="outline" asChild><Link href={`/calendar?new=1&kind=check_in&client=${detail.client.id}`}>Book check-in</Link></Button>}
+      action={
+        <div className="flex gap-2">
+          <Button size="sm" variant="ghost" disabled={logging} title="For a check-in by message or form" onClick={() => log(() => logCheckIn(detail.client.id))}>
+            {logging ? <Loader2 className="animate-spin" /> : null} Log check-in
+          </Button>
+          <Button size="sm" variant="outline" asChild><Link href={`/calendar?new=1&kind=check_in&client=${detail.client.id}`}>Book check-in</Link></Button>
+        </div>
+      }
     >
       {detail.checkIns.length ? (
         <ul className="divide-y divide-hairline rounded-lg border border-hairline text-sm">

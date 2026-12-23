@@ -24,8 +24,8 @@ export function ClientPreview({ day, dayIndex, byId, minutes }: { day: PlanDay; 
               <Clock className="size-3" /> About {minutes} min · {day.exercises.length} exercise{day.exercises.length === 1 ? "" : "s"}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <AppButton icon="/icons/hevy.png" label="Save to Hevy" />
               <AppButton icon="/icons/strong.png" label="Open in Strong" />
+              <AppButton icon="/icons/hevy.png" label="Save to Hevy" />
             </div>
           </div>
 

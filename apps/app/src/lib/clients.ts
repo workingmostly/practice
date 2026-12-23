@@ -30,8 +30,8 @@ export const MAX_GOAL_LENGTH = 60
 export const LIGHT_ICONS = new Set(["/icons/cronometer.png", "/icons/typeform.png"])
 
 export const TRAINING_APPS = [
-  { value: "hevy", label: "Hevy", icon: "/icons/hevy.png" },
   { value: "strong", label: "Strong", icon: "/icons/strong.png" },
+  { value: "hevy", label: "Hevy", icon: "/icons/hevy.png" },
   { value: "garmin", label: "Garmin", icon: "/icons/garmin.png" },
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },

@@ -75,14 +75,14 @@
     var CONTACT = { wa: ['i-wa', 'WhatsApp'], insta: ['i-insta', 'Instagram'], mail: ['i-mail', 'Email'] };
     // In the same order as the rows.
     var CLIENTS = [
-      { name: 'Dan Walsh', ini: 'DW', av: '#D5EBDD', goal: 'Build muscle', email: 'dan@example.com', since: 'Mon 3 Mar', contact: 'wa', apps: ['hevy', 'myfitnesspal'],
+      { name: 'Dan Walsh', ini: 'DW', av: '#D5EBDD', goal: 'Build muscle', email: 'dan@example.com', since: 'Mon 3 Mar', contact: 'wa', apps: ['strong', 'myfitnesspal'],
         program: ['Upper / lower', '8 weeks · 4 days'], past: [['Full body', 'Mar – Aug'], ['Simple strength', 'Sep – Oct']],
         plan: ['Lean gain', 2400, 180, 280, 70],
         upcoming: [['PT session', 'Today 18:00 · Gym', false], ['Check-in with Dan', 'Mon 09:00', true]],
         checkins: [['Mon 14 Dec', 'Done'], ['Mon 7 Dec', 'Done'], ['Mon 30 Nov', 'Done']],
         subs: [['Online coaching', '£150 every month · card', 'Active']],
         bills: [['Online coaching', '1 Dec · card', '£150', 'Paid'], ['Online coaching', '1 Nov · card', '£150', 'Paid']], notes: 'Squat depth much better. Pause reps on the squat this block.' },
-      { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Build muscle, Get stronger', email: 'ella@example.com', since: 'Mon 4 Aug', contact: 'insta', apps: ['strong', 'macro'],
+      { name: 'Ella Brooks', ini: 'EB', av: '#E3DAF5', goal: 'Build muscle, Get stronger', email: 'ella@example.com', since: 'Mon 4 Aug', contact: 'insta', apps: ['hevy', 'macro'],
         program: ['Glute focus', '12 weeks · 4 days'], past: [['Beginner full body', 'Aug – Oct']],
         plan: ['Lean gain', 1900, 140, 210, 60],
         upcoming: [['PT session', 'Tue 07:00 · Gym', false], ['Check-in with Ella', 'Mon 14:00', true]],

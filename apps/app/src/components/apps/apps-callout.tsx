@@ -11,7 +11,7 @@ const COPY = {
   training: {
     title: "Which apps do your clients train in?",
     body: "Choose the apps your practice works with, so programs reach clients where they already log, and you know how to keep up with each.",
-    icons: ["/icons/hevy.png", "/icons/strong.png", "/icons/garmin.png", "/icons/practice-dark.svg"],
+    icons: ["/icons/strong.png", "/icons/hevy.png", "/icons/garmin.png", "/icons/practice-dark.svg"],
     tint: "border-[#E9E2D6] from-[#FBF6EE] via-[#FDFBF7] to-[#F3F1FB]",
     grid: "bg-[linear-gradient(#a16207_1px,transparent_1px),linear-gradient(90deg,#a16207_1px,transparent_1px)]",
   },

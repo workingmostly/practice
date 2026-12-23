@@ -40,15 +40,15 @@ type Props = {
 
 /** Apps a client can copy a program into, in order. */
 const PROGRAM_APPS = [
-  { value: "hevy", label: "Hevy" },
   { value: "strong", label: "Strong" },
+  { value: "hevy", label: "Hevy" },
 ] as const
 type ProgramApp = (typeof PROGRAM_APPS)[number]["value"]
 
 /** The practice's chosen ones, or all of them if it hasn't chosen any training app yet. */
 const offeredApps = (apps: string[] | undefined) => {
   const chosen = PROGRAM_APPS.filter((a) => apps?.includes(a.value))
-  const choseAny = (apps ?? []).some((a) => ["hevy", "strong", "garmin"].includes(a))
+  const choseAny = (apps ?? []).some((a) => ["strong", "hevy", "garmin"].includes(a))
   return choseAny ? chosen : [...PROGRAM_APPS]
 }
 
@@ -555,7 +555,7 @@ const asPlanDay = (d: PlayerDay): PlanDay => ({
 })
 
 /**
- * Setting the program up in Hevy or Strong: each exercise by the name it has in that app, so it's quick to
+ * Setting the program up in Strong or Hevy: each exercise by the name it has in that app, so it's quick to
  * find, with its sets. Neither app lets anyone else add a routine for you, so this is the reliable way in.
  */
 function AppGuide({ open, onOpenChange, days, offered }: {

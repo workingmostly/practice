@@ -1,6 +1,7 @@
 import { PlanGateHost } from "@/components/plan/plan-gate"
 import { FeedbackHost } from "@/components/feedback/feedback-dialog"
 import { Suspense } from "react"
+import { getPlan } from "@/lib/data/plan"
 import { getNavMeta, getOffers, hasAiApp } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
 import { FeatureCard } from "@/components/shell/feature-card"
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   const meta = getNavMeta()
   const offers = getOffers()
   const aiApp = hasAiApp()
+  const onPro = getPlan().then((p) => p.live)
 
   return (
     <PaletteProvider>
@@ -34,7 +36,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           }
           search={<SearchButton />}
           nav={<NavLinks meta={meta} offers={offers} />}
-          feature={<Suspense fallback={null}><FeatureCard skip={aiApp.then((on) => (on ? ["ai-assistants"] : []))} /></Suspense>}
+          feature={<Suspense fallback={null}><FeatureCard skip={aiApp.then((on) => (on ? ["ai-assistants"] : []))} onPro={onPro} /></Suspense>}
         />
 
         <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">

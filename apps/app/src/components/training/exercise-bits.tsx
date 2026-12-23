@@ -38,8 +38,8 @@ export function MuscleChip({ muscle, className }: { muscle: Muscle; className?: 
 /** Small Strong and Hevy marks on exercises we've matched in those apps. */
 export function AppMarks({ exercise, className }: { exercise: Exercise; className?: string }) {
   const marks = [
-    exercise.apps.hevy ? { src: "/icons/hevy.png", label: `Hevy: ${exercise.apps.hevy}` } : null,
     exercise.apps.strong ? { src: "/icons/strong.png", label: `Strong: ${exercise.apps.strong}` } : null,
+    exercise.apps.hevy ? { src: "/icons/hevy.png", label: `Hevy: ${exercise.apps.hevy}` } : null,
   ].filter(Boolean) as { src: string; label: string }[]
   if (!marks.length) return null
   return (

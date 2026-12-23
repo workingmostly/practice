@@ -89,6 +89,7 @@ const CONNECTION_GROUPS: { title: string; description: string; items: Connection
     title: "Training and nutrition",
     description: "Apps your clients train and log food in.",
     items: [
+      { provider: "strong", label: "Strong", icon: "/icons/strong.png", detail: "Clients open their plan link and copy each day into Strong. Exercises are listed by Strong's own names, so they're quick to find." },
       { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
     ],
   },
@@ -140,6 +141,8 @@ async function Connections() {
     supabase.from("integrations").select("provider, status, account_label, last_error").eq("workspace_id", wsId),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
   ])
+  // Strong can't be connected: clients copy programs in from their plan link, which offers it unless the practice chose only other apps.
+  const strongOffered = !workspace.apps?.some((a) => ["hevy", "garmin"].includes(a)) || workspace.apps.includes("strong")
   return (
     <div className="grid gap-10">
       <GoogleResult />
@@ -155,11 +158,15 @@ async function Connections() {
                   <div className="min-w-48 flex-1">
                     <div className="flex items-center gap-2 font-medium">
                       {c.label}
-                      <StatusBadge on={connected}>{connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}</StatusBadge>
+                      {c.provider === "strong" ? (
+                        <StatusBadge on={strongOffered}>{strongOffered ? "No setup needed" : "Not added"}</StatusBadge>
+                      ) : <StatusBadge on={connected}>{connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}</StatusBadge>}
                     </div>
                     <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
                   </div>
-                  {c.provider === "stripe" ? (
+                  {c.provider === "strong" ? (
+                    <Button size="sm" variant="outline" asChild><Link href="/apps?tab=training">{strongOffered ? "Details" : "Add in Apps"}</Link></Button>
+                  ) : c.provider === "stripe" ? (
                     <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
                   ) : connected && owner ? (
                     <DisconnectButton provider={c.provider} label={c.label} />

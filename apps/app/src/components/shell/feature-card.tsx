@@ -16,6 +16,7 @@ const FEATURES = [
     title: "Ask ChatGPT or Claude",
     body: "About your clients and calendar",
     href: "/settings?tab=ai",
+    pro: true,
     art: <AssistantsArt />,
   },
 ]
@@ -33,10 +34,14 @@ const subscribe = (cb: () => void) => {
 }
 const read = () => localStorage.getItem(KEY) ?? ""
 
-/** `skip`: features the practice already uses, so there's nothing to advertise (an assistant that's connected). */
-export function FeatureCard({ skip }: { skip: Promise<string[]> }) {
+/**
+ * `skip`: features the practice already uses, so there's nothing to advertise (an assistant that's connected).
+ * `onPro`: whether it has Pro. Without it, a Pro feature says so.
+ */
+export function FeatureCard({ skip, onPro }: { skip: Promise<string[]>; onPro: Promise<boolean> }) {
   const { collapsed } = useSidebar()
   const inUse = use(skip)
+  const hasPro = use(onPro)
   // On the server nothing is known yet, so nothing shows: better a card that appears than one that blinks away.
   const raw = useSyncExternalStore(subscribe, read, () => null)
   const [leaving, setLeaving] = useState(false)
@@ -73,7 +78,7 @@ export function FeatureCard({ skip }: { skip: Promise<string[]> }) {
           {feature.title}
           <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
         </Link>
-        <p className="text-xs leading-snug text-muted-foreground">{feature.body}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{feature.pro && !hasPro ? "Included with Pro" : feature.body}</p>
       </div>
       <button
         type="button"

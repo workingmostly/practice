@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { BookOpen, Check, ChevronsUpDown, Copy, CreditCard, ExternalLink, LifeBuoy, LogOut, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
+import { BookOpen, Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -66,9 +66,6 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
         <DropdownMenuItem asChild>
           <Link href="/settings"><Settings /> Settings</Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/settings?tab=subscription"><CreditCard /> Subscription</Link>
-        </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger><Sun /> Theme</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
@@ -81,7 +78,7 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
         </DropdownMenuSub>
         <InstallMenuItem />
         <DropdownMenuItem asChild>
-          <Link href="/settings?tab=ai"><Sparkles /> Connect to ChatGPT or Claude</Link>
+          <Link href="/settings?tab=ai"><Sparkles /> AI assistants</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

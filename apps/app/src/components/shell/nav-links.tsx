@@ -90,7 +90,7 @@ function NavRow({
       aria-current={active ? "page" : undefined}
       className={cn(
         // Icon pinned 11px in: centred in the 40px collapsed rail and in the same place when expanded.
-        "group flex h-9 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-[11px] text-sm font-medium whitespace-nowrap transition-[background-color,box-shadow,color]",
+        "group flex h-9 items-center gap-2.5 overflow-hidden rounded-lg pr-1.5 pl-[11px] text-sm font-medium whitespace-nowrap transition-[background-color,box-shadow,color]",
         active
           ? "bg-background text-foreground shadow-[0_0_0_1px_rgba(17,17,17,.04),0_1px_3px_rgba(17,17,17,.08)]"
           : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-foreground",
@@ -103,7 +103,7 @@ function NavRow({
           <IconBadge meta={meta} k={item.key} collapsed={collapsed} />
         </Suspense>
       </span>
-      <span className={cn("flex min-w-0 flex-1 items-center gap-1.5", sidebarFade(collapsed))}>
+      <span className={cn("flex min-w-0 flex-1 items-center gap-2.5", sidebarFade(collapsed))}>
         <span className="truncate">{item.label}</span>
         <Suspense fallback={null}>
           <Meta meta={meta} k={item.key} />
@@ -136,7 +136,7 @@ type MetaProps = { meta: Promise<NavMeta>; k: NavItem["key"] }
 function Meta({ meta, k }: MetaProps) {
   const value = use(meta)[k]
   return value ? (
-    <span className={cn("flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand/[.14] text-[11px] leading-none font-medium text-brand-text", /^\d+$/.test(value) ? "px-1" : "px-1.5")}>{value}</span>
+    <span className={cn("flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand/[.14] text-[11px] leading-none font-medium text-brand-text dark:bg-brand/30", /^\d+$/.test(value) ? "px-1" : "px-[5px]")}>{value}</span>
   ) : null
 }
 

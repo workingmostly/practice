@@ -2,7 +2,7 @@ import { connection, NextResponse, type NextRequest } from "next/server"
 import { revalidatePath } from "next/cache"
 import { getScope } from "@/lib/dal"
 import { env } from "@/lib/env"
-import { GOOGLE_STATE_COOKIE, emailFromIdToken, exchangeGoogleCode, googleConfigured, safeNext } from "@/lib/google"
+import { CALENDAR_SCOPE, GOOGLE_STATE_COOKIE, emailFromIdToken, exchangeGoogleCode, googleConfigured, safeNext } from "@/lib/google"
 import { startGoogleSync } from "@/lib/google-calendar"
 import { createServiceClient } from "@/lib/supabase/server"
 
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     const t = await exchangeGoogleCode(code)
     if (!t.refresh_token) return back("failed")
     const scopes = t.scope.split(" ")
-    if (!scopes.includes("https://www.googleapis.com/auth/calendar.events")) return back("calendar")
+    if (!scopes.includes(CALENDAR_SCOPE)) return back("calendar")
     const payload = JSON.stringify({
       refresh_token: t.refresh_token,
       access_token: t.access_token,

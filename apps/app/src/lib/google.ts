@@ -5,12 +5,11 @@ import { env } from "@/lib/env"
  * Google sign-in for connecting a coach's Google account (Calendar first). The OAuth client lives in
  * Google Cloud; its ID and secret are GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
  */
-export const GOOGLE_SCOPES = [
-  "openid",
-  "email",
-  // Read and write events on their calendars: two-way sync, and Meet links on online check-ins.
-  "https://www.googleapis.com/auth/calendar.events",
-]
+
+// Read and write events on calendars they own, which is all we need: we only ever use their main one. Covers
+// two-way sync, and Meet links on online check-ins.
+export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned"
+export const GOOGLE_SCOPES = ["openid", "email", CALENDAR_SCOPE]
 
 export function googleConfigured() {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && env.supabaseSecretKey)
@@ -28,7 +27,6 @@ export function googleAuthUrl(state: string) {
     // offline + consent: Google returns a refresh token every time, so a reconnect always works.
     access_type: "offline",
     prompt: "consent",
-    include_granted_scopes: "true",
     state,
   }).toString()
   return u.toString()

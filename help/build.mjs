@@ -125,6 +125,15 @@ ${ROBOTS}
 <meta name="theme-color" content="#F4F2EE">
 <script>${THEME}</script>
 <link rel="canonical" href="https://www.ourpractice.co${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Practice">
+<meta property="og:title" content="${esc(title).replace(/"/g, "&quot;")} · Practice">
+<meta property="og:description" content="${esc(summary).replace(/"/g, "&quot;")}">
+<meta property="og:image" content="https://www.ourpractice.co/og.png?v=202612242210">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The home of your practice, above Practice on a desktop and a coach’s profile on a phone.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg?v=202612212022" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=202612212022">
 <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>

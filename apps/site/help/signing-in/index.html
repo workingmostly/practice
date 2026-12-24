@@ -10,6 +10,15 @@
 <meta name="theme-color" content="#F4F2EE">
 <script>(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function app(){return(document.cookie.match(/(?:^|; )practice-theme=(dark|light)/)||[])[1]||"system"}function choice(){var a=app(),p=[];try{p=(localStorage.getItem("theme")||"").split(":")}catch(e){}return/^(system|light|dark)$/.test(p[0])&&(p[1]||"system")===a?p[0]:a}function paint(c){d.dataset.theme=c!=="system"?c:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}function set(){paint(choice())}set();q.addEventListener("change",set);addEventListener("storage",set);addEventListener("pageshow",set);document.addEventListener("visibilitychange",set);window.helpTheme=choice;window.setHelpTheme=function(t){try{t===app()?localStorage.removeItem("theme"):localStorage.setItem("theme",t+":"+app())}catch(e){}paint(t)}})()</script>
 <link rel="canonical" href="https://www.ourpractice.co/help/signing-in/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Practice">
+<meta property="og:title" content="Signing in · Practice">
+<meta property="og:description" content="Use Google or a code sent to your email. There’s no password to remember.">
+<meta property="og:image" content="https://www.ourpractice.co/og.png?v=202612242210">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The home of your practice, above Practice on a desktop and a coach’s profile on a phone.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg?v=202612212022" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=202612212022">
 <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>

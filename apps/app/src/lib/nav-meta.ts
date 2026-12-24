@@ -5,7 +5,9 @@ import type { NavKey } from "@/lib/nav"
 import { toOffers, type Offers } from "@/lib/offers"
 import { PRACTICE_EVENTS } from "@/lib/practice-events"
 
-export type NavMeta = Partial<Record<NavKey, string>> & { /** How many events are still to come today, for the collapsed sidebar. */ today?: number }
+/** Today's next event. On the calendar's pill its kind is an icon; `meta.calendar` says the same in words. */
+export type NextEvent = { kind: string; time: string }
+export type NavMeta = Partial<Record<NavKey, string>> & { next?: NextEvent; /** How many events are still to come today, for the collapsed sidebar. */ today?: number }
 
 /** The small pills beside sidebar items: only what's waiting on the coach. Unpaid bills are waiting on clients, so they stay on Home and Billing. */
 export async function getNavMeta(): Promise<NavMeta> {
@@ -32,7 +34,9 @@ export async function getNavMeta(): Promise<NavMeta> {
   const next = events.data?.[0]
   if (next) {
     const label = next.kind === "check_in" ? "Check-in" : next.kind === "session" ? "Session" : next.kind === "consult" ? "Consult" : "Next"
-    meta.calendar = `${label} ${formatTime(next.starts_at, workspace.timezone)}`
+    const time = formatTime(next.starts_at, workspace.timezone)
+    meta.calendar = `${label} ${time}`
+    meta.next = { kind: next.kind, time }
     meta.today = events.data?.length
   }
   return meta

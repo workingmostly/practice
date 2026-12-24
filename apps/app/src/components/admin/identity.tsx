@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowUpRight, BadgeCheck, CircleCheck, Loader2 } from "lucide-react"
+import { ArrowUpRight, BadgeCheck, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { reviewIdentity } from "@/app/(app)/admin/actions"
 import { Button } from "@/components/ui/button"
@@ -9,27 +9,15 @@ import { Input } from "@/components/ui/input"
 import type { IdentityReview } from "@/lib/data/admin"
 import { formatDay } from "@/lib/format"
 import { PROFILE_HOST } from "@/lib/profile"
-import { EmptyState } from "@/components/empty-state"
 
-/** Practices asking for the Verified tick, oldest first, then recent decisions. */
-export function IdentityReviews({ list }: { list: IdentityReview[] }) {
-  const pending = list.filter((c) => c.status === "pending")
-  const done = list.filter((c) => c.status !== "pending")
-  return (
-    <div className="grid gap-4">
-      {pending.length ? (
-        <ul className="grid gap-3">{pending.map((c) => <PendingRow key={c.workspaceId} c={c} />)}</ul>
-      ) : (
-        <EmptyState icon={CircleCheck} title="Nothing waiting to be checked" size="compact" className="rounded-lg border border-dashed border-hairline" />
-      )}
-      {done.length ? (
-        <div>
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Recent decisions</h3>
-          <ul className="mt-1 divide-y divide-hairline">{done.map((c) => <DoneRow key={c.workspaceId} c={c} />)}</ul>
-        </div>
-      ) : null}
-    </div>
-  )
+/** Practices asking for the Verified tick, oldest first. */
+export function PendingIdentity({ list }: { list: IdentityReview[] }) {
+  return <ul className="grid gap-3">{list.map((c) => <PendingRow key={c.workspaceId} c={c} />)}</ul>
+}
+
+/** Recent decisions, each of which can be taken back. */
+export function DoneIdentity({ list }: { list: IdentityReview[] }) {
+  return <ul className="divide-y divide-hairline">{list.map((c) => <DoneRow key={c.workspaceId} c={c} />)}</ul>
 }
 
 function PendingRow({ c }: { c: IdentityReview }) {
@@ -43,7 +31,7 @@ function PendingRow({ c }: { c: IdentityReview }) {
     })
 
   return (
-    <li className="grid gap-3 rounded-lg border border-hairline p-3">
+    <li className="grid gap-3 rounded-xl border border-hairline p-4">
       <Details c={c} />
       <div className="grid gap-1.5 text-sm">
         <div className="text-xs font-medium text-muted-foreground">What they told us</div>

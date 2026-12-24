@@ -1831,6 +1831,8 @@ export type Database = {
           accepting_clients: boolean
           bio: string | null
           bonus_free_clients: number
+          founder: boolean
+          unlimited: boolean
           booking_url: string | null
           created_at: string
           currency: string
@@ -1864,6 +1866,8 @@ export type Database = {
           accepting_clients?: boolean
           bio?: string | null
           bonus_free_clients?: number
+          founder?: boolean
+          unlimited?: boolean
           booking_url?: string | null
           created_at?: string
           currency?: string
@@ -1895,6 +1899,8 @@ export type Database = {
           accepting_clients?: boolean
           bio?: string | null
           bonus_free_clients?: number
+          founder?: boolean
+          unlimited?: boolean
           booking_url?: string | null
           created_at?: string
           currency?: string
@@ -1964,8 +1970,11 @@ export type Database = {
           active_clients: number
           extra_seats: number | null
           paid_seats: number | null
+          founder: boolean | null
+          unlimited: boolean | null
         }[]
       }
+      admin_set_perks: { Args: { p_workspace: string; p_founder: boolean | null; p_unlimited: boolean | null }; Returns: undefined }
       admin_set_extra_seats: { Args: { p_workspace: string; p_seats: number }; Returns: undefined }
       admin_invite: { Args: { p_email: string }; Returns: undefined }
       admin_remove_from_waitlist: { Args: { p_email: string }; Returns: undefined }

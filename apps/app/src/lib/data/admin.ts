@@ -16,6 +16,7 @@ export type WaitlistEntry = { email: string; source: string; joinedAt: string; i
 export type Account = {
   id: string; email: string | null; name: string | null; practice: string | null; handle: string | null
   workspaceId: string | null; activeClients: number; extraSeats: number; /** Null when they aren't paying. */ paidSeats: number | null
+  /** Has the thank-you badge. */ founder: boolean; /** Has every client and everything in Pro, free for good. */ unlimited: boolean
   clients: number; signedUpAt: string; lastSignInAt: string | null
 }
 
@@ -35,6 +36,7 @@ export async function getAdmin() {
     accounts: accounts.data.map((a): Account => ({
       id: a.user_id, email: a.email, name: a.name, practice: a.practice, handle: a.handle,
       workspaceId: a.workspace_id, activeClients: Number(a.active_clients), extraSeats: a.extra_seats ?? 0, paidSeats: a.paid_seats,
+      founder: Boolean(a.founder), unlimited: Boolean(a.unlimited),
       clients: Number(a.clients), signedUpAt: a.signed_up_at, lastSignInAt: a.last_sign_in_at,
     })),
   }

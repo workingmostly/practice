@@ -32,8 +32,9 @@ async function Consent({ searchParams }: Pick<PageProps<"/oauth/consent">, "sear
   // Already approved before: Supabase hands back the address to return to straight away.
   if (!("authorization_id" in data)) redirect(data.redirect_url)
 
-  const { data: plans } = await supabase.from("practice_plans").select("status")
-  if (!plans?.some((p) => isLive(p.status))) {
+  // Both only return their own practices.
+  const [{ data: plans }, { data: practices }] = await Promise.all([supabase.from("practice_plans").select("status"), supabase.from("workspaces").select("*")])
+  if (!plans?.some((p) => isLive(p.status)) && !practices?.some((w) => w.unlimited)) {
     return <Problem text={<>Asking AI about your practice is part of Pro. <Link href="/settings?tab=subscription" className="text-foreground underline underline-offset-2">Go Pro</Link>, then connect again from the AI app.</>} />
   }
 

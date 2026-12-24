@@ -100,3 +100,43 @@ describe("extra free seats", () => {
     await expect(give(501)).rejects.toThrow()
   })
 })
+
+describe("founders and unlimited accounts", () => {
+  const perks = (founder: boolean | null, unlimited: boolean | null, who = OTHER) => run(`select public.admin_set_perks($1, $2, $3)`, [ws, founder, unlimited], who)
+  const flags = async () => (await db.query(`select founder, unlimited from public.workspaces where id = $1`, [ws])).rows[0]
+  beforeEach(() => db.query(`insert into public.platform_admins (user_id) values ($1)`, [OTHER]))
+
+  it("unlimited lifts the client limit, and it's back when that's taken away", async () => {
+    await perks(null, true)
+    for (const n of ["One", "Two", "Three", "Four"]) await add(n)
+    await perks(null, false)
+    await expect(add("Five")).rejects.toThrow(LIMIT)
+  })
+
+  it("unlimited has everything in Pro: no label, and their own domain", async () => {
+    await run(`update public.workspaces set profile_published = true, profile_powered_by = false where id = $1`, [ws])
+    await db.query(`insert into public.practice_domains (workspace_id, domain, live_at) values ($1, 'rob.example', now())`, [ws])
+    const seen = async () => (await run<{ label: boolean; on: boolean; domain: string | null }>(`select (public.get_public_profile('rob')->'theme'->>'powered_by')::boolean as label,
+      (public.domain_profile('rob.example')->>'on')::boolean as on, public.profile_domain('rob') as domain`, [], null)).rows[0]
+    expect(await seen()).toEqual({ label: true, on: false, domain: null })
+    await perks(null, true)
+    expect(await seen()).toEqual({ label: false, on: true, domain: "rob.example" })
+  })
+
+  it("are given separately, and a founder alone gets only the badge", async () => {
+    await perks(true, null)
+    expect(await flags()).toEqual({ founder: true, unlimited: false })
+    await add("One"); await add("Two")
+    await expect(add("Three")).rejects.toThrow(LIMIT)
+    await perks(null, true)
+    expect(await flags()).toEqual({ founder: true, unlimited: true })
+    expect((await run(`select founder, unlimited from public.admin_accounts() where user_id = $1`, [COACH], OTHER)).rows[0]).toEqual({ founder: true, unlimited: true })
+  })
+
+  it("can't be given by a coach, to themselves or through their practice's settings", async () => {
+    await expect(perks(true, true, COACH)).rejects.toThrow()
+    await run(`update public.workspaces set unlimited = true, founder = true where id = $1`, [ws])
+    expect(await flags()).toEqual({ founder: false, unlimited: false })
+    await expect(run(`select public.practice_has_pro($1)`, [ws])).rejects.toThrow(/permission denied/)
+  })
+})

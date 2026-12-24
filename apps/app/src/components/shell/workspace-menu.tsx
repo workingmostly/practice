@@ -9,6 +9,7 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
   DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { ProBadge } from "@/components/plan/pro-badge"
 import { InstallMenuItem } from "@/components/install/install-guide"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
 import { HELP_URL } from "@/lib/nav"
@@ -35,7 +36,7 @@ export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "n
   )
 }
 
-export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; compact?: boolean }) {
+export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; /** They have Pro, so it says so beside their name. */ pro?: boolean; compact?: boolean }) {
   const { theme, setTheme } = useTheme()
   const collapsed = useSidebar().collapsed || compact
   return (
@@ -53,9 +54,12 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm font-medium text-foreground">{user.name ?? ws.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+        <DropdownMenuLabel className="flex items-center gap-2 font-normal">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-foreground">{user.name ?? ws.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+          </span>
+          {pro ? <ProBadge /> : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {/* Grouped: your page as clients see it; the app and how it looks; help; then staff-only, then out. */}

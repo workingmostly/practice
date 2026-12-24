@@ -12,6 +12,7 @@ import { PaymentCard } from "./payment-card"
 import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
 import { ProBadge } from "./pro-badge"
 import { ProCard } from "./pro-card"
+import { ProFeatures } from "./pro-features"
 import { planProblem } from "./plan-strip"
 import { SeatMeter } from "./seat-meter"
 
@@ -21,6 +22,7 @@ export async function PlanPage() {
   // They may have just come back from changing their card on Stripe's page.
   if (cardConfigured()) await refreshPlan(wsId).catch((e) => console.error("refreshPlan", e instanceof Error ? e.message : e))
   const plan = await getPlan()
+  if (plan.unlimited) return <Unlimited plan={plan} bills={plan.ended ? planBills(wsId) : null} day={(iso) => formatDay(iso, workspace.timezone)} />
   const day = (iso: string) => formatDay(iso, workspace.timezone)
   const bills = plan.live || plan.ended ? planBills(wsId) : null
   const problem = planProblem(plan)
@@ -61,17 +63,42 @@ export async function PlanPage() {
 
       {plan.live ? null : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
 
-      {bills ? (
-        <section className="grid gap-4">
-          <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Invoices</h2>{plan.owner ? <PortalButton /> : null}</div>
-          <div className="divide-y divide-hairline rounded-xl border border-hairline text-sm">
-            <Suspense fallback={<div className="p-4"><Skeleton className="h-5 w-full" /></div>}><Bills bills={bills} day={day} /></Suspense>
-          </div>
-        </section>
-      ) : null}
+      {bills ? <Invoices bills={bills} day={day} action={plan.owner ? <PortalButton /> : null} /> : null}
 
       {plan.live && plan.owner && plan.renewsOn ? <div className="-ml-2.5"><CancelPlan active={plan.active} free={plan.free} until={day(plan.renewsOn)} /></div> : null}
     </div>
+  )
+}
+
+/** For a practice that was given everything: what it has, and nothing to pay or manage. */
+function Unlimited({ plan, bills, day }: { plan: Plan; bills: Pending | null; day: (iso: string) => string }) {
+  return (
+    <div className="grid max-w-2xl gap-8">
+      <section className="grid gap-5 rounded-xl border border-hairline p-4 sm:p-5">
+        <div>
+          <ProBadge className="flex" />
+          <h2 className="mt-3 text-xl font-semibold tracking-tight">It&apos;s all yours, free</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Unlimited clients and everything in Pro, on us. Thank you for helping Practice grow.</p>
+        </div>
+        <dl className="grid grid-cols-2 gap-4">
+          <Figure label="Active clients" value={String(plan.active)} />
+          <Figure label="Total each month" value={pounds(0)} />
+        </dl>
+        <div className="border-t border-hairline pt-4"><ProFeatures /></div>
+      </section>
+      {bills ? <Invoices bills={bills} day={day} /> : null}
+    </div>
+  )
+}
+
+function Invoices({ bills, day, action }: { bills: Pending; day: (iso: string) => string; action?: React.ReactNode }) {
+  return (
+    <section className="grid gap-4">
+      <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Invoices</h2>{action}</div>
+      <div className="divide-y divide-hairline rounded-xl border border-hairline text-sm">
+        <Suspense fallback={<div className="p-4"><Skeleton className="h-5 w-full" /></div>}><Bills bills={bills} day={day} /></Suspense>
+      </div>
+    </section>
   )
 }
 

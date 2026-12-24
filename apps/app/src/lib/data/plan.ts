@@ -12,6 +12,12 @@ export const getPlan = cache(async (): Promise<Plan> => {
     supabase.from("practice_plans").select("*").eq("workspace_id", wsId).maybeSingle(),
   ])
   const active = count ?? 0
+  const card = row?.card_brand && row.card_last4 ? { brand: row.card_brand, last4: row.card_last4, issuer: row.card_issuer ?? null } : null
+  const owner = workspace.role === "owner"
+  const ended = !isLive(row?.status) && Boolean(row?.stripe_subscription_id)
+  if (workspace.unlimited) {
+    return { active, free: freeSeats(0, true), reserved: 0, live: true, unlimited: true, pastDue: false, over: false, ended, endsOn: null, renewsOn: null, card, owner }
+  }
   const live = isLive(row?.status)
   const free = freeSeats(workspace.bonus_free_clients)
   return {
@@ -19,13 +25,14 @@ export const getPlan = cache(async (): Promise<Plan> => {
     free,
     reserved: live ? Math.max(row?.reserved ?? 0, LEAST_SEATS) : 0,
     live,
+    unlimited: false,
     pastDue: row?.status === "past_due",
     over: !live && active > free,
-    ended: !live && Boolean(row?.stripe_subscription_id),
+    ended,
     endsOn: live && row?.cancel_at_period_end ? row.period_end : null,
     renewsOn: live && !row?.cancel_at_period_end ? (row?.period_end ?? null) : null,
-    card: row?.card_brand && row.card_last4 ? { brand: row.card_brand, last4: row.card_last4, issuer: row.card_issuer ?? null } : null,
-    owner: workspace.role === "owner",
+    card,
+    owner,
   }
 })
 

@@ -19,6 +19,13 @@ export function planProblem(plan: Plan): string | null {
 export function PlanUsage({ plan }: { plan: Plan }) {
   const { active, free, live, reserved } = plan
   if (planProblem(plan)) return null // PlanNotice says it instead.
+  if (plan.unlimited) {
+    return (
+      <Button asChild size="sm" variant="ghost" className="font-normal text-muted-foreground tabular-nums">
+        <Link href="/settings?tab=subscription" title="See your subscription">{active} active<span className="hidden sm:inline"> · Unlimited</span></Link>
+      </Button>
+    )
+  }
   const room = roomFor(active, reserved, free)
   const grows = live && room === active
   const cost = live ? `${pounds(planCost(active, reserved, free))} a month` : "Free"

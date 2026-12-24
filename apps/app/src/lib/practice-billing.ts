@@ -25,8 +25,12 @@ type StripePlan = {
 
 const countActive = async (db: Db, wsId: string) =>
   (await db.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active")).count ?? 0
-const countFree = async (db: Db, wsId: string) =>
-  freeSeats((await db.from("workspaces").select("bonus_free_clients").eq("id", wsId).maybeSingle()).data?.bonus_free_clients)
+/** Their free seats: Infinity for a practice that was given everything. */
+const countFree = async (db: Db, wsId: string) => {
+  const { data } = await db.from("workspaces").select("*").eq("id", wsId).maybeSingle()
+  return freeSeats(data?.bonus_free_clients, data?.unlimited)
+}
+const isUnlimited = async (db: Db, wsId: string) => (await countFree(db, wsId)) === Infinity
 /** The seats to bill for: their active clients, and any joining them now, beyond the free ones. */
 const seatsToBill = async (db: Db, wsId: string, reserved: number, adding = 0) => {
   const [active, free] = await Promise.all([countActive(db, wsId), countFree(db, wsId)])
@@ -69,6 +73,8 @@ export async function syncSeats(wsId: string) {
   try {
     const row = await planRow(admin, wsId)
     if (!row?.stripe_subscription_id || !isLive(row.status)) return
+    // They were given everything, so there's nothing left to pay for.
+    if (await isUnlimited(admin, wsId)) { await endPlanNow(admin, wsId); await refreshPlan(wsId); return }
     const seats = await seatsToBill(admin, wsId, row.reserved)
     if (seats === row.seats) return
     const sub = await stripe<StripePlan>("GET", `subscriptions/${row.stripe_subscription_id}`)
@@ -166,6 +172,7 @@ async function planCustomer(admin: Db, ws: { id: string; name: string }, email: 
  */
 export async function startPlanOnSavedCard(wsId: string, adding: number, reserved = 0): Promise<boolean> {
   const admin = createServiceClient()
+  if (await isUnlimited(admin, wsId)) return true
   // Straight from Stripe, so a plan already started somewhere else is never started twice.
   if (await refreshPlan(wsId)) return true
   const row = await planRow(admin, wsId)
@@ -197,7 +204,7 @@ export async function startPlan(ws: { id: string; name: string }, email: string 
   try {
     const admin = createServiceClient()
     let row = await planRow(admin, ws.id)
-    if (isLive(row?.status)) return { state: "paid" }
+    if (isLive(row?.status) || await isUnlimited(admin, ws.id)) return { state: "paid" }
     const seats = await seatsToBill(admin, ws.id, reserved, adding)
     if (!seats) return { state: "closed" }
 
@@ -261,7 +268,7 @@ export async function setPlanEnding(wsId: string, ending: boolean) {
   await refreshPlan(wsId)
 }
 
-/** Ends the plan now: the practice is being deleted. Throws if Stripe can't, so nobody keeps being charged. */
+/** Ends the plan now: the practice is being deleted, or was given everything for free. Throws if Stripe can't, so nobody keeps being charged. */
 export async function endPlanNow(db: Db, wsId: string) {
   const row = await planRow(db, wsId)
   if (row?.stripe_subscription_id && isLive(row.status)) await stripe("DELETE", `subscriptions/${row.stripe_subscription_id}`)

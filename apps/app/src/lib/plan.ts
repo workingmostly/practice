@@ -7,8 +7,8 @@
  * Change these with the website's pricing (apps/site) and enforce_client_limit() in the database.
  */
 export const FREE_CLIENTS = 2
-/** A practice's free seats: everyone's, and any extra it's been given. */
-export const freeSeats = (extra: number | null | undefined) => FREE_CLIENTS + (extra ?? 0)
+/** A practice's free seats: everyone's, and any extra it's been given. No end to them if it was given everything (`unlimited`), so nothing ever needs paying for. */
+export const freeSeats = (extra: number | null | undefined, unlimited = false) => (unlimited ? Infinity : FREE_CLIENTS + (extra ?? 0))
 /** Pro keeps this many paid seats until it's cancelled, so pausing a client never switches it off. */
 export const LEAST_SEATS = 1
 export const SEAT_PENCE = 200
@@ -32,8 +32,11 @@ export type SavedCard = { brand: string; last4: string; /** The bank, when Strip
 export const cardName = (card: SavedCard) => `${BRANDS[card.brand] ?? "Card"} ending ${card.last4}`
 
 const LIVE = ["active", "trialing", "past_due"]
-/** Whether a Stripe status lets the practice go past the free clients. The same list is in enforce_client_limit(). */
+/** Whether a Stripe status lets the practice go past the free clients. The same list is in practice_has_pro(). */
 export const isLive = (status: string | null | undefined) => LIVE.includes(status ?? "")
+
+/** Whether a practice has Pro: it's paying for it, or was given everything. The same as practice_has_pro() in the database. */
+export const hasPro = (status: string | null | undefined, unlimited: boolean | null | undefined) => Boolean(unlimited) || isLive(status)
 
 export type Plan = {
   active: number
@@ -41,8 +44,10 @@ export type Plan = {
   free: number
   /** Paid seats they hold, filled or not: at least one on Pro. */
   reserved: number
-  /** A paid plan is running: they're on Pro. */
+  /** They're on Pro: a paid plan is running, or they were given everything. */
   live: boolean
+  /** Every client and everything in Pro, free for good. Nothing to pay, and no seats to count. */
+  unlimited: boolean
   /** The last payment failed; Stripe is trying again. */
   pastDue: boolean
   /** More active clients than the free plan covers, and no paid plan. */

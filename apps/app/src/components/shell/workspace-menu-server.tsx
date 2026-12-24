@@ -1,16 +1,18 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { getUser, getWorkspace } from "@/lib/dal"
 import { isPlatformAdmin } from "@/lib/data/admin"
+import { getPlan } from "@/lib/data/plan"
 import { WorkspaceMenu } from "./workspace-menu"
 
 export async function WorkspaceMenuServer({ compact = false }: { compact?: boolean }) {
-  const [ws, user, admin] = await Promise.all([getWorkspace(), getUser(), isPlatformAdmin()])
+  const [ws, user, admin, plan] = await Promise.all([getWorkspace(), getUser(), isPlatformAdmin(), getPlan()])
   return (
     <WorkspaceMenu
       compact={compact}
       ws={{ name: ws.name, handle: ws.handle, logoUrl: ws.logo_url, published: ws.profile_published }}
       user={{ email: user.email, name: user.name }}
       admin={admin}
+      pro={plan.live}
     />
   )
 }

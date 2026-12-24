@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { listClients } from "@/lib/data/clients"
 import { getHome, type HomeData } from "@/lib/data/home"
 import { getPlan } from "@/lib/data/plan"
+import { FounderBadge } from "@/components/plan/founder-badge"
 import { PlanAlert } from "@/components/plan/plan-strip"
 import { getWorkspace } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
@@ -46,6 +47,7 @@ async function Home() {
     <>
       <PageHeader
         title={data.greeting}
+        badge={workspace.founder ? <FounderBadge /> : null}
         actions={<Button size="sm" asChild><Link href="/clients?new=1"><Plus /> Add client</Link></Button>}
       />
       <PageBody className="grid gap-6">

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowUpRight, BadgeCheck, CircleCheck, FileText, Loader2, TriangleAlert } from "lucide-react"
+import { ArrowUpRight, BadgeCheck, FileText, Loader2, TriangleAlert } from "lucide-react"
 import { toast } from "sonner"
 import { openLater } from "@/lib/open-later"
 import { adminCertificateLink, reviewQualification } from "@/app/(app)/admin/actions"
@@ -11,27 +11,15 @@ import type { QualificationReview } from "@/lib/data/admin"
 import { formatDay } from "@/lib/format"
 import { PROFILE_HOST } from "@/lib/profile"
 import { registerFor } from "@/lib/qualifications"
-import { EmptyState } from "@/components/empty-state"
 
-/** Requests to verify a qualification, oldest first, then recent decisions. */
-export function QualificationReviews({ list }: { list: QualificationReview[] }) {
-  const pending = list.filter((q) => q.status === "pending")
-  const done = list.filter((q) => q.status !== "pending")
-  return (
-    <div className="grid gap-4">
-      {pending.length ? (
-        <ul className="grid gap-3">{pending.map((q) => <PendingRow key={q.id} q={q} />)}</ul>
-      ) : (
-        <EmptyState icon={CircleCheck} title="Nothing waiting to be checked" size="compact" className="rounded-lg border border-dashed border-hairline" />
-      )}
-      {done.length ? (
-        <div>
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Recent decisions</h3>
-          <ul className="mt-1 divide-y divide-hairline">{done.map((q) => <DoneRow key={q.id} q={q} />)}</ul>
-        </div>
-      ) : null}
-    </div>
-  )
+/** Requests to verify a qualification, oldest first. */
+export function PendingQualification({ list }: { list: QualificationReview[] }) {
+  return <ul className="grid gap-3">{list.map((q) => <PendingRow key={q.id} q={q} />)}</ul>
+}
+
+/** Recent decisions, each of which can be taken back. */
+export function DoneQualification({ list }: { list: QualificationReview[] }) {
+  return <ul className="divide-y divide-hairline">{list.map((q) => <DoneRow key={q.id} q={q} />)}</ul>
 }
 
 function PendingRow({ q }: { q: QualificationReview }) {
@@ -46,7 +34,7 @@ function PendingRow({ q }: { q: QualificationReview }) {
     })
 
   return (
-    <li className="grid gap-3 rounded-lg border border-hairline p-3">
+    <li className="grid gap-3 rounded-xl border border-hairline p-4">
       <Details q={q} />
       <div className="grid gap-1.5 text-sm">
         {q.registerUrl ? (

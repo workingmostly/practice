@@ -8,8 +8,8 @@ import { profileTag } from "@/lib/data/public-profile"
 import { sendEmail } from "@/lib/email"
 import { env } from "@/lib/env"
 import { inviteEmail } from "@/lib/invite"
-import { syncSeats } from "@/lib/practice-billing"
-import { createClient } from "@/lib/supabase/server"
+import { endPlanNow, refreshPlan, syncSeats } from "@/lib/practice-billing"
+import { createClient, createServiceClient } from "@/lib/supabase/server"
 
 // The database checks every one of these too; this just gives a clearer message first.
 const Email = z.string().trim().toLowerCase().email("Enter a valid email address.")
@@ -71,6 +71,35 @@ export async function setExtraSeats(input: z.input<typeof ExtraSeats>): Promise<
   if (error) return { error: "Couldn't save. Please try again." }
   after(() => syncSeats(workspaceId))
   revalidatePath("/admin")
+  return {}
+}
+
+const Perks = z.object({ workspaceId: z.uuid(), handle: z.string().max(40), founder: z.boolean().optional(), unlimited: z.boolean().optional() })
+
+/**
+ * Marks a practice as a founder, or gives it every client and everything in Pro for free, or takes either
+ * back. If it was paying, that stops straight away.
+ */
+export async function setPerks(input: z.input<typeof Perks>): Promise<{ error?: string }> {
+  const parsed = Perks.safeParse(input)
+  if (!parsed.success) return { error: "Something went wrong." }
+  if (!(await isPlatformAdmin())) return { error: "Only Practice admins can do that." }
+  const { workspaceId, handle, founder, unlimited } = parsed.data
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_set_perks", { p_workspace: workspaceId, p_founder: founder ?? null, p_unlimited: unlimited ?? null })
+  if (error) return { error: "Couldn't save. Please try again." }
+  // Pro decides whether their profile shows "Powered by Practice", and whether their own domain works.
+  if (unlimited !== undefined) updateTag(profileTag(handle))
+  revalidatePath("/admin")
+  if (unlimited) {
+    try {
+      await endPlanNow(createServiceClient(), workspaceId)
+      await refreshPlan(workspaceId)
+    } catch (e) {
+      console.error("setPerks", e instanceof Error ? e.message : e)
+      return { error: "They're unlimited now, but their subscription didn't cancel. We'll try again tonight, or you can cancel it in Stripe." }
+    }
+  }
   return {}
 }
 

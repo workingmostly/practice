@@ -3,6 +3,7 @@
 import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { EVENT_KINDS } from "@/components/calendar/event-kinds"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
@@ -133,14 +134,24 @@ function Gate({ offers, item, children }: { offers: Promise<Offers>; item: NavIt
 type MetaProps = { meta: Promise<NavMeta>; k: NavItem["key"] }
 
 /**
- * Beside the item's name: a count, or a few words like "Check-in 14:00". Either way the same solid orange the
+ * Beside the item's name: a count or, for the calendar, the next event as its kind's icon and the time. Either way the same solid orange the
  * icon wears when the sidebar is collapsed. No tabular-nums: its "1" has a wide foot, which looks off-centre in a circle.
  */
 function Meta({ meta, k }: MetaProps) {
-  const value = use(meta)[k]
+  const all = use(meta)
+  const value = all[k]
   if (!value) return null
+  const pill = "flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] leading-none font-semibold text-white"
+  if (k !== "calendar" || !all.next) return <span className={cn(pill, "px-1")}>{value}</span>
+  const { kind, time } = all.next
+  // Anything else on the calendar has the calendar's own icon, which is already on this row: just its time, then.
+  const Icon = kind === "other" ? null : EVENT_KINDS[kind as keyof typeof EVENT_KINDS]?.icon
   return (
-    <span className={cn("flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] leading-none font-semibold text-white", /^\d+$/.test(value) ? "px-1" : "px-1.5")}>{value}</span>
+    <span title={value} className={cn(pill, "gap-1 px-1.5")}>
+      {Icon ? <Icon aria-hidden className="size-2.5" strokeWidth={2.5} /> : null}
+      <span className="sr-only">{value}</span>
+      <span aria-hidden>{time}</span>
+    </span>
   )
 }
 

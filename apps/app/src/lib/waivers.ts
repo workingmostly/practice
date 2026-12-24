@@ -77,3 +77,9 @@ export function waiverState(latest: { signed_at: string; needs_review: boolean }
   if (latest.needs_review) return "review"
   return now.getTime() - new Date(latest.signed_at).getTime() > YEAR ? "due" : "signed"
 }
+
+/** What the coach sends with the link: the first time, or when it needs updating. */
+export const waiverMessage = (first: string, link: string, again: boolean) =>
+  again
+    ? `Hi ${first}, please check your health answers and waiver are still up to date: ${link}`
+    : `Hi ${first}, please fill in and sign this before we start training: ${link}`

@@ -2,13 +2,15 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { ExternalLink, Link2, Loader2 } from "lucide-react"
+import { Copy, ExternalLink, Link2, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { markReviewed } from "@/app/(app)/settings/waiver-actions"
+import { ContactIcon } from "@/components/clients/contact-icon"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { messageHref } from "@/lib/clients"
 import type { ClientDetail } from "@/lib/data/clients"
-import type { Answer } from "@/lib/waivers"
+import { waiverMessage, type Answer } from "@/lib/waivers"
 
 /** On a client's Overview: whether they've signed, anything to talk through, and their link. */
 export function ClientWaiver({ detail }: { detail: ClientDetail }) {
@@ -29,20 +31,32 @@ export function ClientWaiver({ detail }: { detail: ClientDetail }) {
   // Worked out on the server, which knows the time.
   const state = waiver.state
   const flagged = latest?.answers?.filter((a) => a.yes).length ?? 0
+  // Written for them, the way they like to be contacted. The coach reads it and presses send.
+  const message = messageHref(client, "Your waiver", waiverMessage(first, waiver.link, Boolean(latest)))
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(waiver.link)
+      toast.success(`Copied ${first}’s waiver link`)
+    } catch {
+      toast.error("Couldn't copy the link. Please try again.")
+    }
+  }
   const send = (
     <>
-      <Button size="sm" variant="outline" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(waiver.link)
-          toast.success(`Copied ${first}’s waiver link`)
-        } catch {
-          toast.error("Couldn't copy the link. Please try again.")
-        }
-      }}><Link2 /> Copy link</Button>
+      {message ? (
+        <>
+          <Button size="sm" variant="outline" asChild>
+            <a href={message.href} target={message.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
+              <ContactIcon method={message.method} /> Send {message.method === "whatsapp" ? "on" : "by"} {message.label}
+            </a>
+          </Button>
+          <Button size="icon-sm" variant="ghost" aria-label={`Copy ${first}’s waiver link`} title="Copy link" onClick={copy}><Copy /></Button>
+        </>
+      ) : <Button size="sm" variant="outline" onClick={copy}><Link2 /> Copy link</Button>}
       <Button size="icon-sm" variant="ghost" asChild><a href={waiver.link} target="_blank" rel="noreferrer" aria-label="Open their waiver" title="Open it here, for them to sign on your phone"><ExternalLink /></a></Button>
     </>
   )
-  if (!latest) return <Row title="Not signed" sub={`Send ${first} the link, or open it for them to sign on your phone.`}>{send}</Row>
+  if (!latest) return <Row title="Not signed" sub={`Send it to ${first}, or open it for them to sign on your phone.`}>{send}</Row>
 
   const text = {
     review: latest.health === "talk" ? `${first} would rather talk about their health` : latest.health === "withdrawn" ? `${first} withdrew their health answers` : `${flagged} health ${flagged === 1 ? "answer" : "answers"} to talk through`,

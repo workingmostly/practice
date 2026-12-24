@@ -363,8 +363,8 @@
         <ol class="tour__list" aria-label="Features">
           <li><a href="#why-training" aria-current="location">Training plans</a></li>
           <li><a href="#why-nutrition">Nutrition</a></li>
-          <li><a href="#why-billing">Billing</a></li>
           <li><a href="#why-calendar">Bookings</a></li>
+          <li><a href="#why-billing">Billing</a></li>
           <li><a href="#why-waivers">Waivers</a></li>
           <li><a href="#why-profile">Your profile</a></li>
         </ol>
@@ -433,6 +433,39 @@
         </div>
       </article>
 
+      <article class="chap" id="why-calendar">
+        <div class="chap__text"><p class="chap__kicker"><svg width="16" height="16" aria-hidden="true"><use href="#i-cal"/></svg>Bookings</p><h3>Every client booking, all in one place</h3><p>In-person sessions, online check-ins and consults with new clients, all synced with your Google Calendar. Join calls on Google Meet, and keep your notes with each check-in.</p></div>
+        <div class="chap__art scene scene--ph dots">
+          <div class="scn scn--ph sc-cal" data-scene="cal" aria-label="The calendar on a phone, a check-in on Google Meet and its notes">
+            <div class="ph-clip">
+            <figure class="phone phone--lite " aria-label="The calendar on a phone">
+              <div class="phone__screen">
+                <div class="sb" aria-hidden="true"><span>9:41</span><span class="sb__r"><svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="7" width="2.6" height="3" rx=".7"/><rect x="4" y="5" width="2.6" height="5" rx=".7"/><rect x="8" y="2.6" width="2.6" height="7.4" rx=".7"/><rect x="12" y="0" width="2.6" height="10" rx=".7"/></svg><svg width="13" height="10" viewBox="0 0 13 10" fill="currentColor"><path d="M6.5 2.3c1.9 0 3.6.7 4.9 1.9l1-1A8.4 8.4 0 0 0 6.5.9 8.4 8.4 0 0 0 .6 3.2l1 1a7 7 0 0 1 4.9-1.9Zm0 2.8c1.1 0 2.1.4 2.9 1.1l1-1a5.6 5.6 0 0 0-7.8 0l1 1a4.2 4.2 0 0 1 2.9-1.1Zm0 2.8c.4 0 .8.2 1 .4L6.5 9.4 5.5 8.3c.2-.2.6-.4 1-.4Z"/></svg><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18.5" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15.5" height="7" rx="1.8" fill="currentColor"/><path d="M20.3 3.8v3.4c.7-.3 1.2-1 1.2-1.7s-.5-1.4-1.2-1.7Z" fill="currentColor" opacity=".45"/></svg></span></div>
+                <div class="mcal">
+                  <div class="mcal__top"><b>December</b><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg></div>
+                  <div class="mcal__week"><span><small>M</small>14</span><span><small>T</small>15</span><span><small>W</small>16</span><span><small>T</small>17</span><span class="is-on"><small>F</small>18</span><span><small>S</small>19</span><span><small>S</small>20</span></div>
+                  <div class="mcal__day">
+                    <span class="hr" style="--t:0">09:00</span><span class="hr" style="--t:1">10:00</span><span class="hr" style="--t:2">11:00</span><span class="hr" style="--t:3">12:00</span><span class="hr" style="--t:4">13:00</span><span class="hr" style="--t:5">14:00</span><span class="hr" style="--t:6">15:00</span><span class="hr" style="--t:7">16:00</span>
+                    <span class="ev ev--green" style="--t:.1;--h:.9"><b>PT session · Tom</b><small>09:00 · Gym</small></span>
+                    <span class="ev ev--blue" style="--t:2;--h:.5"><b>Consult · Gemma</b></span>
+                    <span class="ev ev--green" style="--t:3.1;--h:.9"><b>PT session · Sophie</b><small>12:00 · Gym</small></span>
+                    <span class="ev ev--lilac is-hl" style="--t:5;--h:.5"><b>Check-in · Ella</b></span>
+                    <span class="now" style="--t:4.6"></span>
+                  </div>
+                </div>
+              </div>
+            </figure>
+            </div>
+            <div class="ph-side">
+              <div class="sk sk--meet"><span class="sk__row"><i class="av" style="--av:#E3DAF5">EB</i><span><b>Check-in with Ella</b><small>Today · 14:00 – 14:20</small></span></span><span class="meetbtn"><img src="icons/googlemeet.png" alt="">Join on Google Meet</span></div>
+              <div class="sk sk--notes" data-notes><span class="sk__head"><img src="icons/googlemeet.png" alt=""><b>Notes from the call</b><em class="schip schip--lilac">Transcript</em></span>
+                <ul><li>Hit all four sessions. Sleeping better.</li><li>Hip thrust up to 110 kg. Down 0.6 kg.</li><li>Energy dips on Thursdays.</li><li>Next: add 100 kcal on training days.</li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
       <article class="chap" id="why-billing">
         <div class="chap__text"><p class="chap__kicker"><svg width="16" height="16" aria-hidden="true"><use href="#i-card"/></svg>Billing</p><h3>Get paid, by card or bank transfer</h3><p>Send a payment link or set up a subscription. Clients pay by card, Apple Pay or bank transfer. Card payments go to your own Stripe account, bank transfers straight to you, and Practice takes no cut.</p></div>
         <div class="chap__art scene scene--ph dots">
@@ -478,39 +511,6 @@
                 </div>
               </div>
               <div class="pop" data-paid><span class="pop__ic"><svg width="13" height="13" aria-hidden="true"><use href="#i-check"/></svg></span><span><b>Becky Holmes paid £450</b><small>10 PT sessions · Apple Pay</small></span></div>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <article class="chap" id="why-calendar">
-        <div class="chap__text"><p class="chap__kicker"><svg width="16" height="16" aria-hidden="true"><use href="#i-cal"/></svg>Bookings</p><h3>Every client booking, all in one place</h3><p>In-person sessions, online check-ins and consults with new clients, all synced with your Google Calendar. Join calls on Google Meet, and keep your notes with each check-in.</p></div>
-        <div class="chap__art scene scene--ph dots">
-          <div class="scn scn--ph sc-cal" data-scene="cal" aria-label="The calendar on a phone, a check-in on Google Meet and its notes">
-            <div class="ph-clip">
-            <figure class="phone phone--lite " aria-label="The calendar on a phone">
-              <div class="phone__screen">
-                <div class="sb" aria-hidden="true"><span>9:41</span><span class="sb__r"><svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor"><rect x="0" y="7" width="2.6" height="3" rx=".7"/><rect x="4" y="5" width="2.6" height="5" rx=".7"/><rect x="8" y="2.6" width="2.6" height="7.4" rx=".7"/><rect x="12" y="0" width="2.6" height="10" rx=".7"/></svg><svg width="13" height="10" viewBox="0 0 13 10" fill="currentColor"><path d="M6.5 2.3c1.9 0 3.6.7 4.9 1.9l1-1A8.4 8.4 0 0 0 6.5.9 8.4 8.4 0 0 0 .6 3.2l1 1a7 7 0 0 1 4.9-1.9Zm0 2.8c1.1 0 2.1.4 2.9 1.1l1-1a5.6 5.6 0 0 0-7.8 0l1 1a4.2 4.2 0 0 1 2.9-1.1Zm0 2.8c.4 0 .8.2 1 .4L6.5 9.4 5.5 8.3c.2-.2.6-.4 1-.4Z"/></svg><svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18.5" height="10" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15.5" height="7" rx="1.8" fill="currentColor"/><path d="M20.3 3.8v3.4c.7-.3 1.2-1 1.2-1.7s-.5-1.4-1.2-1.7Z" fill="currentColor" opacity=".45"/></svg></span></div>
-                <div class="mcal">
-                  <div class="mcal__top"><b>December</b><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg></div>
-                  <div class="mcal__week"><span><small>M</small>14</span><span><small>T</small>15</span><span><small>W</small>16</span><span><small>T</small>17</span><span class="is-on"><small>F</small>18</span><span><small>S</small>19</span><span><small>S</small>20</span></div>
-                  <div class="mcal__day">
-                    <span class="hr" style="--t:0">09:00</span><span class="hr" style="--t:1">10:00</span><span class="hr" style="--t:2">11:00</span><span class="hr" style="--t:3">12:00</span><span class="hr" style="--t:4">13:00</span><span class="hr" style="--t:5">14:00</span><span class="hr" style="--t:6">15:00</span><span class="hr" style="--t:7">16:00</span>
-                    <span class="ev ev--green" style="--t:.1;--h:.9"><b>PT session · Tom</b><small>09:00 · Gym</small></span>
-                    <span class="ev ev--blue" style="--t:2;--h:.5"><b>Consult · Gemma</b></span>
-                    <span class="ev ev--green" style="--t:3.1;--h:.9"><b>PT session · Sophie</b><small>12:00 · Gym</small></span>
-                    <span class="ev ev--lilac is-hl" style="--t:5;--h:.5"><b>Check-in · Ella</b></span>
-                    <span class="now" style="--t:4.6"></span>
-                  </div>
-                </div>
-              </div>
-            </figure>
-            </div>
-            <div class="ph-side">
-              <div class="sk sk--meet"><span class="sk__row"><i class="av" style="--av:#E3DAF5">EB</i><span><b>Check-in with Ella</b><small>Today · 14:00 – 14:20</small></span></span><span class="meetbtn"><img src="icons/googlemeet.png" alt="">Join on Google Meet</span></div>
-              <div class="sk sk--notes" data-notes><span class="sk__head"><img src="icons/googlemeet.png" alt=""><b>Notes from the call</b><em class="schip schip--lilac">Transcript</em></span>
-                <ul><li>Hit all four sessions. Sleeping better.</li><li>Hip thrust up to 110 kg. Down 0.6 kg.</li><li>Energy dips on Thursdays.</li><li>Next: add 100 kcal on training days.</li></ul>
-              </div>
             </div>
           </div>
         </div>

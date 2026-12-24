@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { CAP_PENCE, cardName, LEAST_SEATS, MAX_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type PlanGate, type SavedCard } from "@/lib/plan"
 import { cn } from "@/lib/utils"
+import { ClimateNote } from "./climate-note"
 import { ProBadge } from "./pro-badge"
 import { ProFeatures } from "./pro-features"
 
@@ -195,6 +196,7 @@ export function PlanGateHost() {
                 } else finish(go)
               }}
             />}
+            <ClimateNote />
           </>
         )}
       </DialogContent>

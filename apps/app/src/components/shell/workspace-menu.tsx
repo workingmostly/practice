@@ -38,7 +38,7 @@ export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "n
   )
 }
 
-export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; /** They have Pro, so it says so beside their name. */ pro?: boolean; compact?: boolean }) {
+export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; /** They have Pro, so it says so beside their name. Otherwise, a link to upgrade. */ pro?: boolean; compact?: boolean }) {
   const { theme, setTheme } = useTheme()
   const collapsed = useSidebar().collapsed || compact
   return (
@@ -63,11 +63,11 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
             <span className="block truncate text-sm font-medium text-foreground">{user.name ?? ws.name}</span>
             {user.email ? <Email>{user.email}</Email> : null}
           </span>
-          {pro ? (
-            <DropdownMenuItem asChild className="rounded-full p-0 focus:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/50">
-              <Link href="/settings?tab=subscription" aria-label="Pro: your subscription" className="cursor-pointer transition-[filter] hover:brightness-95 dark:hover:brightness-125"><ProBadge /></Link>
-            </DropdownMenuItem>
-          ) : null}
+          <DropdownMenuItem asChild className="rounded-full p-0 focus:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/50">
+            {pro
+              ? <Link href="/settings?tab=subscription" aria-label="Pro: your subscription" className="cursor-pointer transition-[filter] hover:brightness-95 dark:hover:brightness-125"><ProBadge /></Link>
+              : <Link href="/settings?tab=subscription" aria-label="Upgrade to Pro" className="h-6 cursor-pointer border border-border px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus:bg-accent">Upgrade</Link>}
+          </DropdownMenuItem>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {/* Grouped: your page as clients see it; the app and how it looks; getting in touch; then staff-only, then out. */}

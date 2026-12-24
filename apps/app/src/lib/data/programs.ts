@@ -1,5 +1,6 @@
 import "server-only"
 import { getScope } from "@/lib/dal"
+import type { ContactDetails } from "@/lib/clients"
 import { env } from "@/lib/env"
 import type { SavedDay } from "@/lib/exercises/convert"
 import { programBalance } from "./balance"
@@ -30,20 +31,20 @@ export async function getProgram(id: string) {
   const { supabase, wsId } = await getScope()
   const { data: program } = await supabase
     .from("programs")
-    .select("*, program_days(id, position, name, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset))")
+    .select("*, program_days(id, position, name, strong_url, strong_for, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset))")
     .eq("workspace_id", wsId)
     .eq("id", id)
     .maybeSingle()
   if (!program) return null
   const [{ data: on }, { data: clients }] = await Promise.all([
-    supabase.from("client_programs").select("starts_on, share_token, clients(id, name, avatar_url)").eq("program_id", id).eq("is_current", true),
+    supabase.from("client_programs").select("starts_on, share_token, clients(id, name, avatar_url, preferred_contact, contact_handle, email, phone)").eq("program_id", id).eq("is_current", true),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
   ])
   return {
     program,
     days: program.program_days as SavedDay[],
     // Each client's private plan link, to send them: it opens their program and plays its workouts.
-    onProgram: (on ?? []).filter((o) => o.clients).map((o) => ({ ...(o.clients as Person), since: o.starts_on, link: `${env.siteUrl}/w/${o.share_token}` })),
+    onProgram: (on ?? []).filter((o) => o.clients).map((o) => ({ ...(o.clients as Person & ContactDetails), since: o.starts_on, link: `${env.siteUrl}/w/${o.share_token}` })),
     clients: clients ?? [],
   }
 }

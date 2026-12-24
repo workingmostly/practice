@@ -19,3 +19,6 @@ supabase/.branches/
 dev/
 
 .DS_Store
+
+# Our own data protection records. This repository is public.
+docs/private/

@@ -7,13 +7,13 @@ import { changeSeats, openPlanCard, payWithSavedCard, savedPlanCard } from "@/ap
 import { CardForm } from "@/components/pay/card-form"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { CAP_PENCE, cardName, FREE_CLIENTS, LEAST_SEATS, MAX_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type PlanGate, type SavedCard } from "@/lib/plan"
+import { CAP_PENCE, cardName, LEAST_SEATS, MAX_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type PlanGate, type SavedCard } from "@/lib/plan"
 import { cn } from "@/lib/utils"
 import { ProBadge } from "./pro-badge"
 import { ProFeatures } from "./pro-features"
 
 /** Adding seats ahead of the clients who'll fill them, or removing empty ones. */
-type Seats = { kind: "add" | "remove"; active: number; adding: 0; reserved: number; live: boolean; nextBill: string | null }
+type Seats = { kind: "add" | "remove"; active: number; adding: 0; free: number; reserved: number; live: boolean; nextBill: string | null }
 
 type Ask = {
   gate: PlanGate | Seats
@@ -38,18 +38,18 @@ const seatsOf = (n: number) => `${n} seat${n === 1 ? "" : "s"}`
 /** Where they are now, and the fewest and most seats this can add (or remove). */
 function limits(gate: Ask["gate"]) {
   const live = gate.kind === "confirm" || (gate.kind !== "upgrade" && gate.live)
-  const room = live ? roomFor(gate.active, gate.reserved) : FREE_CLIENTS
-  if (gate.kind === "remove") return { live, room, min: 1, max: room - Math.max(gate.active, FREE_CLIENTS + LEAST_SEATS) }
+  const room = live ? roomFor(gate.active, gate.reserved, gate.free) : gate.free
+  if (gate.kind === "remove") return { live, room, min: 1, max: room - Math.max(gate.active, gate.free + LEAST_SEATS) }
   const min = Math.max(gate.active + gate.adding - room, 1)
-  return { live, room, min, max: Math.max(FREE_CLIENTS + MAX_SEATS - room, min) }
+  return { live, room, min, max: Math.max(gate.free + MAX_SEATS - room, min) }
 }
 
 function words(gate: Ask["gate"], live: boolean, min: number) {
   const each = `${pounds(SEAT_PENCE)} a month for each seat`
   if (gate.kind === "remove") return { title: "Remove empty seats", about: "Seats with a client in them stay." }
   if (live) return { title: gate.adding ? `Add seats for ${gate.adding} new clients` : "Add seats", about: `${each}. Fill them whenever you're ready.` }
-  const title = !gate.adding ? "Go Pro" : gate.adding > 1 ? `Go Pro to add ${gate.adding} clients` : gate.active === FREE_CLIENTS ? "Go Pro to add your third client" : "Go Pro to add this client"
-  return { title, about: gate.active > FREE_CLIENTS && !gate.adding ? `You need at least ${min} for the clients you have. ${each}.` : `Your first paid seat turns on Pro. It's ${each}.` }
+  const title = !gate.adding ? "Go Pro" : gate.adding > 1 ? `Go Pro to add ${gate.adding} clients` : gate.active === 2 && gate.free === 2 ? "Go Pro to add your third client" : "Go Pro to add this client"
+  return { title, about: gate.active > gate.free && !gate.adding ? `You need at least ${min} for the clients you have. ${each}.` : `Your first paid seat turns on Pro. It's ${each}.` }
 }
 
 const shortDay = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(iso))
@@ -87,9 +87,9 @@ export function PlanGateHost() {
   const newRoom = removing ? room - count : room + count
   const clients = gate.active + gate.adding
   // With no empty seats there's nothing to hold: what they pay follows their clients, up and down.
-  const reserved = newRoom > clients ? newRoom - FREE_CLIENTS : 0
-  const cost = planCost(clients, reserved)
-  const was = live && gate.kind !== "upgrade" ? planCost(gate.active, gate.reserved) : 0
+  const reserved = newRoom > clients ? newRoom - gate.free : 0
+  const cost = planCost(clients, reserved, gate.free)
+  const was = live && gate.kind !== "upgrade" ? planCost(gate.active, gate.reserved, gate.free) : 0
   const { title, about } = words(gate, live, min)
   const finish = (then?: () => void) => { setAsk(null); then?.() }
 
@@ -124,7 +124,7 @@ export function PlanGateHost() {
               <div>
                 <p className="font-medium">Total each month</p>
                 <p className="mt-0.5 text-muted-foreground">
-                  {cost === CAP_PENCE ? "That's the most you'll ever pay, however many clients you have." : was ? `${pounds(was)} now` : `${FREE_CLIENTS} free seats and ${newRoom - FREE_CLIENTS} at ${pounds(SEAT_PENCE)} each`}
+                  {cost === CAP_PENCE ? "That's the most you'll ever pay, however many clients you have." : was ? `${pounds(was)} now` : `${gate.free} free seats and ${newRoom - gate.free} at ${pounds(SEAT_PENCE)} each`}
                 </p>
               </div>
               <p className="text-3xl font-semibold tracking-tight tabular-nums" aria-live="polite">{pounds(cost)}</p>

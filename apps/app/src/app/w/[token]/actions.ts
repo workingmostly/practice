@@ -2,6 +2,7 @@
 
 import { createClient as createSupabase } from "@supabase/supabase-js"
 import { env } from "@/lib/env"
+import { tell } from "@/lib/notify"
 import type { Database, Json } from "@/lib/supabase/types"
 import type { WorkoutLog } from "@/lib/workout-types"
 
@@ -19,5 +20,10 @@ export async function logSharedWorkout(token: string, log: WorkoutLog): Promise<
     p_entries: JSON.parse(entries) as Json,
   })
   if (error) return { error: error.message.includes("too many") ? "That's a lot of workouts for one day. Try again tomorrow." : "Couldn't save your workout. Try again." }
+  tell(async (db) => {
+    const { data: on } = await db.from("client_programs").select("workspace_id, clients(id, name)").eq("share_token", token).maybeSingle()
+    const c = on?.clients
+    return on && c && { wsId: on.workspace_id, kind: "workout", key: `workout:${token}:${log.dayPosition}:${log.startedAt}`, title: `${c.name} finished a workout`, body: String(log.dayName || "From their training plan").slice(0, 80), path: `/clients?client=${c.id}&tab=program` }
+  })
   return {}
 }

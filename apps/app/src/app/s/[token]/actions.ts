@@ -3,6 +3,8 @@
 import { createClient as createSupabase } from "@supabase/supabase-js"
 import { z } from "zod"
 import { env } from "@/lib/env"
+import type { Notice } from "@/lib/notifications"
+import { tell } from "@/lib/notify"
 import type { Database } from "@/lib/supabase/types"
 import type { SharedWaiver } from "@/lib/waivers"
 
@@ -22,6 +24,12 @@ const Signing = z.object({
 })
 
 const db = () => createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
+
+/** Says that it happened, never what they answered. */
+const tellCoach = (token: string, say: (name: string) => Pick<Notice, "title" | "body">) => tell(async (admin) => {
+  const { data: c } = await admin.from("clients").select("id, name, workspace_id").eq("waiver_token", token).maybeSingle()
+  return c && { wsId: c.workspace_id, kind: "waiver", key: `waiver:${crypto.randomUUID()}`, ...say(c.name), path: `/clients?client=${c.id}` }
+})
 
 export async function getWaiver(token: string): Promise<Result> {
   if (!Token.safeParse(token).success) return {}
@@ -52,13 +60,15 @@ export async function signWaiver(token: string, input: z.input<typeof Signing>):
         : "Couldn't sign that. Please try again.",
     }
   }
+  tellCoach(token, (name) => ({ title: `${name} signed your waiver`, body: "See what they agreed to, and anything to talk through first." }))
   return getWaiver(token)
 }
 
 /** Deletes the health answers they've given. The database tells the coach. */
 export async function withdrawConsent(token: string): Promise<Result> {
   if (!Token.safeParse(token).success) return { error: BROKEN }
-  const { error } = await db().rpc("withdraw_shared_waiver", { p_token: token })
+  const { data, error } = await db().rpc("withdraw_shared_waiver", { p_token: token })
   if (error) return { error: "Couldn't do that. Please try again." }
+  if (data) tellCoach(token, (name) => ({ title: `${name} withdrew their health answers`, body: "Their answers are deleted. Talk to them before you train them again." }))
   return getWaiver(token)
 }

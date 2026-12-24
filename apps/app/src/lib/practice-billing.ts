@@ -3,7 +3,7 @@ import { after } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { cardConfigured, type CardStart, type CheckoutSession } from "@/lib/checkout"
 import { env } from "@/lib/env"
-import { gateFor, isLive, LEAST_SEATS, paidSeats, planCost, SEAT_PENCE, type PlanGate } from "@/lib/plan"
+import { freeSeats, gateFor, isLive, LEAST_SEATS, paidSeats, planCost, SEAT_PENCE, type PlanGate } from "@/lib/plan"
 import { stripe } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/types"
@@ -25,6 +25,13 @@ type StripePlan = {
 
 const countActive = async (db: Db, wsId: string) =>
   (await db.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active")).count ?? 0
+const countFree = async (db: Db, wsId: string) =>
+  freeSeats((await db.from("workspaces").select("bonus_free_clients").eq("id", wsId).maybeSingle()).data?.bonus_free_clients)
+/** The seats to bill for: their active clients, and any joining them now, beyond the free ones. */
+const seatsToBill = async (db: Db, wsId: string, reserved: number, adding = 0) => {
+  const [active, free] = await Promise.all([countActive(db, wsId), countFree(db, wsId)])
+  return paidSeats(active + adding, reserved, free)
+}
 /** Our copy of the plan. While it's running they hold at least one seat, whatever they asked for. */
 async function planRow(db: Db, wsId: string) {
   const { data } = await db.from("practice_plans").select("*").eq("workspace_id", wsId).maybeSingle()
@@ -36,8 +43,8 @@ async function planRow(db: Db, wsId: string) {
 /** Whether making `adding` more clients active needs a card, or a yes to a new price, first. */
 export async function checkPlan(db: Db, wsId: string, adding: number, confirmed = false): Promise<PlanGate | null> {
   if (adding <= 0) return null
-  const [active, row] = await Promise.all([countActive(db, wsId), planRow(db, wsId)])
-  const gate = gateFor(active, isLive(row?.status), adding, confirmed, row?.reserved)
+  const [active, row, free] = await Promise.all([countActive(db, wsId), planRow(db, wsId), countFree(db, wsId)])
+  const gate = gateFor(active, isLive(row?.status), adding, confirmed, row?.reserved, free)
   return gate?.kind === "confirm" ? { ...gate, nextBill: row?.cancel_at_period_end ? null : row?.period_end } : gate
 }
 
@@ -49,10 +56,10 @@ export const isPlanLimit = (error: { code?: string } | null) => error?.code === 
  * has been answered. Returns the new monthly price when it changed, to show the coach.
  */
 export async function clientsChanged(db: Db, wsId: string): Promise<number | null> {
-  const [active, row] = await Promise.all([countActive(db, wsId), planRow(db, wsId)])
-  if (!row || !isLive(row.status) || row.seats === paidSeats(active, row.reserved)) return null
+  const [active, row, free] = await Promise.all([countActive(db, wsId), planRow(db, wsId), countFree(db, wsId)])
+  if (!row || !isLive(row.status) || row.seats === paidSeats(active, row.reserved, free)) return null
   after(() => syncSeats(wsId))
-  return planCost(active, row.reserved)
+  return planCost(active, row.reserved, free)
 }
 
 /** Makes the seats Stripe bills for match the active clients, or the seats they hold if that's more. Nothing is charged or given back now: the next bill is for however many there are then. */
@@ -62,7 +69,7 @@ export async function syncSeats(wsId: string) {
   try {
     const row = await planRow(admin, wsId)
     if (!row?.stripe_subscription_id || !isLive(row.status)) return
-    const seats = paidSeats(await countActive(admin, wsId), row.reserved)
+    const seats = await seatsToBill(admin, wsId, row.reserved)
     if (seats === row.seats) return
     const sub = await stripe<StripePlan>("GET", `subscriptions/${row.stripe_subscription_id}`)
     if (!isLive(sub.status)) { await refreshPlan(wsId); return }
@@ -163,7 +170,7 @@ export async function startPlanOnSavedCard(wsId: string, adding: number, reserve
   if (await refreshPlan(wsId)) return true
   const row = await planRow(admin, wsId)
   if (!row?.stripe_customer_id || !row.card_last4) return false
-  const seats = paidSeats((await countActive(admin, wsId)) + adding, reserved)
+  const seats = await seatsToBill(admin, wsId, reserved, adding)
   if (!seats) return false
   if (row.checkout_session_id) {
     // A card form left open elsewhere can't be paid as well.
@@ -191,7 +198,7 @@ export async function startPlan(ws: { id: string; name: string }, email: string 
     const admin = createServiceClient()
     let row = await planRow(admin, ws.id)
     if (isLive(row?.status)) return { state: "paid" }
-    const seats = paidSeats((await countActive(admin, ws.id)) + adding, reserved)
+    const seats = await seatsToBill(admin, ws.id, reserved, adding)
     if (!seats) return { state: "closed" }
 
     await planCustomer(admin, ws, email)
@@ -240,7 +247,7 @@ export async function setReserved(wsId: string, reserved: number) {
   reserved = Math.max(reserved, LEAST_SEATS)
   const sub = await stripe<StripePlan>("GET", `subscriptions/${row.stripe_subscription_id}`)
   await stripe("POST", `subscriptions/${sub.id}`, {
-    items: [{ id: sub.items.data[0].id, quantity: paidSeats(await countActive(admin, wsId), reserved) }],
+    items: [{ id: sub.items.data[0].id, quantity: await seatsToBill(admin, wsId, reserved) }],
     metadata: { reserved: String(reserved) }, proration_behavior: "none",
   })
   await refreshPlan(wsId)

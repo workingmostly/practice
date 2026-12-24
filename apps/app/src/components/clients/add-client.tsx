@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { addClient, importClients } from "@/app/(app)/clients/actions"
 import { askPlan, planToast } from "@/components/plan/plan-gate"
-import { FREE_CLIENTS, planCost, pounds, SEAT_PENCE, type Plan, type PlanGate } from "@/lib/plan"
+import { planCost, pounds, SEAT_PENCE, type Plan, type PlanGate } from "@/lib/plan"
 import type { Tables } from "@/lib/supabase/types"
 import { ClientForm, type Option } from "./client-form"
 import type { Offers } from "@/lib/offers"
@@ -52,8 +52,8 @@ export function AddClient({ programs, plans, offers, plan, withImport = true }: 
   }
 
   const next = plan.active + 1
-  const note = plan.live ? (planCost(next, plan.reserved) > planCost(plan.active, plan.reserved) ? `This adds a seat, ${pounds(SEAT_PENCE)} a month${plan.renewsOn ? " from your next bill" : ""}.` : plan.reserved ? "You have a seat for them." : undefined)
-    : next > FREE_CLIENTS ? `Your ${FREE_CLIENTS} free seats are taken. Another is ${pounds(SEAT_PENCE)} a month, with Pro.` : undefined
+  const note = plan.live ? (planCost(next, plan.reserved, plan.free) > planCost(plan.active, plan.reserved, plan.free) ? `This adds a seat, ${pounds(SEAT_PENCE)} a month${plan.renewsOn ? " from your next bill" : ""}.` : plan.reserved ? "You have a seat for them." : undefined)
+    : next > plan.free ? `Your ${plan.free} free seats are taken. Another is ${pounds(SEAT_PENCE)} a month, with Pro.` : undefined
 
   return (
     <>

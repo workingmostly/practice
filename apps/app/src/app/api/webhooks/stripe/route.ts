@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server"
 import { registerPayDomains, settle, type CheckoutSession } from "@/lib/checkout"
+import { tell } from "@/lib/notify"
+import { paymentNotice } from "@/lib/payment-notices"
 import { stripe, verifyStripeSignature } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
 import { fromStripeStatus, type Interval } from "@/lib/subscriptions"
@@ -156,9 +158,13 @@ export async function POST(request: Request) {
       if (obj.billing_reason === "subscription_create") {
         // The first payment, made through the link: that's the original request.
         const inv = meta.practice_invoice_id ? await findInvoice({ id: meta.practice_invoice_id }) : null
-        if (inv) await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id).neq("status", "paid")
+        if (inv) {
+          const { data: changed } = await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", inv.id).neq("status", "paid").select("id")
+          if (changed?.length) tell((db) => paymentNotice(db, inv.id, "paid"))
+        }
       } else {
-        await recordRenewal("paid")
+        const inv = await recordRenewal("paid")
+        if (inv) tell((db) => paymentNotice(db, inv.id, "paid"))
       }
       break
     }
@@ -167,14 +173,18 @@ export async function POST(request: Request) {
         // A card declined on the payment page: the client is told there and can try another.
         break
       }
-      await recordRenewal("failed")
+      const inv = await recordRenewal("failed")
+      if (inv) tell((db) => paymentNotice(db, inv.id, "failed"))
       break
     }
     // A payment that takes days to clear, and didn't. (A declined card is dealt with on the page.)
     case "checkout.session.async_payment_failed": {
       const inv = obj.metadata?.practice_invoice_id ? await findInvoice({ id: obj.metadata.practice_invoice_id }) : null
       // Failed, the page starts a new form to try again.
-      if (inv) await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id).neq("status", "paid")
+      if (inv) {
+        await admin.from("invoices").update({ status: "failed" }).eq("id", inv.id).neq("status", "paid")
+        tell((db) => paymentNotice(db, inv.id, "failed"))
+      }
       break
     }
     case "account.updated": {

@@ -1,16 +1,16 @@
-import { Clock, Link2 } from "lucide-react"
+import { Clock, Link2, Play } from "lucide-react"
 import { restLabel, summariseSets, supersetLetters } from "@/lib/exercises/plan"
 import type { Exercise, PlanDay } from "@/lib/exercises/types"
+import { currentStrongLink } from "@/lib/strong"
 import { cn } from "@/lib/utils"
 import { ExerciseTile } from "./exercise-bits"
 
 /**
  * The day as the client will see it on their phone from the plan link: what to do, in order,
- * with buttons to take it into their own app.
+ * and the way into Strong if the day has a link.
  */
-export function ClientPreview({ day, dayIndex, byId, minutes }: { day: PlanDay; dayIndex: number; byId: Map<string, Exercise>; minutes: number }) {
+export function ClientPreview({ day, dayIndex, byId, minutes, strong }: { day: PlanDay; dayIndex: number; byId: Map<string, Exercise>; minutes: number; strong: boolean }) {
   const letters = supersetLetters(day)
-  const strongMissing = day.exercises.filter((pe) => !byId.get(pe.exerciseId)?.apps.strong).length
 
   return (
     <div>
@@ -23,10 +23,14 @@ export function ClientPreview({ day, dayIndex, byId, minutes }: { day: PlanDay; 
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
               <Clock className="size-3" /> About {minutes} min · {day.exercises.length} exercise{day.exercises.length === 1 ? "" : "s"}
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <AppButton icon="/icons/strong.png" label="Open in Strong" />
-              <AppButton icon="/icons/hevy.png" label="Save to Hevy" />
-            </div>
+            {day.exercises.length ? (
+              <div className="mt-3 flex gap-2 text-xs font-medium">
+                <span className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground text-background"><Play className="size-3.5" /> Start</span>
+                {strong && currentStrongLink(day) ? (
+                  <span className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-hairline"><img src="/icons/strong.png" alt="" className="size-4 rounded" /> Add to Strong</span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <ol className="border-t border-hairline">
@@ -59,22 +63,8 @@ export function ClientPreview({ day, dayIndex, byId, minutes }: { day: PlanDay; 
             })}
           </ol>
           {!day.exercises.length ? <p className="px-4 py-10 text-center text-xs text-muted-foreground">Add exercises to see the day here.</p> : null}
-          {day.exercises.length && strongMissing ? (
-            <p className="px-4 py-3 text-[11px] text-muted-foreground">
-              {strongMissing} exercise{strongMissing === 1 ? " isn't" : "s aren't"} in Strong&apos;s built-in list yet, so the client adds {strongMissing === 1 ? "it" : "them"} as custom exercises.
-            </p>
-          ) : null}
         </div>
       </div>
     </div>
-  )
-}
-
-function AppButton({ icon, label }: { icon: string; label: string }) {
-  return (
-    <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-hairline text-xs font-medium">
-      <img src={icon} alt="" className="size-4 rounded" />
-      {label}
-    </span>
   )
 }

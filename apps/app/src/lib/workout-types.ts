@@ -12,7 +12,13 @@ export type PlayerExercise = {
   notes: string
   superset: string | null
 }
-export type PlayerDay = { position: number; name: string; exercises: PlayerExercise[] }
+export type PlayerDay = {
+  position: number
+  name: string
+  exercises: PlayerExercise[]
+  /** Adds the day to Strong, while what's there still matches. */
+  strongUrl: string | null
+}
 
 /** One set as it was done. */
 export type DoneSet = { kind: PlanSet["kind"]; reps: string; weight: string; time: string; done: boolean }

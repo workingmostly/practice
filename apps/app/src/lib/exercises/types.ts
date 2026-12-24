@@ -48,7 +48,13 @@ export type PlanExercise = {
   /** Exercises sharing a group letter are done back to back as a superset. */
   superset: string | null
 }
-export type PlanDay = { key: string; name: string; exercises: PlanExercise[] }
+export type PlanDay = {
+  key: string
+  name: string
+  exercises: PlanExercise[]
+  /** Its link in Strong, and what the day held when it was added. See lib/strong.ts. */
+  strong?: { url: string; print: string } | null
+}
 
 export const SET_KINDS: Record<SetKind, { label: string; short: string }> = {
   warmup: { label: "Warm-up", short: "W" },

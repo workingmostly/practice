@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react"
 import Link from "next/link"
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, Clock, Link2, Loader2, Minus, Plus, Timer, Trophy, X,
+  ArrowLeft, ArrowRight, Check, ChevronRight, Clock, ExternalLink, Link2, Loader2, Minus, Plus, Timer, Trophy, X,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -509,22 +509,28 @@ function DayPicker({ title, subtitle, days, last, exitHref, offered, onPick, onG
         {days.map((d, i) => {
           const minutes = estimateMinutes(asPlanDay(d), new Map(d.exercises.map((x) => [x.exercise.id, x.exercise])))
           return (
-            <li key={i}>
+            <li key={i} className="overflow-hidden rounded-2xl border border-hairline">
               <button
                 type="button"
                 onClick={() => onPick(i)}
                 disabled={!d.exercises.length}
-                className="flex w-full items-center gap-3 rounded-2xl border border-hairline p-3.5 text-left transition-colors hover:bg-muted/40 disabled:opacity-50"
+                className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-muted/40 disabled:opacity-50"
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--player-accent)] text-sm font-semibold text-white">{i + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{d.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {d.exercises.length ? `${d.exercises.length} exercises · about ${minutes} min${last[i] ? " · done before" : ""}` : "No exercises yet"}
+                    {d.exercises.length ? `${d.exercises.length} exercise${d.exercises.length === 1 ? "" : "s"} · about ${minutes} min${last[i] ? " · done before" : ""}` : "No exercises yet"}
                   </span>
                 </span>
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
+              {/* On the client's own link only: it adds the day to the phone it's tapped on. */}
+              {d.strongUrl && !exitHref && offered.some((a) => a.value === "strong") ? (
+                <a href={d.strongUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 border-t border-hairline px-3.5 py-2.5 text-sm font-medium transition-colors hover:bg-muted/40">
+                  <img src="/icons/strong.png" alt="" className="size-6 rounded-md" /> <span className="flex-1">Add to Strong</span> <ExternalLink className="size-4 text-muted-foreground" />
+                </a>
+              ) : null}
             </li>
           )
         })}
@@ -556,7 +562,7 @@ const asPlanDay = (d: PlayerDay): PlanDay => ({
 
 /**
  * Setting the program up in Strong or Hevy: each exercise by the name it has in that app, so it's quick to
- * find, with its sets. Neither app lets anyone else add a routine for you, so this is the reliable way in.
+ * find, with its sets. For days without a link of their own: see lib/strong.ts.
  */
 function AppGuide({ open, onOpenChange, days, offered }: {
   open: boolean

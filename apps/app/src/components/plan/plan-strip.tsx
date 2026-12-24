@@ -1,13 +1,13 @@
 import Link from "next/link"
 import { TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { FREE_CLIENTS, planCost, pounds, roomFor, type Plan } from "@/lib/plan"
+import { planCost, pounds, roomFor, type Plan } from "@/lib/plan"
 import { SeatRing } from "./seat-meter"
 
 /** Something about the plan the coach needs to sort out, or nothing. */
 export function planProblem(plan: Plan): string | null {
   if (plan.pastDue) return "Your last payment for Practice didn't go through. Check your card so you can keep adding clients."
-  if (plan.over) return `You have ${plan.active} active clients and ${FREE_CLIENTS} free seats. Go Pro to add or reactivate clients.`
+  if (plan.over) return `You have ${plan.active} active clients and ${plan.free} free seats. Go Pro to add or reactivate clients.`
   return null
 }
 
@@ -17,17 +17,17 @@ export function planProblem(plan: Plan): string | null {
  * and the price.
  */
 export function PlanUsage({ plan }: { plan: Plan }) {
-  const { active, live, reserved } = plan
+  const { active, free, live, reserved } = plan
   if (planProblem(plan)) return null // PlanNotice says it instead.
-  const room = roomFor(active, reserved)
+  const room = roomFor(active, reserved, free)
   const grows = live && room === active
-  const cost = live ? `${pounds(planCost(active, reserved))} a month` : "Free"
+  const cost = live ? `${pounds(planCost(active, reserved, free))} a month` : "Free"
   return (
     <Button asChild size="sm" variant="ghost" className="font-normal text-muted-foreground tabular-nums">
       <Link href="/settings?tab=subscription" title={`${cost}. See your subscription`} aria-label={`${grows ? `${active} active clients` : `${active} of ${room} ${live ? "seats" : "free seats"} taken`}. ${cost}. See your subscription`}>
         {grows ? <span>{active} active<span className="hidden sm:inline"> · {cost}</span></span> : (
           <>
-            <SeatRing active={active} reserved={reserved} />
+            <SeatRing active={active} reserved={reserved} free={free} />
             <span className="sm:hidden">{active}/{room}</span>
             <span className="hidden sm:inline">{active} of {room} {live ? "seats" : "free seats"}</span>
           </>

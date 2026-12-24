@@ -97,3 +97,24 @@ describe("workout logs", () => {
     await expect(log(otherClient)).rejects.toThrow()
   })
 })
+
+describe("a day's Strong link", () => {
+  const LINK = "https://link.strong.app/abc123"
+  const save = (url: string | null, name = "Upper") => asUser(db, COACH, () => db.query(`select public.save_program_days($1, $2::jsonb)`, [program, JSON.stringify([
+    { name, strong_url: url, strong_for: url ? "abc" : null, exercises: [{ name: "Bench Press", sets: "3", reps: "8" }] },
+  ])]))
+  const days = async () => (await shared(token))!.days as unknown as { strong_url: string | null; strong_for: string | null }[]
+
+  it("is saved with the day, reaches the client, and is copied with the plan", async () => {
+    await save(LINK)
+    expect(await days()).toMatchObject([{ strong_url: LINK, strong_for: "abc" }])
+    const copy = (await one<{ id: string }>(COACH, `select public.duplicate_program($1, 'Copy') as id`, [program])).id
+    expect(await one(COACH, `select strong_url, strong_for from public.program_days where program_id = $1`, [copy])).toEqual({ strong_url: LINK, strong_for: "abc" })
+    await save(null)
+    expect((await days())[0].strong_url).toBeNull()
+  })
+
+  it("has to go to Strong", async () => {
+    for (const bad of ["https://example.com/strong", "http://link.strong.app/a", "javascript:alert(1)", "https://verystrong.com/a"]) await expect(save(bad), bad).rejects.toThrow()
+  })
+})

@@ -1,6 +1,7 @@
 import "server-only"
 import { toPlanDays, type SavedDay } from "@/lib/exercises/convert"
 import { EXERCISES } from "@/lib/exercises/library"
+import { currentStrongLink } from "@/lib/strong"
 import type { LogEntry, PlayerDay } from "@/lib/workout-types"
 
 /** Saved program days, ready for the player: every exercise resolved from the library (or kept as the coach's own). */
@@ -10,6 +11,7 @@ export function toPlayerDays(saved: SavedDay[]): PlayerDay[] {
   return days.map((d, position) => ({
     position,
     name: d.name || `Day ${position + 1}`,
+    strongUrl: currentStrongLink(d),
     exercises: d.exercises.flatMap((pe) => {
       const exercise = byId.get(pe.exerciseId)
       return exercise ? [{ key: pe.key, exercise, sets: pe.sets, restSeconds: pe.restSeconds, notes: pe.notes, superset: pe.superset }] : []

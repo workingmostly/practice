@@ -74,3 +74,29 @@ describe("hiding \"Powered by Practice\"", () => {
     expect(await shown()).toBe(true)
   })
 })
+
+describe("extra free seats", () => {
+  const give = (n: number, who = OTHER) => run(`select public.admin_set_extra_seats($1, $2)`, [ws, n], who)
+  beforeEach(() => db.query(`insert into public.platform_admins (user_id) values ($1)`, [OTHER]))
+
+  it("come from an admin, and raise the free limit for that practice", async () => {
+    await give(2)
+    for (const n of ["One", "Two", "Three", "Four"]) await add(n)
+    await expect(add("Five")).rejects.toThrow(/free plan covers 4/)
+    // Taking them back leaves the clients they have.
+    await give(0)
+    expect((await run<{ n: number }>(`select count(*)::int as n from public.clients where status = 'active'`)).rows[0].n).toBe(4)
+    await expect(add("Six")).rejects.toThrow(LIMIT)
+    const row = (await run<{ workspace_id: string; active_clients: number; extra_seats: number; paid_seats: number | null }>(`select * from public.admin_accounts() where user_id = $1`, [COACH], OTHER)).rows[0]
+    expect(row).toMatchObject({ workspace_id: ws, extra_seats: 0, paid_seats: null })
+    expect(Number(row.active_clients)).toBe(4)
+  })
+
+  it("can't be given by a coach, to themselves or through their practice's settings", async () => {
+    await expect(give(5, COACH)).rejects.toThrow()
+    await run(`update public.workspaces set bonus_free_clients = 50 where id = $1`, [ws])
+    expect((await db.query<{ n: number }>(`select bonus_free_clients as n from public.workspaces where id = $1`, [ws])).rows[0].n).toBe(0)
+    await expect(give(-1)).rejects.toThrow()
+    await expect(give(501)).rejects.toThrow()
+  })
+})

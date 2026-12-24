@@ -12,6 +12,7 @@ import { BusinessForm } from "@/components/settings/business-form"
 import { PracticeImage } from "@/components/settings/practice-image"
 import { DeleteAccount, DisconnectButton } from "@/components/settings/danger-zone"
 import { McpSetup } from "@/components/settings/mcp-setup"
+import { NotificationChoices, ThisDevice } from "@/components/notifications/notification-settings"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,14 +24,18 @@ import { GoogleResult } from "@/components/integrations/google-result"
 import { env } from "@/lib/env"
 import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { toSettings } from "@/lib/notifications"
+import { pushConfigured } from "@/lib/notify"
+import { usesStrong } from "@/lib/strong"
 import { toOffers } from "@/lib/offers"
 import { defaultWaiver, type Question } from "@/lib/waivers"
 
 export const metadata: Metadata = { title: "Settings" }
 
-/** Settings in six tabs, so each is short: the practice itself, the waiver clients sign, what it pays for Practice, apps it's connected to, AI assistants, and data. */
+/** Settings in seven tabs, so each is short: the practice itself, what to be told about, the waiver clients sign, what it pays for Practice, apps it's connected to, AI assistants, and data. */
 const TABS = [
   { v: "general", l: "General" },
+  { v: "notifications", l: "Notifications" },
   { v: "waiver", l: "Waiver" },
   { v: "subscription", l: "Subscription" },
   { v: "connections", l: "Connections" },
@@ -68,7 +73,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/settings">
       </PageHeader>
       <PageBody className="max-w-3xl">
         <Suspense key={tab} fallback={<div className="grid gap-6"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-40 rounded-xl" /></div>}>
-          {tab === "general" ? <General /> : tab === "waiver" ? <Waiver /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
+          {tab === "general" ? <General /> : tab === "notifications" ? <Notifications /> : tab === "waiver" ? <Waiver /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
         </Suspense>
       </PageBody>
     </>
@@ -92,7 +97,7 @@ const CONNECTION_GROUPS: { title: string; description: string; items: Connection
     title: "Training and nutrition",
     description: "Apps your clients train and log food in.",
     items: [
-      { provider: "strong", label: "Strong", icon: "/icons/strong.png", detail: "Clients open their plan link and copy each day into Strong. Exercises are listed by Strong's own names, so they're quick to find." },
+      { provider: "strong", label: "Strong", icon: "/icons/strong.png", detail: "Add a Strong link to each day of a plan, and clients add it to their app with one tap." },
       { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
     ],
   },
@@ -136,6 +141,18 @@ async function General() {
   )
 }
 
+/** What the coach is told about, and turning it on where they are now. */
+async function Notifications() {
+  const [{ supabase }, user] = await Promise.all([getScope(), getUser()])
+  const { data } = await supabase.from("notification_settings").select("email, push").eq("user_id", user.id).maybeSingle()
+  return (
+    <Section id="notifications" title="Notifications" description={`Emails go to ${user.email ?? "the address you sign in with"}.`}>
+      {pushConfigured() ? <ThisDevice publicKey={process.env.VAPID_PUBLIC_KEY!} /> : null}
+      <NotificationChoices initial={toSettings(data)} />
+    </Section>
+  )
+}
+
 /** What clients sign before they start. Ours to begin with, until the coach saves it as their own. */
 async function Waiver() {
   const { supabase, wsId, workspace } = await getScope()
@@ -158,8 +175,8 @@ async function Connections() {
     supabase.from("integrations").select("provider, status, account_label, last_error").eq("workspace_id", wsId),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
   ])
-  // Strong can't be connected: clients copy programs in from their plan link, which offers it unless the practice chose only other apps.
-  const strongOffered = !workspace.apps?.some((a) => ["hevy", "garmin"].includes(a)) || workspace.apps.includes("strong")
+  // Strong can't be connected: plans get there by link, which is offered unless the practice chose only other apps.
+  const strongOffered = usesStrong(workspace.apps)
   return (
     <div className="grid gap-10">
       <GoogleResult />

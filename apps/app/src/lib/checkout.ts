@@ -1,5 +1,7 @@
 import "server-only"
 import { env } from "@/lib/env"
+import { tell } from "@/lib/notify"
+import { paymentNotice } from "@/lib/payment-notices"
 import { payDomains, payLink } from "@/lib/pay"
 import { stripe, stripeConfigured } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
@@ -21,7 +23,8 @@ export const cardConfigured = () => stripeConfigured() && Boolean(process.env.NE
 /** Records what Stripe says about a finished session. Only ever called with a session fetched from, or signed by, Stripe. */
 export async function settle(admin: Admin, invoice: { id: string; subscription_id: string | null }, session: Pick<CheckoutSession, "status" | "payment_status" | "subscription">) {
   if (session.payment_status === "unpaid") return session.status === "complete" ? "processing" as const : null
-  await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", invoice.id).neq("status", "paid")
+  const { data: changed } = await admin.from("invoices").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", invoice.id).neq("status", "paid").select("id")
+  if (changed?.length) tell((db) => paymentNotice(db, invoice.id, "paid"))
   const sub = typeof session.subscription === "string" ? session.subscription : session.subscription?.id
   if (invoice.subscription_id && sub) {
     await admin.from("subscriptions").update({ stripe_subscription_id: sub, status: "active" }).eq("id", invoice.subscription_id).eq("status", "pending")

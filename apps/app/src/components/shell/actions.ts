@@ -1,8 +1,10 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import { after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { getScope } from "@/lib/dal"
+import { getScope, getUser } from "@/lib/dal"
+import { emailConfigured, sendEmail, TEAM_EMAIL } from "@/lib/email"
 
 export async function signOut() {
   const supabase = await createClient()
@@ -26,8 +28,13 @@ export async function sendFeedback(kind: "feedback" | "support", message: string
   if (!text) return { error: "Write a message first." }
   if (text.length > 5000) return { error: "That's a bit long. Keep it under 5,000 characters." }
   if (kind !== "feedback" && kind !== "support") return { error: "Something went wrong. Try again." }
-  const { supabase, wsId } = await getScope()
+  const [{ supabase, wsId, workspace }, user] = await Promise.all([getScope(), getUser()])
   const { error } = await supabase.from("feedback").insert({ workspace_id: wsId, kind, message: text, page: page.slice(0, 300) })
   if (error) return { error: "Couldn't send that. Try again." }
+  after(async () => {
+    if (!emailConfigured()) return
+    await sendEmail({ to: TEAM_EMAIL, replyTo: user.email ?? undefined, subject: `${kind === "support" ? "Support" : "Feedback"} from ${user.name ?? workspace.name}`, text: `${text}\n\n${workspace.name}\n${page.slice(0, 300)}` })
+      .catch((e) => console.error("feedback email", e instanceof Error ? e.message : e))
+  })
   return {}
 }

@@ -1,9 +1,11 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
+import { after } from "next/server"
 import { z } from "zod"
 import { isPlatformAdmin } from "@/lib/data/admin"
 import { profileTag } from "@/lib/data/public-profile"
+import { syncSeats } from "@/lib/practice-billing"
 import { createClient } from "@/lib/supabase/server"
 
 // The database checks every one of these too; this just gives a clearer message first.
@@ -33,6 +35,22 @@ export async function uninvite(email: string) {
 /** Take an address off the waitlist. */
 export async function removeFromWaitlist(email: string) {
   return run("admin_remove_from_waitlist", email)
+}
+
+const ExtraSeats = z.object({ workspaceId: z.uuid(), seats: z.number().int().min(0).max(500) })
+
+/** Gives a practice free seats on top of the usual ones. If it's paying, its next bill follows. */
+export async function setExtraSeats(input: z.input<typeof ExtraSeats>): Promise<{ error?: string }> {
+  const parsed = ExtraSeats.safeParse(input)
+  if (!parsed.success) return { error: "Choose a number from 0 to 500." }
+  if (!(await isPlatformAdmin())) return { error: "Only Practice admins can do that." }
+  const { workspaceId, seats } = parsed.data
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("admin_set_extra_seats", { p_workspace: workspaceId, p_seats: seats })
+  if (error) return { error: "Couldn't save. Please try again." }
+  after(() => syncSeats(workspaceId))
+  revalidatePath("/admin")
+  return {}
 }
 
 const Review = z.object({

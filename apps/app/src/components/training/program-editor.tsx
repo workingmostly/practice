@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, useTransition } from "react"
 import { Copy, Link2, Loader2, MoreHorizontal, Play, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { ContactIcon } from "@/components/clients/contact-icon"
+import { copyLink } from "@/components/clients/send-link"
 import { AssignClients } from "@/components/programs/assign-clients"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -16,18 +18,21 @@ import {
 import { customExercise, toSavePayload } from "@/lib/exercises/convert"
 import { EXERCISES } from "@/lib/exercises/library"
 import type { Exercise, PlanDay } from "@/lib/exercises/types"
+import { messageHref, type ContactDetails } from "@/lib/clients"
+import { planMessage } from "@/lib/messages"
 import type { Tables } from "@/lib/supabase/types"
 import { TrainingBuilder } from "./training-builder"
 
 /** A training plan's page: its details, the builder, and who's on it. Saves everything in one go. */
 export function ProgramEditor({
-  program, days: initialDays, customs: initialCustoms, onProgram, clients,
+  program, days: initialDays, customs: initialCustoms, onProgram, clients, strong,
 }: {
   program: Tables<"programs">
   days: PlanDay[]
   customs: Exercise[]
-  onProgram: { id: string; name: string; avatar_url: string | null; since: string; link: string }[]
+  onProgram: ({ id: string; name: string; avatar_url: string | null; since: string; link: string } & ContactDetails)[]
   clients: { id: string; name: string }[]
+  strong: boolean
 }) {
   const [meta, setMeta] = useState({
     name: program.name,
@@ -42,7 +47,7 @@ export function ProgramEditor({
   const [busy, startBusy] = useTransition()
   const library = useMemo(() => [...EXERCISES, ...customs], [customs])
   const router = useRouter()
-  const links = useMemo(() => new Map(onProgram.map((p) => [p.id, p.link])), [onProgram])
+  const on = useMemo(() => new Map(onProgram.map((p) => [p.id, p])), [onProgram])
 
   useEffect(() => {
     if (!dirty) return
@@ -149,6 +154,7 @@ export function ProgramEditor({
       <TrainingBuilder
         library={library}
         days={days}
+        strong={strong}
         onDaysChange={(d) => { setDays(d); setDirty(true) }}
         onCreateCustom={(name) => {
           const ex = customExercise(name)
@@ -164,15 +170,7 @@ export function ProgramEditor({
                 <Button size="icon-xs" variant="ghost" aria-label={`Play with ${p.name}`} title={`Play with ${p.name}`} onClick={() => play(`?client=${p.id}`)}>
                   <Play />
                 </Button>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={`Copy ${p.name}'s plan link`}
-                  title="Copy their plan link"
-                  onClick={() => { navigator.clipboard.writeText(links.get(p.id) ?? ""); toast.success(`Copied ${p.name.split(" ")[0]}'s plan link`) }}
-                >
-                  <Link2 />
-                </Button>
+                <PlanLink client={on.get(p.id)} />
               </>
             )}
             clients={clients}
@@ -182,5 +180,19 @@ export function ProgramEditor({
         }
       />
     </>
+  )
+}
+
+/** Beside each client on the plan: sends them their link, ready written, or copies it where that isn't possible. */
+function PlanLink({ client }: { client?: { name: string; link: string } & ContactDetails }) {
+  if (!client) return null
+  const first = client.name.split(" ")[0]
+  const message = messageHref(client, "Your training plan", planMessage(first, client.link))
+  if (!message) return <Button size="icon-xs" variant="ghost" aria-label={`Copy ${client.name}'s plan link`} title="Copy their plan link" onClick={() => copyLink(first, "plan", client.link)}><Link2 /></Button>
+  const label = `Send ${first} their plan ${message.method === "whatsapp" ? "on" : "by"} ${message.label}`
+  return (
+    <Button size="icon-xs" variant="ghost" asChild>
+      <a href={message.href} target={message.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" aria-label={label} title={label}><ContactIcon method={message.method} /></a>
+    </Button>
   )
 }

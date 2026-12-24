@@ -4,20 +4,21 @@ import { ClientAvatar } from "@/components/clients/client-avatar"
 import { FREE_CLIENTS, planCost, pounds, SEAT_PENCE } from "@/lib/plan"
 import { ProBadge } from "./pro-badge"
 
-const EXAMPLE = 5
+/** The example price: a few clients more than they get free. */
+const MORE = 3
 
 /**
  * What Pro costs and adds, on Settings → Subscription while they're on the free plan. Laid out like the website: white
  * cards on dotted paper, each with a small piece of Practice itself.
  */
-export function ProCard({ action }: { action: React.ReactNode }) {
+export function ProCard({ free, action }: { free: number; action: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-hairline bg-sidebar bg-[radial-gradient(circle_at_1px_1px,color-mix(in_srgb,var(--foreground)_8%,transparent)_1px,transparent_0)] bg-[length:14px_14px] p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <ProBadge />
           <h2 className="mt-3 text-xl font-semibold tracking-tight">Your first extra seat turns on Pro</h2>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">{FREE_CLIENTS} seats are always free. Each one after that is {pounds(SEAT_PENCE)} a month, so {EXAMPLE} clients cost {pounds(planCost(EXAMPLE))} a month.</p>
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">{free} seats are always free. Each one after that is {pounds(SEAT_PENCE)} a month, so {free + MORE} clients cost {pounds(planCost(free + MORE, 0, free))} a month.</p>
         </div>
         {action}
       </div>

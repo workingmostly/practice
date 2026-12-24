@@ -1030,6 +1030,83 @@ export type Database = {
           },
         ]
       }
+      notification_settings: {
+        Row: {
+          user_id: string
+          email: string[]
+          push: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id?: string
+          email: string[]
+          push: string[]
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          email?: string[]
+          push?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      notifications_sent: {
+        Row: {
+          key: string
+          workspace_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          workspace_id: string
+          sent_at?: string
+        }
+        Update: {
+          key?: string
+          workspace_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_sent_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_devices: {
+        Row: {
+          id: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          user_id: string
+          endpoint: string
+          p256dh: string
+          auth: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          endpoint?: string
+          p256dh?: string
+          auth?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       practice_plans: {
         Row: {
           cancel_at_period_end: boolean
@@ -1115,6 +1192,8 @@ export type Database = {
           name: string
           position: number
           program_id: string
+          strong_for: string | null
+          strong_url: string | null
           workspace_id: string
         }
         ComputedFields: never
@@ -1123,6 +1202,8 @@ export type Database = {
           name?: string
           position?: number
           program_id: string
+          strong_for?: string | null
+          strong_url?: string | null
           workspace_id: string
         }
         Update: {
@@ -1130,6 +1211,8 @@ export type Database = {
           name?: string
           position?: number
           program_id?: string
+          strong_for?: string | null
+          strong_url?: string | null
           workspace_id?: string
         }
         Relationships: [
@@ -1744,6 +1827,7 @@ export type Database = {
           apps: string[]
           accepting_clients: boolean
           bio: string | null
+          bonus_free_clients: number
           booking_url: string | null
           created_at: string
           currency: string
@@ -1776,6 +1860,7 @@ export type Database = {
           apps?: string[]
           accepting_clients?: boolean
           bio?: string | null
+          bonus_free_clients?: number
           booking_url?: string | null
           created_at?: string
           currency?: string
@@ -1806,6 +1891,7 @@ export type Database = {
           apps?: string[]
           accepting_clients?: boolean
           bio?: string | null
+          bonus_free_clients?: number
           booking_url?: string | null
           created_at?: string
           currency?: string
@@ -1871,8 +1957,13 @@ export type Database = {
           clients: number
           signed_up_at: string
           last_sign_in_at: string | null
+          workspace_id: string | null
+          active_clients: number
+          extra_seats: number | null
+          paid_seats: number | null
         }[]
       }
+      admin_set_extra_seats: { Args: { p_workspace: string; p_seats: number }; Returns: undefined }
       admin_invite: { Args: { p_email: string }; Returns: undefined }
       admin_remove_from_waitlist: { Args: { p_email: string }; Returns: undefined }
       admin_uninvite: { Args: { p_email: string }; Returns: undefined }

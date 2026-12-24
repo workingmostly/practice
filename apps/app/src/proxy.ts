@@ -5,7 +5,7 @@ import { ownDomain } from "@/lib/domains"
 import { PROFILE_HOST } from "@/lib/profile"
 
 // Pages anyone can open without signing in.
-const PUBLIC = [/^\/login/, /^\/w\//, /^\/n\//, /^\/s\//, /^\/f\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/(waitlist|contact)$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/]
+const PUBLIC = [/^\/login/, /^\/w\//, /^\/n\//, /^\/s\//, /^\/f\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/(waitlist|contact)$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/]
 
 // The app's own top-level pages. Any other one-part path, like /jesscarter, is a coach's profile.
 const APP_PAGES = new Set([

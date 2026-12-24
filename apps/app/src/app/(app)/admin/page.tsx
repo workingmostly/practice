@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { IdentityReviews } from "@/components/admin/identity"
+import { ExtraSeats } from "@/components/admin/extra-seats"
 import { QualificationReviews } from "@/components/admin/qualifications"
 import { InviteForm, WaitlistRows } from "@/components/admin/waitlist"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -116,7 +117,8 @@ function AccountRow({ account: a }: { account: Account }) {
         <div><span className="font-medium text-foreground tabular-nums">{a.clients}</span> client{a.clients === 1 ? "" : "s"}</div>
         <div>Joined {formatDay(a.signedUpAt)}</div>
       </div>
-      <div className="w-28 shrink-0 text-right text-xs text-muted-foreground">
+      {a.workspaceId ? <ExtraSeats workspaceId={a.workspaceId} name={a.name ?? a.practice ?? "this coach"} active={a.activeClients} extra={a.extraSeats} paid={a.paidSeats} /> : <span className="w-24 shrink-0" />}
+      <div className="hidden w-28 shrink-0 text-right text-xs text-muted-foreground sm:block">
         <div className="text-[11px] uppercase tracking-wide">Last sign-in</div>
         <div className="text-foreground">{a.lastSignInAt ? formatWhen(a.lastSignInAt) : "Never"}</div>
       </div>

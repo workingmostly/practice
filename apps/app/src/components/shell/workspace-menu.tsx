@@ -16,6 +16,7 @@ import { PROFILE_HOST } from "@/lib/profile"
 import { toast } from "sonner"
 import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { turnOff } from "@/lib/push-device"
 import { signOut } from "./actions"
 import { sidebarFade, useSidebar } from "./sidebar-frame"
 
@@ -92,7 +93,8 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
-        <form action={signOut}>
+        {/* Their notifications stop here too, in case someone else uses this browser next. */}
+        <form action={async () => { await Promise.race([turnOff().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); await signOut() }}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full"><LogOut /> Sign out</button>
           </DropdownMenuItem>

@@ -2,13 +2,12 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
-import { Copy, ExternalLink, Link2, Loader2 } from "lucide-react"
+import { ExternalLink, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { markReviewed } from "@/app/(app)/settings/waiver-actions"
-import { ContactIcon } from "@/components/clients/contact-icon"
+import { SendLink } from "@/components/clients/send-link"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { messageHref } from "@/lib/clients"
 import type { ClientDetail } from "@/lib/data/clients"
 import { waiverMessage, type Answer } from "@/lib/waivers"
 
@@ -31,28 +30,9 @@ export function ClientWaiver({ detail }: { detail: ClientDetail }) {
   // Worked out on the server, which knows the time.
   const state = waiver.state
   const flagged = latest?.answers?.filter((a) => a.yes).length ?? 0
-  // Written for them, the way they like to be contacted. The coach reads it and presses send.
-  const message = messageHref(client, "Your waiver", waiverMessage(first, waiver.link, Boolean(latest)))
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(waiver.link)
-      toast.success(`Copied ${first}’s waiver link`)
-    } catch {
-      toast.error("Couldn't copy the link. Please try again.")
-    }
-  }
   const send = (
     <>
-      {message ? (
-        <>
-          <Button size="sm" variant="outline" asChild>
-            <a href={message.href} target={message.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
-              <ContactIcon method={message.method} /> Send {message.method === "whatsapp" ? "on" : "by"} {message.label}
-            </a>
-          </Button>
-          <Button size="icon-sm" variant="ghost" aria-label={`Copy ${first}’s waiver link`} title="Copy link" onClick={copy}><Copy /></Button>
-        </>
-      ) : <Button size="sm" variant="outline" onClick={copy}><Link2 /> Copy link</Button>}
+      <SendLink client={client} what="waiver" subject="Your waiver" text={waiverMessage(first, waiver.link, Boolean(latest))} link={waiver.link} />
       <Button size="icon-sm" variant="ghost" asChild><a href={waiver.link} target="_blank" rel="noreferrer" aria-label="Open their waiver" title="Open it here, for them to sign on your phone"><ExternalLink /></a></Button>
     </>
   )

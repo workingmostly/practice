@@ -6,15 +6,15 @@ import { toast } from "sonner"
 import { changePlanEnding, openPlanPortal } from "@/app/(app)/settings/plan-actions"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { FREE_CLIENTS, type Plan } from "@/lib/plan"
+import { type Plan } from "@/lib/plan"
 import { askPlan } from "./plan-gate"
 
 /** Adds seats, or on the free plan, goes Pro. When they have more clients than free seats, it starts at the number they need. */
-export function AddSeatsButton({ plan }: { plan: Pick<Plan, "active" | "reserved" | "live" | "over" | "renewsOn"> }) {
-  const { active, reserved, live, over, renewsOn } = plan
+export function AddSeatsButton({ plan }: { plan: Pick<Plan, "active" | "free" | "reserved" | "live" | "over" | "renewsOn"> }) {
+  const { active, free, reserved, live, over, renewsOn } = plan
   return (
     <Button size="sm" onClick={() => askPlan({
-      gate: over ? { kind: "upgrade", active, adding: 0 } : { kind: "add", active, adding: 0, reserved, live, nextBill: renewsOn },
+      gate: over ? { kind: "upgrade", active, adding: 0, free } : { kind: "add", active, adding: 0, free, reserved, live, nextBill: renewsOn },
       go: () => { if (!live) toast.success("You're on Pro", { description: "Your seats are ready to fill." }) },
     })}>
       {live ? "Add seats" : "Go Pro"}
@@ -22,8 +22,8 @@ export function AddSeatsButton({ plan }: { plan: Pick<Plan, "active" | "reserved
   )
 }
 
-export function RemoveSeatsButton({ plan: { active, reserved, renewsOn } }: { plan: Pick<Plan, "active" | "reserved" | "renewsOn"> }) {
-  return <Button size="sm" variant="ghost" onClick={() => askPlan({ gate: { kind: "remove", active, adding: 0, reserved, live: true, nextBill: renewsOn }, go: () => {} })}>Remove empty seats</Button>
+export function RemoveSeatsButton({ plan: { active, free, reserved, renewsOn } }: { plan: Pick<Plan, "active" | "free" | "reserved" | "renewsOn"> }) {
+  return <Button size="sm" variant="ghost" onClick={() => askPlan({ gate: { kind: "remove", active, adding: 0, free, reserved, live: true, nextBill: renewsOn }, go: () => {} })}>Remove empty seats</Button>
 }
 
 /** Opens Stripe's page for the card and billing details. */
@@ -36,10 +36,10 @@ export function PortalButton({ card = false, saved = true, primary }: { card?: b
   )
 }
 
-export function CancelPlan({ active, until }: { active: number; until: string }) {
+export function CancelPlan({ active, free, until }: { active: number; free: number; until: string }) {
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
-  const extra = active - FREE_CLIENTS
+  const extra = active - free
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm" variant="ghost">Cancel subscription</Button></DialogTrigger>
@@ -50,8 +50,8 @@ export function CancelPlan({ active, until }: { active: number; until: string })
         </DialogHeader>
         {extra > 0 ? (
           <p className="text-sm">
-            You have {active} active clients, and {FREE_CLIENTS} free seats. After {until} you won&apos;t be able to add or reactivate clients until
-            you have fewer than {FREE_CLIENTS} active, or go Pro again.
+            You have {active} active clients, and {free} free seats. After {until} you won&apos;t be able to add or reactivate clients until
+            you have fewer than {free} active, or go Pro again.
           </p>
         ) : null}
         <DialogFooter>

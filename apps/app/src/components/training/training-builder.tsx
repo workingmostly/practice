@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { ClientPreview } from "./client-preview"
 import { AppMarks, ExerciseTile, MuscleChip, muscleTint } from "./exercise-bits"
 import { ExercisePicker } from "./exercise-picker"
+import { StrongLink } from "./strong-link"
 
 const KIND_ORDER: SetKind[] = ["working", "warmup", "drop", "failure"]
 
@@ -33,13 +34,15 @@ function tidySupersets(day: PlanDay) {
  * `aside` sits at the top of the right-hand column (clients on the plan, say), above the client view.
  */
 export function TrainingBuilder({
-  library, days, onDaysChange, onCreateCustom, aside,
+  library, days, onDaysChange, onCreateCustom, aside, strong,
 }: {
   library: Exercise[]
   days: PlanDay[]
   onDaysChange: (days: PlanDay[]) => void
   onCreateCustom: (name: string) => Exercise
   aside?: React.ReactNode
+  /** Whether the practice's clients use Strong, so days can be sent there. */
+  strong: boolean
 }) {
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library])
   const setDays = (next: PlanDay[] | ((d: PlanDay[]) => PlanDay[])) => onDaysChange(typeof next === "function" ? next(days) : next)
@@ -222,13 +225,14 @@ export function TrainingBuilder({
         >
           <Plus className="size-4" /> {day.exercises.length ? "Add exercises" : "Add the first exercises"}
         </button>
+        {strong ? <StrongLink key={day.key} day={day} name={day.name || `Day ${active + 1}`} byId={byId} onChange={(link) => editDay((d) => { d.strong = link })} /> : null}
       </div>
 
       {/* Who it's for first, where it's seen; then how the day looks on a client's phone. */}
       <aside className="grid gap-6 max-lg:-order-1 lg:sticky lg:top-20">
         {aside}
         <div className="hidden xl:block">
-          <ClientPreview day={day} dayIndex={active} byId={byId} minutes={minutes} />
+          <ClientPreview day={day} dayIndex={active} byId={byId} minutes={minutes} strong={strong} />
         </div>
       </aside>
 

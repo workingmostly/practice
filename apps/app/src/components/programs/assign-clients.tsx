@@ -45,7 +45,7 @@ export function AssignClients({
             <li key={a.id} className="flex items-center gap-2.5 px-3 py-2 text-sm">
               <ClientAvatar name={a.name} src={a.avatar_url} className="size-7" />
               <Link href={`/clients?client=${a.id}`} className="min-w-0 flex-1 truncate font-medium hover:underline">{a.name}</Link>
-              <span className="hidden text-xs text-muted-foreground sm:inline xl:hidden 2xl:inline">since {formatDay(a.since)}</span>
+              <span className="hidden text-xs text-muted-foreground 2xl:inline">since {formatDay(a.since)}</span>
               {actions?.(a)}
               <Button
                 size="icon-xs"

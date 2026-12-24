@@ -24,6 +24,9 @@ import { INTERVAL_NOUN, type Interval } from "@/lib/subscriptions"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
 import { CopyNutritionLink } from "@/components/nutrition/copy-link"
+import { planMessage } from "@/lib/messages"
+import { SendLink } from "./send-link"
+import { WorkoutHistory } from "./workout-history"
 import { ClientWaiver } from "@/components/waivers/client-waiver"
 import { FoodLog } from "@/components/nutrition/food-log"
 import { PhotoButton } from "./client-photo"
@@ -519,7 +522,21 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
             </div>
           </Link>
         ) : <Empty icon={Dumbbell}>No training plan yet</Empty>}
+        {current?.programs && detail.planLink ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <SendLink client={detail.client} what="plan" subject="Your training plan" text={planMessage(detail.client.name.split(" ")[0], detail.planLink)} link={detail.planLink} />
+          </div>
+        ) : null}
       </Section>
+      {current?.programs || detail.workouts.length ? (
+        <Section title="Workouts">
+          {detail.workouts.length ? <WorkoutHistory workouts={detail.workouts} timezone={detail.timezone} /> : (
+            <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-sm text-pretty text-muted-foreground">
+              When {detail.client.name.split(" ")[0]} finishes a workout from their plan link, it shows up here.
+            </p>
+          )}
+        </Section>
+      ) : null}
       {past.length ? (
         <Section title="Previous plans">
           <History items={past.map((p) => ({ id: p.id, name: p.programs?.name ?? "Deleted plan", from: p.starts_on, to: p.ends_on }))} />

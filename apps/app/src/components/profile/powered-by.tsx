@@ -9,7 +9,7 @@ export function PoweredBy({ shown, plan, onChange }: { shown: boolean; plan: Pla
   const change = (on: boolean) => {
     if (plan.live) return onChange(on)
     askPlan({
-      gate: plan.over ? { kind: "upgrade", active: plan.active, adding: 0 } : { kind: "add", active: plan.active, adding: 0, reserved: 0, live: false, nextBill: null },
+      gate: plan.over ? { kind: "upgrade", active: plan.active, adding: 0, free: plan.free } : { kind: "add", active: plan.active, adding: 0, free: plan.free, reserved: 0, live: false, nextBill: null },
       go: () => onChange(false),
     })
   }

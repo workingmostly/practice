@@ -19,7 +19,7 @@ const FAILED = "Something went wrong. Check your connection and try again."
 export function askDomain(plan: Plan, domain: OwnDomain | null, open: () => void) {
   if (plan.live || domain) return open()
   askPlan({
-    gate: plan.over ? { kind: "upgrade", active: plan.active, adding: 0 } : { kind: "add", active: plan.active, adding: 0, reserved: 0, live: false, nextBill: null },
+    gate: plan.over ? { kind: "upgrade", active: plan.active, adding: 0, free: plan.free } : { kind: "add", active: plan.active, adding: 0, free: plan.free, reserved: 0, live: false, nextBill: null },
     go: open,
   })
 }

@@ -6,7 +6,7 @@ import { cardConfigured } from "@/lib/checkout"
 import { getScope } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
 import { formatDay } from "@/lib/format"
-import { CAP_PENCE, cardName, FREE_CLIENTS, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
+import { CAP_PENCE, cardName, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
 import { planBills, refreshPlan } from "@/lib/practice-billing"
 import { PaymentCard } from "./payment-card"
 import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
@@ -24,9 +24,9 @@ export async function PlanPage() {
   const day = (iso: string) => formatDay(iso, workspace.timezone)
   const bills = plan.live || plan.ended ? planBills(wsId) : null
   const problem = planProblem(plan)
-  const room = roomFor(plan.active, plan.reserved)
-  const empty = plan.live ? room - Math.max(plan.active, FREE_CLIENTS + LEAST_SEATS) : 0
-  const cost = plan.live ? planCost(plan.active, plan.reserved) : 0
+  const room = roomFor(plan.active, plan.reserved, plan.free)
+  const empty = plan.live ? room - Math.max(plan.active, plan.free + LEAST_SEATS) : 0
+  const cost = plan.live ? planCost(plan.active, plan.reserved, plan.free) : 0
   return (
     <div className="grid gap-8">
       <div className="grid gap-3 md:grid-cols-[1.5fr_1fr]">
@@ -36,10 +36,10 @@ export async function PlanPage() {
           {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
           {plan.endsOn ? <p className="text-sm">Pro ends on {day(plan.endsOn)}.</p> : null}
           <dl className="grid grid-cols-2 gap-4">
-            <Figure label="Seats taken" value={String(plan.active)} of={plan.over ? FREE_CLIENTS : room} />
+            <Figure label="Seats taken" value={String(plan.active)} of={plan.over ? plan.free : room} />
             <Figure label="Total each month" value={pounds(cost)} />
           </dl>
-          <SeatMeter active={plan.active} reserved={plan.reserved} />
+          <SeatMeter active={plan.active} reserved={plan.reserved} free={plan.free} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">{seatsLine(plan, room)}</p>
             {plan.owner && plan.live ? (
@@ -59,7 +59,7 @@ export async function PlanPage() {
       <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(cost)} on ${day(plan.renewsOn)}` : null} />
       </div>
 
-      {plan.live ? null : <ProCard action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
+      {plan.live ? null : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
 
       {bills ? (
         <section className="grid gap-4">
@@ -70,17 +70,17 @@ export async function PlanPage() {
         </section>
       ) : null}
 
-      {plan.live && plan.owner && plan.renewsOn ? <div className="-ml-2.5"><CancelPlan active={plan.active} until={day(plan.renewsOn)} /></div> : null}
+      {plan.live && plan.owner && plan.renewsOn ? <div className="-ml-2.5"><CancelPlan active={plan.active} free={plan.free} until={day(plan.renewsOn)} /></div> : null}
     </div>
   )
 }
 
 /** What the seats are made of, and how the price moves. */
-function seatsLine({ live, reserved, active }: Plan, room: number) {
-  if (!live) return `Your first ${FREE_CLIENTS} seats are always free.`
-  if (planCost(active, reserved) === CAP_PENCE) return "You're at the most you'll ever pay. Any more clients are free."
-  const made = room > FREE_CLIENTS ? `${FREE_CLIENTS} free, ${room - FREE_CLIENTS} at ${pounds(SEAT_PENCE)} each. ` : ""
-  return made + (reserved >= active - FREE_CLIENTS ? "Pause a client and their seat is free for someone else." : "Pause a client and you stop paying for them.")
+function seatsLine({ live, reserved, active, free }: Plan, room: number) {
+  if (!live) return `Your first ${free} seats are always free.`
+  if (planCost(active, reserved, free) === CAP_PENCE) return "You're at the most you'll ever pay. Any more clients are free."
+  const made = room > free ? `${free} free, ${room - free} at ${pounds(SEAT_PENCE)} each. ` : ""
+  return made + (reserved >= active - free ? "Pause a client and their seat is free for someone else." : "Pause a client and you stop paying for them.")
 }
 
 /** The card that pays Practice, beside what it pays for. It can be added before there's anything to pay. */

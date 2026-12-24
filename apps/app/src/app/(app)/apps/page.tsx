@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: "Apps" }
  */
 const SUPPORT: Record<string, { how: "sync" | "guided"; soon?: boolean; text: string }> = {
   hevy: { how: "sync", soon: true, text: "Programs go into clients' Hevy as routines once they connect their account. Until then, they copy them in from their plan link, under Hevy's exercise names." },
-  strong: { how: "guided", text: "Strong can't take programs from other apps, so clients copy them in from their plan link, with each exercise under Strong's own name." },
+  strong: { how: "guided", text: "Add a Strong link to each day of a plan, and clients add it to their app with one tap. Without one, they can copy the day in themselves." },
   garmin: { how: "sync", soon: true, text: "Runs and rides go to clients' Garmin watches once they connect their account. Until then, they follow them from their plan link." },
   myfitnesspal: { how: "guided", text: "Clients set their calorie and macro goals in MyFitnessPal, step by step from their nutrition plan." },
   cronometer: { how: "guided", text: "Clients set their energy and macro targets in Cronometer, step by step from their nutrition plan." },

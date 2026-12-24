@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { sendEmail, TEAM_EMAIL } from "@/lib/email"
 
 /**
  * The website's "Get in touch" form (for gyms) posts here, through a rewrite on ourpractice.co, so it's same-origin.
@@ -8,9 +9,6 @@ import { NextResponse } from "next/server"
  * Sends with Resend from CONTACT_FROM (default hello@ourpractice.co) to CONTACT_TO, with Reply-To set to the sender,
  * so a reply goes straight back to them. Needs RESEND_API_KEY, and ourpractice.co verified in Resend.
  */
-const FROM = process.env.CONTACT_FROM || "Practice <hello@ourpractice.co>"
-const TO = process.env.CONTACT_TO || "williamanthonygreen@gmail.com"
-
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
 
 export async function POST(request: Request) {
@@ -30,27 +28,15 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 })
   if (message.length < 2) return NextResponse.json({ error: "Please add a message." }, { status: 400 })
 
-  const key = process.env.RESEND_API_KEY
-  if (!key) {
-    console.error("contact: RESEND_API_KEY is not set")
-    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 })
-  }
-
-  // one line, so a name can't add headers or break the subject
-  const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ")
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: FROM,
-      to: [TO],
-      reply_to: email,
-      subject: oneLine(`Gym enquiry from ${name}${gym ? ` (${gym})` : ""}`),
+  try {
+    await sendEmail({
+      to: TEAM_EMAIL,
+      replyTo: email,
+      subject: `Gym enquiry from ${name}${gym ? ` (${gym})` : ""}`,
       text: [`Name: ${name}`, `Email: ${email}`, gym ? `Gym: ${gym}` : null, "", message].filter((l) => l !== null).join("\n"),
-    }),
-  })
-  if (!res.ok) {
-    console.error("contact: resend", res.status, await res.text().catch(() => ""))
+    })
+  } catch (e) {
+    console.error("contact:", e instanceof Error ? e.message : e)
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 502 })
   }
   return NextResponse.json({ ok: true })

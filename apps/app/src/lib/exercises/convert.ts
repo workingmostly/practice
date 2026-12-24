@@ -6,7 +6,7 @@ export type SavedExercise = {
   position: number; name: string; sets: number | null; reps: string | null; load: string | null; rest: string | null; notes: string | null
   exercise_id: string | null; measure: string | null; set_list: unknown; rest_seconds: number | null; superset: string | null
 }
-export type SavedDay = { position: number; name: string; program_exercises: SavedExercise[] }
+export type SavedDay = { position: number; name: string; strong_url?: string | null; strong_for?: string | null; program_exercises: SavedExercise[] }
 
 const norm = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim()
 const MEASURES: Measure[] = ["weight_reps", "reps_only", "bodyweight_reps", "duration", "distance_duration", "weight_duration"]
@@ -47,6 +47,7 @@ export function toPlanDays(saved: SavedDay[], library: Exercise[]) {
   const days: PlanDay[] = [...saved].sort((a, b) => a.position - b.position).map((d, di) => ({
     key: `d${di}`,
     name: d.name,
+    strong: d.strong_url && d.strong_for ? { url: d.strong_url, print: d.strong_for } : null,
     exercises: [...d.program_exercises].sort((a, b) => a.position - b.position).map((e, ei) => {
       let ex = (e.exercise_id && byId.get(e.exercise_id)) || (!e.exercise_id ? byName.get(norm(e.name)) : undefined)
       if (!ex) {
@@ -88,6 +89,8 @@ function legacySets(e: SavedExercise, measure: Measure): PlanSet[] {
 export function toSavePayload(days: PlanDay[], exercises: Map<string, Exercise>) {
   return days.map((d) => ({
     name: d.name,
+    strong_url: d.strong?.url ?? null,
+    strong_for: d.strong?.print ?? null,
     exercises: d.exercises.flatMap((pe) => {
       const ex = exercises.get(pe.exerciseId)
       if (!ex) return []

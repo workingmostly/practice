@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
+import { strongLink } from "@/lib/strong"
 import { BLANK, isStarter, starterDays } from "@/lib/starter-programs"
 
 export type FormState = { error?: string; ok?: boolean } | null
@@ -70,7 +71,12 @@ const SaveExercise = z.object({
   superset: z.string().max(40).nullable(),
   notes: short(500),
 })
-const SaveDays = z.array(z.object({ name: short(80), exercises: z.array(SaveExercise).max(40) })).max(14)
+const SaveDays = z.array(z.object({
+  name: short(80),
+  strong_url: z.string().max(500).refine((u) => strongLink(u) === u).nullish(),
+  strong_for: short(40).nullish(),
+  exercises: z.array(SaveExercise).max(40),
+})).max(14)
 export type SaveDaysInput = z.input<typeof SaveDays>
 
 /** Saves the program's details and its whole day-by-day plan, set by set. */

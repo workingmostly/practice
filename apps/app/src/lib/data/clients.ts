@@ -6,6 +6,7 @@ import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
 import type { Tables } from "@/lib/supabase/types"
 import { waiverState, type Answer, type Health, type WaiverState } from "@/lib/waivers"
+import { toPastWorkout } from "@/lib/workout-history"
 
 export type ClientRow = {
   id: string
@@ -101,9 +102,9 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, workouts, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
-    supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, weeks, program_days(id))")
+    supabase.from("client_programs").select("id, starts_on, ends_on, is_current, share_token, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
     supabase.from("client_nutrition").select("id, starts_on, ends_on, is_current, nutrition_plans(id, name, calories, protein_g, carbs_g, fat_g, link_url)")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
@@ -125,9 +126,12 @@ export async function getClientDetail(id: string) {
     supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("signed_waivers").select("id, signed_at, signer_name, signed_as, document, health, answers, emergency_name, emergency_phone, needs_review, reviewed_at")
       .eq("client_id", id).order("signed_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("workout_logs").select("id, day_name, started_at, finished_at, logged_by, entries")
+      .eq("client_id", id).order("finished_at", { ascending: false }).limit(20),
     listAssignables(),
   ])
   if (!client) return null
+  const current = programs.data?.find((p) => p.is_current)
 
   return {
     client,
@@ -136,8 +140,10 @@ export async function getClientDetail(id: string) {
     offers: toOffers(workspace.offers),
     programHistory: programs.data ?? [],
     nutritionHistory: nutrition.data ?? [],
+    planLink: current ? `${env.siteUrl}/w/${current.share_token}` : null,
     nutritionLink: `${env.siteUrl}/n/${client.nutrition_token}`,
     foods: foods.data ?? [],
+    workouts: (workouts.data ?? []).map(toPastWorkout),
     waiver: {
       ready: Boolean(waiver.data),
       link: `${env.siteUrl}/s/${client.waiver_token}`,

@@ -432,6 +432,20 @@
     cycle();
   });
 
+  // Waivers: the client types their name and signs, and the coach sees what to talk through
+  var signCtl = loopScene('waiver', function (s, later, still) {
+    var name = $('[data-wv-name]', s), btn = $('[data-wv-sign]', s), full = 'Becky Holmes';
+    if (still) { s.classList.add('is-signed'); return; }
+    var cycle = function () {
+      s.classList.remove('is-signed'); name.textContent = '';
+      full.split('').forEach(function (_, i) { later(1200 + i * 80, function () { name.textContent = full.slice(0, i + 1); }); });
+      later(2700, function () { btn.classList.add('is-press'); });
+      later(2900, function () { btn.classList.remove('is-press'); s.classList.add('is-signed'); });
+      later(10000, cycle);
+    };
+    cycle();
+  });
+
   // 05: Home, then the inbox, then a client; each step does something
   loopScene('mob', function (s, later, still) {
     var scrs = $$('[data-scr]', s), tabs = $$('[data-tabs] span', s), toasts = $$('[data-mtoast]', s);
@@ -497,6 +511,9 @@
       });
     });
   }
+
+  // Waivers: sign it by hand
+  if (signCtl) tappable($('[data-wv-sign]', signCtl.el), function () { signCtl.stop(); $('[data-wv-name]', signCtl.el).textContent = 'Becky Holmes'; signCtl.el.classList.add('is-signed'); });
 
   // Calendar: pick a day to see what's booked; today is the 18th
   var calS = $('.scn[data-scene="cal"]');

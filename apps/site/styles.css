@@ -1965,10 +1965,7 @@ button.mp__cta:hover { background: #2B2A28; }
 @media (max-width: 640px) { .ab__cards { grid-template-columns: minmax(0, 1fr); } .ab__art { height: 140px; gap: 12px; } }
 
 /* Careers */
-.ab__head .btn { margin-top: 28px; }
 .ab #roles { scroll-margin-top: calc(var(--nav-h) + 40px); }
-.ab__cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ab__icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 17px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--card-shadow); }
 .ab__more { margin-top: 24px; }
 .ab__more a, .pg__back a { display: inline-flex; align-items: center; gap: 7px; color: var(--grey); font-size: 15px; font-weight: 500; text-decoration: none; }
 .ab__more a:hover, .pg__back a:hover { color: var(--ink); }
@@ -1985,7 +1982,7 @@ button.mp__cta:hover { background: #2B2A28; }
 .pg__meta span + span::before { content: '·'; margin: 0 8px; }
 .pg__role h2 { margin-top: 40px; font-size: 22px; }
 .pg__role h2:first-child { margin-top: 0; }
-@media (max-width: 900px) { .roles a { gap: 14px; padding-inline: 4px; } .roles b { font-size: 18px; } .ab__cards--3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .roles a { gap: 14px; padding-inline: 4px; } .roles b { font-size: 18px; } }
 /* the header has five links: closer together where it's narrow */
 @media (min-width: 761px) and (max-width: 900px) { .nav__links { gap: 16px; } .nav__links a { font-size: 14px; } }
 /* About: open roles */
@@ -2002,3 +1999,6 @@ button.mp__cta:hover { background: #2B2A28; }
 .ab__roles svg { flex: none; transition: transform .2s ease; }
 .ab__roles a:hover svg { transform: translateX(3px); }
 @media (max-width: 900px) { .ab__join { grid-template-columns: minmax(0, 1fr); padding: 32px 20px 20px; border-radius: 24px; } }
+.ab__head .lead a { color: var(--ink); text-underline-offset: 3px; }
+.ab > #roles { max-width: 860px; margin: 88px auto 0; }
+@media (max-width: 900px) { .ab > #roles { margin-top: 64px; } }

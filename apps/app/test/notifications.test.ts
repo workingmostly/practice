@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
 import { DEFAULTS, isPushAddress, KINDS, noticeEmail, toSettings } from "@/lib/notifications"
+import { inviteEmail } from "@/lib/invite"
 
 const COACH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 const OTHER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
@@ -48,6 +49,10 @@ describe("devices and what's been sent", () => {
 })
 
 describe("emails", () => {
+  it("invite people to create an account", () => {
+    const m = inviteEmail("https://app.example.com")
+    for (const part of [m.text, m.html]) expect(part).toContain("https://app.example.com/login?invited=1")
+  })
   it("can't be given code by someone's name", () => {
     const m = noticeEmail({ title: `<img src=x onerror="a">`, body: "A & B", path: "/inbox" }, "https://app.example.com")
     expect(m.html).not.toContain("<img src=x")

@@ -5,6 +5,9 @@ import { after } from "next/server"
 import { z } from "zod"
 import { isPlatformAdmin } from "@/lib/data/admin"
 import { profileTag } from "@/lib/data/public-profile"
+import { sendEmail } from "@/lib/email"
+import { env } from "@/lib/env"
+import { inviteEmail } from "@/lib/invite"
 import { syncSeats } from "@/lib/practice-billing"
 import { createClient } from "@/lib/supabase/server"
 
@@ -22,9 +25,27 @@ async function run(fn: "admin_invite" | "admin_uninvite" | "admin_remove_from_wa
   return {}
 }
 
-/** Let an address in, adding it to the waitlist if it isn't there. */
-export async function invite(email: string) {
-  return run("admin_invite", email)
+/**
+ * Let an address in, adding it to the waitlist if it isn't there, and email them where to sign up. Doing it
+ * again sends another email. `emailed` is false if they were let in but the email couldn't be sent.
+ */
+export async function invite(email: string): Promise<{ error?: string; emailed?: boolean }> {
+  const parsed = Email.safeParse(email)
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+  if (!(await isPlatformAdmin())) return { error: "Only Practice admins can do that." }
+  const to = parsed.data
+  const { data: accounts, error } = await (await createClient()).rpc("admin_accounts")
+  if (error) return { error: "Couldn't check that address. Please try again." }
+  if (accounts.some((a) => a.email?.toLowerCase() === to)) return { error: "They already have a Practice account." }
+  const res = await run("admin_invite", to)
+  if (res.error) return res
+  try {
+    await sendEmail({ to, ...inviteEmail(env.siteUrl) })
+    return { emailed: true }
+  } catch (e) {
+    console.error("Invite email failed", e instanceof Error ? e.message : e)
+    return { emailed: false }
+  }
 }
 
 /** Take an invite back. An account that already exists keeps working. */

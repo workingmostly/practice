@@ -66,7 +66,7 @@ async function Admin() {
         ) : <p className="text-sm text-muted-foreground">Nothing yet.</p>}
       </Card>
 
-      <Card title="Invite someone" description="They can sign up with Google or email straight away. Practice doesn’t email them, so send them the invite message.">
+      <Card title="Invite someone" description="We’ll email them a link to create their account.">
         <InviteForm />
       </Card>
 

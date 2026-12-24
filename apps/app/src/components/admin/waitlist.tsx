@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Check, Copy, Loader2, Mail, MoreHorizontal, Send, Trash2, Undo2, UserPlus, Users } from "lucide-react"
+import { Copy, Loader2, MoreHorizontal, Send, Trash2, Undo2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { invite, removeFromWaitlist, uninvite } from "@/app/(app)/admin/actions"
 import { Button } from "@/components/ui/button"
@@ -11,17 +11,25 @@ import {
 import { Input } from "@/components/ui/input"
 import type { WaitlistEntry } from "@/lib/data/admin"
 import { formatDay } from "@/lib/format"
+import { INVITE_PATH } from "@/lib/invite"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/components/empty-state"
 
-const SIGN_IN_URL = "https://app.ourpractice.co/login"
-const SUBJECT = "You’re in: welcome to Practice"
 const message = () =>
-  `You’re in! Sign in to Practice at ${SIGN_IN_URL} with this email address. Google or email both work, and it takes a minute to set up your practice.`
+  `You’re invited to Practice! Create your account at https://app.ourpractice.co${INVITE_PATH} with this email address. Google or email both work, and it takes a few minutes to set up.`
 
 const copyInvite = () => navigator.clipboard.writeText(message()).then(() => toast.success("Invite message copied"))
-const mailto = (email: string) =>
-  `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(message())}`
+
+/** Lets someone in and says whether they've been emailed. Returns what went wrong, if it did. */
+async function sendInvite(email: string) {
+  const res = await invite(email)
+  if (res.error) return res.error
+  if (res.emailed) toast.success(`Invite sent to ${email}`)
+  else toast.warning("They can sign up, but the email didn’t send", {
+    description: "Try again, or send them the invite message yourself.",
+    action: { label: "Copy invite", onClick: () => void copyInvite() },
+  })
+}
 
 /** Invite someone by email, whether or not they're on the waitlist. */
 export function InviteForm() {
@@ -36,13 +44,9 @@ export function InviteForm() {
         setError(null)
         start(async () => {
           const address = email.trim().toLowerCase()
-          const res = await invite(address)
-          if (res.error) return setError(res.error)
+          const problem = await sendInvite(address)
+          if (problem) return setError(problem)
           setEmail("")
-          toast.success(`${address} can now sign up`, {
-            description: "Let them know with the invite message.",
-            action: { label: "Copy invite", onClick: () => void copyInvite() },
-          })
         })
       }}
     >
@@ -56,8 +60,8 @@ export function InviteForm() {
           onChange={(e) => setEmail(e.target.value)}
           className="h-9 flex-1"
         />
-        <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <UserPlus />} Invite
+        <Button type="submit" className="h-9" disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" /> : <Send />} Send invite
         </Button>
       </div>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
@@ -92,6 +96,12 @@ function Row({ entry: e }: { entry: WaitlistEntry }) {
       else toast.success(done)
     })
 
+  const send = () =>
+    start(async () => {
+      const problem = await sendInvite(e.email)
+      if (problem) toast.error(problem)
+    })
+
   const when =
     status === "joined" ? `Signed up ${formatDay(e.signedUpAt!)}`
     : status === "invited" ? `Invited ${formatDay(e.invitedAt!)}`
@@ -109,12 +119,12 @@ function Row({ entry: e }: { entry: WaitlistEntry }) {
         {STATUS[status].label}
       </span>
       {status === "waiting" ? (
-        <Button size="sm" variant="outline" disabled={pending} onClick={() => act(invite, `${e.email} can now sign up`)}>
-          <Check /> Let in
+        <Button size="sm" variant="outline" disabled={pending} onClick={send}>
+          <Send /> Invite
         </Button>
       ) : status === "invited" ? (
-        <Button size="sm" variant="outline" onClick={() => void copyInvite()}>
-          <Copy /> Copy invite
+        <Button size="sm" variant="outline" disabled={pending} onClick={send}>
+          <Send /> Send again
         </Button>
       ) : null}
       <DropdownMenu>
@@ -124,18 +134,13 @@ function Row({ entry: e }: { entry: WaitlistEntry }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          {status !== "joined" ? (
-            <DropdownMenuItem asChild>
-              <a href={mailto(e.email)}><Mail /> Email an invite</a>
-            </DropdownMenuItem>
-          ) : null}
           {status === "invited" ? (
-            <DropdownMenuItem onSelect={() => act(uninvite, "Invite taken back")}><Undo2 /> Take invite back</DropdownMenuItem>
+            <>
+              <DropdownMenuItem onSelect={() => void copyInvite()}><Copy /> Copy invite</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => act(uninvite, "Invite taken back")}><Undo2 /> Take invite back</DropdownMenuItem>
+              <DropdownMenuSeparator />
+            </>
           ) : null}
-          {status === "waiting" ? (
-            <DropdownMenuItem onSelect={() => act(invite, `${e.email} can now sign up`)}><Send /> Let in</DropdownMenuItem>
-          ) : null}
-          {status !== "joined" ? <DropdownMenuSeparator /> : null}
           <DropdownMenuItem variant="destructive" onSelect={() => act(removeFromWaitlist, "Removed from the waitlist")}>
             <Trash2 /> Remove from waitlist
           </DropdownMenuItem>

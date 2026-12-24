@@ -27,6 +27,8 @@ export function SignInForm() {
   const params = useSearchParams()
   const router = useRouter()
   const next = safeNext(params.get("next"))
+  // They came from an invite, so this is where they create their account.
+  const invited = params.has("invited")
   const [step, setStep] = useState<"start" | "code">("start")
   const [email, setEmail] = useState("")
   const [code, setCode] = useState("")
@@ -115,8 +117,8 @@ export function SignInForm() {
 
   return (
     <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
-      <h1 className="text-xl font-semibold">Sign in to Practice</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">Pick how you’d like to sign in.</p>
+      <h1 className="text-xl font-semibold">{invited ? "Welcome to Practice" : "Sign in to Practice"}</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">{invited ? "Create your account with the email address we invited." : "Pick how you’d like to sign in."}</p>
 
       <div className="mt-6 grid gap-2.5">
         <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("google")} disabled={!!oauthPending}>
@@ -154,9 +156,11 @@ export function SignInForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        New to Practice? <a href={WAITLIST_URL} className="font-medium text-foreground hover:underline">Join the waitlist</a>
-      </p>
+      {invited ? null : (
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          New to Practice? <a href={WAITLIST_URL} className="font-medium text-foreground hover:underline">Join the waitlist</a>
+        </p>
+      )}
     </div>
   )
 }

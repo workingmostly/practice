@@ -17,11 +17,13 @@ Open [Settings, Notifications](app:/settings?tab=notifications) and tick what yo
 | **Workouts** | A client saves a workout |
 
 ## On your phone or computer
-Choose **Turn on** on each device you want them on.
+Practice asks once on each device you sign in on. Choose **Turn on notifications**, then **Allow** when your browser asks.
+
+Said no, or want to change it? Go to [Settings, Notifications](app:/settings?tab=notifications) and choose **Turn on** or **Turn off**. You can tick the **Device** column once they’re on somewhere.
 
 **On an iPhone or iPad**, [add Practice to your Home Screen](add-to-your-phone) first and open it from there. Apple only allows notifications that way.
 
 ## If they’re not arriving
 - **It says they’re blocked.** Allow notifications for Practice in your browser’s site settings, then try again.
-- **They stopped.** Signing out turns them off on that device. Turn them on again.
+- **They stopped.** Signing out turns them off on that device. They come back when you sign in again.
 - **Emails are missing.** They go to the address you sign in with. Check your spam folder.

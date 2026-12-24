@@ -43,8 +43,8 @@ describe("devices and what's been sent", () => {
     }
   })
   it("only ever go to a browser's own push service", () => {
-    for (const ok of ["https://fcm.googleapis.com/fcm/send/abc", "https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://db5p.notify.windows.com/w/?token=x"]) expect(isPushAddress(ok), ok).toBe(true)
-    for (const bad of ["https://example.com/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.com/x", "https://169.254.169.254/", "https://fcm.googleapis.com:8443/x", "https://fcm.googleapis.com@evil.com/x", "x"]) expect(isPushAddress(bad), bad).toBe(false)
+    for (const ok of ["https://fcm.googleapis.com/fcm/send/abc", "https://jmt17.google.com/fcm/send/abc", "https://web.push.apple.com/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc", "https://db5p.notify.windows.com/w/?token=x"]) expect(isPushAddress(ok), ok).toBe(true)
+    for (const bad of ["https://example.com/x", "https://mail.google.com/x", "https://jmt17.google.com.evil.com/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.com/x", "https://169.254.169.254/", "https://fcm.googleapis.com:8443/x", "https://fcm.googleapis.com@evil.com/x", "x"]) expect(isPushAddress(bad), bad).toBe(false)
   })
 })
 

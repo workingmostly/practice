@@ -23,8 +23,8 @@ const Device = z.object({
 })
 const MOST_DEVICES = 10
 
-/** Turns notifications on in this browser, and sends one to show they work. */
-export async function addDevice(input: unknown): Promise<{ error?: string }> {
+/** Turns notifications on in this browser, and sends one to show they work, unless it’s only being put back. */
+export async function addDevice(input: unknown, quiet = false): Promise<{ error?: string }> {
   const parsed = Device.safeParse(input)
   if (!parsed.success) return { error: "This browser's notifications aren't supported yet. Try Chrome, Safari, Edge or Firefox." }
   const user = await getUser()
@@ -36,7 +36,7 @@ export async function addDevice(input: unknown): Promise<{ error?: string }> {
   const { data } = await db.from("push_devices").select("id").eq("user_id", user.id).order("created_at", { ascending: false })
   const old = (data ?? []).slice(MOST_DEVICES).map((d) => d.id)
   if (old.length) await db.from("push_devices").delete().in("id", old)
-  await pushToUser(db, user.id, { title: "Notifications are on", body: "This is what they’ll look like.", path: "/settings?tab=notifications" }, endpoint)
+  if (!quiet) await pushToUser(db, user.id, { title: "Notifications are on", body: "This is what they’ll look like.", path: "/settings?tab=notifications" }, endpoint)
   return {}
 }
 

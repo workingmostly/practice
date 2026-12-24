@@ -17,9 +17,17 @@ export async function deviceState(): Promise<DeviceState> {
   return sub && (await hasDevice(sub.endpoint)) ? "on" : "off"
 }
 
-/** Has to be called from a tap: browsers only ask then. */
-export async function turnOn(publicKey: string): Promise<{ state: DeviceState; error?: string }> {
-  const answer = await Notification.requestPermission()
+/** What someone last chose in this browser, so they're asked once, and signing back in puts it back how it was. */
+const choiceKey = (userId: string) => `practice:notify:${userId}`
+export const lastChoice = (userId: string) => localStorage.getItem(choiceKey(userId)) as "on" | "off" | null
+export const rememberChoice = (userId: string, choice: "on" | "off") => localStorage.setItem(choiceKey(userId), choice)
+
+/**
+ * Has to be called from a tap: browsers only ask then. The exception is `quiet`, for putting it back in a browser
+ * that already allows it: nothing to ask, and no notification to show it works.
+ */
+export async function turnOn(publicKey: string, quiet = false): Promise<{ state: DeviceState; error?: string }> {
+  const answer = quiet ? Notification.permission : await Notification.requestPermission()
   if (answer !== "granted") return { state: answer === "denied" ? "blocked" : "off" }
   try {
     await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" })
@@ -30,7 +38,7 @@ export async function turnOn(publicKey: string): Promise<{ state: DeviceState; e
       await (await reg.pushManager.getSubscription())?.unsubscribe()
       return reg.pushManager.subscribe(options)
     })
-    const { error } = await addDevice(sub.toJSON())
+    const { error } = await addDevice(sub.toJSON(), quiet)
     return error ? { state: "off", error } : { state: "on" }
   } catch {
     return { state: "off", error: "This browser couldn't turn notifications on. Check they're allowed for it in your device's settings, then try again." }

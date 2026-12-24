@@ -105,11 +105,17 @@ const subscribeDismissed = (cb: () => void) => {
   }
 }
 
+/** Whether Home has the card below. */
+export function useInstallNudge() {
+  const env = useInstallEnv()
+  const dismissed = useSyncExternalStore(subscribeDismissed, () => localStorage.getItem(DISMISSED) === "1", () => true)
+  return !dismissed && !env.standalone && env.platform !== "desktop"
+}
+
 /** A card on Home, for phones only, until it's used or dismissed: the top of a phone with Practice on it. */
 export function InstallNudge() {
   const env = useInstallEnv()
-  const dismissed = useSyncExternalStore(subscribeDismissed, () => localStorage.getItem(DISMISSED) === "1", () => true)
-  if (dismissed || env.standalone || env.platform === "desktop") return null
+  if (!useInstallNudge()) return null
   const dismiss = () => {
     localStorage.setItem(DISMISSED, "1")
     window.dispatchEvent(new Event(DISMISSED))

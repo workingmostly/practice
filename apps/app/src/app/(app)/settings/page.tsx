@@ -26,7 +26,7 @@ import { env } from "@/lib/env"
 import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { toSettings } from "@/lib/notifications"
-import { pushConfigured } from "@/lib/notify"
+import { hasDevices, pushConfigured } from "@/lib/notify"
 import { coachesNutrition, coachesTraining, toOffers, type Offers } from "@/lib/offers"
 import { defaultWaiver, type Question } from "@/lib/waivers"
 
@@ -131,11 +131,11 @@ async function General() {
 /** What the coach is told about, and turning it on where they are now. */
 async function Notifications() {
   const [{ supabase }, user] = await Promise.all([getScope(), getUser()])
-  const { data } = await supabase.from("notification_settings").select("email, push").eq("user_id", user.id).maybeSingle()
+  const [{ data }, devices] = await Promise.all([supabase.from("notification_settings").select("email, push").eq("user_id", user.id).maybeSingle(), hasDevices(user.id)])
   return (
     <Section id="notifications" title="Notifications" description={`Emails go to ${user.email ?? "the address you sign in with"}.`}>
-      {pushConfigured() ? <ThisDevice publicKey={process.env.VAPID_PUBLIC_KEY!} /> : null}
-      <NotificationChoices initial={toSettings(data)} />
+      {pushConfigured() ? <ThisDevice publicKey={process.env.VAPID_PUBLIC_KEY!} userId={user.id} /> : null}
+      <NotificationChoices initial={toSettings(data)} devices={pushConfigured() ? devices : undefined} />
     </Section>
   )
 }

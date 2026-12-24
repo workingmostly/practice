@@ -37,7 +37,8 @@ export function noticeEmail({ title, body, path }: Notice, siteUrl: string) {
 }
 
 /** The push services browsers use. We only ever send to these, whatever address a browser gives us. */
-const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/]
+// jmt17 is the same Google service, for Chromium browsers that aren't Chrome itself, such as Aside.
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^jmt17\.google\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/]
 export function isPushAddress(endpoint: string) {
   try {
     const u = new URL(endpoint)

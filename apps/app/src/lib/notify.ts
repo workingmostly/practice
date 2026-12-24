@@ -74,6 +74,13 @@ export async function pushToUser(db: Admin, userId: string, notice: Notice, only
   }))
 }
 
+/** Whether they've turned notifications on anywhere. */
+export async function hasDevices(userId: string): Promise<boolean> {
+  if (!pushConfigured()) return false
+  const { count } = await createServiceClient().from("push_devices").select("id", { count: "exact", head: true }).eq("user_id", userId)
+  return Boolean(count)
+}
+
 /** Daily: what was sent only matters while it could be sent again. */
 export async function forgetOldNotices() {
   await createServiceClient().from("notifications_sent").delete().lt("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString())

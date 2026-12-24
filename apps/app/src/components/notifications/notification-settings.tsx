@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { Bell, BellOff, BellRing, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { saveNotifications } from "@/app/(app)/settings/notification-actions"
@@ -8,10 +9,14 @@ import { openInstallGuide, useInstallEnv } from "@/components/install/install-gu
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { KINDS, type Kind, type Settings, type Way } from "@/lib/notifications"
-import { deviceState, turnOff, turnOn, type DeviceState } from "@/lib/push-device"
+import { deviceState, rememberChoice, turnOff, turnOn, type DeviceState } from "@/lib/push-device"
 
-/** What to be told about, by email and on devices. Saves as it's changed. */
-export function NotificationChoices({ initial }: { initial: Settings }) {
+/**
+ * What to be told about, by email and on devices. Saves as it's changed. `devices`: whether notifications are on
+ * anywhere. Until they are, nothing in that column is ticked, because nothing would arrive. Without it, there's no column.
+ */
+export function NotificationChoices({ initial, devices }: { initial: Settings; devices?: boolean }) {
+  const ways: Way[] = devices === undefined ? ["email"] : ["email", "push"]
   const [settings, setSettings] = useState(initial)
   const [, start] = useTransition()
   const change = (way: Way, kind: Kind, on: boolean) => {
@@ -26,7 +31,7 @@ export function NotificationChoices({ initial }: { initial: Settings }) {
   return (
     <div className="rounded-xl border border-hairline">
       <div aria-hidden className="flex items-center gap-2 border-b border-hairline px-4 py-2.5 text-xs font-medium text-muted-foreground">
-        <span className="flex-1" /><span className="w-14 text-center">Email</span><span className="w-14 text-center">Device</span>
+        <span className="flex-1" /><span className="w-14 text-center">Email</span>{devices === undefined ? null : <span className="w-14 text-center">Device</span>}
       </div>
       <ul className="divide-y divide-hairline">
         {KINDS.map((k) => (
@@ -35,10 +40,11 @@ export function NotificationChoices({ initial }: { initial: Settings }) {
               <p className="text-sm font-medium">{k.label}</p>
               <p className="text-sm text-pretty text-muted-foreground">{k.detail}</p>
             </div>
-            {(["email", "push"] as const).map((way) => (
+            {ways.map((way) => (
               <span key={way} className="grid w-14 place-items-center">
                 <Checkbox
-                  checked={settings[way].includes(k.value)}
+                  checked={settings[way].includes(k.value) && (way === "email" || devices === true)}
+                  disabled={way === "push" && !devices}
                   onCheckedChange={(v) => change(way, k.value, v === true)}
                   aria-label={`${k.label} ${way === "email" ? "by email" : "on your devices"}`}
                 />
@@ -52,7 +58,8 @@ export function NotificationChoices({ initial }: { initial: Settings }) {
 }
 
 /** Turning notifications on in the browser or phone they're using now. */
-export function ThisDevice({ publicKey }: { publicKey: string }) {
+export function ThisDevice({ publicKey, userId }: { publicKey: string; userId: string }) {
+  const router = useRouter()
   const env = useInstallEnv()
   const [state, setState] = useState<DeviceState | null>(null)
   const [pending, start] = useTransition()
@@ -77,12 +84,13 @@ export function ThisDevice({ publicKey }: { publicKey: string }) {
         <p className="text-sm text-pretty text-muted-foreground">{about}</p>
       </div>
       {needsHomeScreen ? <Button size="sm" onClick={() => openInstallGuide()}>Show me</Button>
-        : state === "on" ? <Button size="sm" variant="outline" disabled={pending} onClick={() => start(async () => { await turnOff(); setState("off") })}>Turn off</Button>
+        : state === "on" ? <Button size="sm" variant="outline" disabled={pending} onClick={() => start(async () => { await turnOff(); rememberChoice(userId, "off"); setState("off"); router.refresh() })}>Turn off</Button>
         : state === "off" ? (
           <Button size="sm" disabled={pending} onClick={() => start(async () => {
             const res = await turnOn(publicKey)
             setState(res.state)
             if (res.error) toast.error(res.error)
+            if (res.state === "on") { rememberChoice(userId, "on"); router.refresh() }
           })}>{pending ? <Loader2 className="animate-spin" /> : null} Turn on</Button>
         ) : null}
     </div>

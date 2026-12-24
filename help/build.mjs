@@ -105,8 +105,11 @@ const MOON = '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402
 const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
 const searchBox = (big) => `<form class="hs${big ? " hs--big" : ""}" role="search" data-help-search><label class="sr" for="q">Search the help centre</label>${svg(SEARCH, 18)}<input id="q" type="search" placeholder="Search for help" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="q-list" aria-autocomplete="list"><div class="hs__list" id="q-list" role="listbox" aria-label="Results" hidden></div></form>`
 
-// Light or dark: the device's setting until they pick one with the button at the top. In the head, so the page never flashes.
-const THEME = `(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function set(){var t;try{t=localStorage.getItem("theme")}catch(e){}d.dataset.theme=t==="dark"||t==="light"?t:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}set();q.addEventListener("change",set);addEventListener("storage",set);window.setHelpTheme=function(t){try{localStorage.setItem("theme",t)}catch(e){}set();if(d.dataset.theme!==t)d.dataset.theme=t}})()`
+// Light or dark: the device's setting unless they pick one from the menu at the top. Picking System forgets it. In the head, so the page never flashes.
+const THEME = `(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function set(){var t;try{t=localStorage.getItem("theme")}catch(e){}d.dataset.theme=t==="dark"||t==="light"?t:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}set();q.addEventListener("change",set);addEventListener("storage",set);window.setHelpTheme=function(t){try{t==="system"?localStorage.removeItem("theme"):localStorage.setItem("theme",t)}catch(e){}set();if(t!=="system")d.dataset.theme=t}})()`
+
+const SYSTEM = '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>'
+const THEME_MENU = `<div class="theme" data-theme-menu><button class="theme__btn" type="button" aria-label="Theme" title="Theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu">${svg(SUN, 18)}${svg(MOON, 18)}</button><div class="theme__menu" id="theme-menu" role="menu" aria-label="Theme" hidden>${[["system", "System", SYSTEM], ["light", "Light", SUN], ["dark", "Dark", MOON]].map(([v, l, i]) => `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-theme-pick="${v}">${svg(i, 16)}${l}${svg('<path d="M20 6 9 17l-5-5"/>', 16)}</button>`).join("")}</div></div>`
 
 const page = ({ title, summary, url, cls, main }) => `<!DOCTYPE html>
 <html lang="en-GB">
@@ -135,7 +138,7 @@ ${ROBOTS}
 <header class="nav"><div class="nav__in">
   <span class="help__brand"><a class="brand" href="/"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg>Practice</a><a class="help__name" href="/help/">Help centre</a></span>
   ${cls === "help--home" ? "" : searchBox()}
-  <div class="nav__cta"><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false" data-theme-toggle>${svg(MOON, 18)}${svg(SUN, 18)}</button><a class="btn btn--sm btn--line" href="${APP}/home">Open Practice</a></div>
+  <div class="nav__cta">${THEME_MENU}<a class="btn btn--sm btn--line" href="${APP}/home">Open Practice</a></div>
 </div></header>
 ${main}
 <footer class="help__foot"><p>© 2026 Practice. All rights reserved.</p><p class="foot__made"><a href="/help/">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a></p></footer>

@@ -1,15 +1,32 @@
-/* The light and dark button. The theme itself is set in the page's head, before anything is drawn. */
+/* The theme menu. The theme itself is set in the page's head, before anything is drawn. */
 (function () {
   'use strict'
-  var root = document.documentElement, button = document.querySelector('[data-theme-toggle]'), icon = document.querySelector('link[rel=icon]'), light = icon && icon.getAttribute('href')
-  if (!button) return
-  var show = function () {
-    var dark = root.dataset.theme === 'dark'
-    button.setAttribute('aria-pressed', String(dark))
-    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode'
-    if (icon) icon.setAttribute('href', dark ? '/icons/tab-dark.svg' : light)
+  var root = document.documentElement, box = document.querySelector('[data-theme-menu]')
+  if (!box) return
+  var icon = document.querySelector('link[rel=icon]'), light = icon && icon.getAttribute('href')
+  var button = box.querySelector('.theme__btn'), menu = box.querySelector('.theme__menu'), items = [].slice.call(menu.children)
+  var picked = function () { var t; try { t = localStorage.getItem('theme') } catch (e) {} return t === 'light' || t === 'dark' ? t : 'system' }
+  var show = function () { if (icon) icon.setAttribute('href', root.dataset.theme === 'dark' ? '/icons/tab-dark.svg' : light) }
+  function open(yes) {
+    menu.hidden = !yes
+    button.setAttribute('aria-expanded', String(yes))
+    if (!yes) return
+    var now = picked()
+    items.forEach(function (i) { i.setAttribute('aria-checked', String(i.dataset.themePick === now)); if (i.dataset.themePick === now) i.focus({ preventScroll: true }) })
   }
-  button.addEventListener('click', function () { window.setHelpTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') })
+  button.addEventListener('click', function () { open(menu.hidden) })
+  menu.addEventListener('click', function (e) {
+    var item = e.target.closest('[data-theme-pick]')
+    if (item) { window.setHelpTheme(item.dataset.themePick); open(false); button.focus() }
+  })
+  box.addEventListener('keydown', function (e) {
+    if (menu.hidden) return
+    var step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (step) { e.preventDefault(); items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus() }
+    else if (e.key === 'Escape') { open(false); button.focus() }
+    else if (e.key === 'Tab') open(false)
+  })
+  document.addEventListener('click', function (e) { if (!box.contains(e.target)) open(false) })
   new MutationObserver(show).observe(root, { attributeFilter: ['data-theme'] })
   show()
 })();

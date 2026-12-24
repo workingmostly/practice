@@ -18,7 +18,7 @@ export const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/
 export const RESERVED_HANDLES = new Set([
   "about", "account", "admin", "api", "app", "apps", "auth", "billing", "blog", "careers", "contact",
   "cookies", "dashboard", "docs", "dpa", "help", "home", "index", "join", "legal", "login", "logout",
-  "mail", "news", "onboarding", "p", "practice", "press", "pricing", "privacy", "profile", "security",
+  "mail", "news", "onboarding", "p", "partner", "partners", "practice", "press", "pricing", "privacy", "profile", "security",
   "settings", "signin", "signup", "status", "support", "team", "terms", "www",
 ])
 

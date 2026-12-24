@@ -38,7 +38,7 @@ export function EditorWithPreview({ editor, preview, raised = false }: { editor:
 /** The website's profile mockup (apps/site, `.profile`): a phone-sized window with its address bar on top. */
 export function PhonePreview({ bar, children, className }: { bar: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("mx-auto flex h-full max-h-[calc(100dvh-17rem)] w-full max-w-[320px] flex-col overflow-hidden rounded-2xl border border-[#e2ded7] bg-white shadow-[0_1px_3px_rgba(17,17,17,.05),0_30px_70px_-28px_rgba(17,17,17,.28)]", className)}>
+    <div className={cn("mx-auto flex h-full max-h-[calc(100dvh-17rem)] w-full max-w-[320px] flex-col overflow-hidden rounded-2xl border border-[#e2ded7] bg-white shadow-[0_1px_3px_rgba(17,17,17,.05),0_30px_70px_-28px_rgba(17,17,17,.28)] dark:border-border dark:shadow-none", className)}>
       {bar}
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </div>
@@ -48,7 +48,7 @@ export function PhonePreview({ bar, children, className }: { bar: React.ReactNod
 /** The phone's address bar, styled as in the profile editor, showing the address only. */
 export function PhoneBar({ url }: { url: string }) {
   return (
-    <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-[#ece9e3] bg-[#faf9f7] px-3 py-[9px] text-xs/[1.55] text-[#6f6b65]">
+    <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-[#ece9e3] bg-[#faf9f7] px-3 py-[9px] text-xs/[1.55] text-[#6f6b65] dark:border-border dark:bg-secondary dark:text-muted-foreground">
       <img src="/icon.svg" alt="" className="size-3.5 shrink-0" />
       <span className="truncate">{url}</span>
     </div>

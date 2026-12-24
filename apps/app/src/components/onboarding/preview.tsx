@@ -2,7 +2,7 @@ import { CreditCard, House, IdCard, Inbox, CalendarDays, Blocks, Dumbbell, Libra
 import { PracticeLogo } from "@practice/brand/logo"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
 import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
-import { initials, tint } from "@/lib/format"
+import { TINTED, initials, tint } from "@/lib/format"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import type { StepKey } from "@/lib/onboarding"
 import { cn } from "@/lib/utils"
@@ -129,7 +129,7 @@ function Window({ step, name: n, photo, offers, apps, client }: Props) {
         ) : (
           <ul className="divide-y divide-hairline px-5">
             <li className="flex h-16 items-center gap-3">
-              {who ? <span className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold text-black/70" style={{ background: tint(who) }}>{initials(who)}</span> : <span className="size-9 shrink-0 rounded-full border border-dashed border-foreground/25" />}
+              {who ? <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", TINTED)} style={tint(who)}>{initials(who)}</span> : <span className="size-9 shrink-0 rounded-full border border-dashed border-foreground/25" />}
               <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", !who && "text-muted-foreground")}>{who || "Your first client"}</span>
               <span className="flex -space-x-1">{apps.slice(0, 3).map((a) => <img key={a.value} src={a.icon!} alt="" className="size-6 rounded-md ring-2 ring-background" />)}</span>
             </li>

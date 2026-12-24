@@ -1,12 +1,12 @@
 import { LIGHT_ICONS } from "@/lib/clients"
-import { initials, tint } from "@/lib/format"
+import { TINTED, initials, tint } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export function ClientAvatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
   return (
     <span
-      className={cn("grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold", src ? "text-foreground/80" : "text-[#1f1e1c]/80", className)}
-      style={{ background: src ? undefined : tint(name) }}
+      className={cn("grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold", !src && TINTED, className)}
+      style={src ? undefined : tint(name)}
     >
       {src ? <img src={src} alt="" className="size-full object-cover" /> : initials(name)}
     </span>

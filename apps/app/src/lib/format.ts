@@ -52,13 +52,22 @@ export function initials(name: string) {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?"
 }
 
-/** A soft, stable avatar tint from a name, from the site's palette. */
-const TINTS = ["#F6D7C8", "#CFE0F7", "#D5EBDD", "#E3DAF5", "#F2E6BE", "#D9E4EA", "#F3DCE4", "#E4E1DA"]
+/** Avatar colours from the site's palette: the soft tint, and the deep version of it for dark mode. */
+const TINTS = [
+  ["#F6D7C8", "#4A3026"], ["#CFE0F7", "#27374E"], ["#D5EBDD", "#243E2F"], ["#E3DAF5", "#3A3152"],
+  ["#F2E6BE", "#433A1F"], ["#D9E4EA", "#2D3B43"], ["#F3DCE4", "#482E3A"], ["#E4E1DA", "#3B3834"],
+]
+/**
+ * A stable colour for someone's initials, from their name. In dark mode the circle goes deep and the
+ * initials take the soft tint, so each person keeps their colour. Use both together.
+ */
 export function tint(seed: string) {
   let h = 0
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return TINTS[h % TINTS.length]
+  const [soft, deep] = TINTS[h % TINTS.length]
+  return { "--tint": soft, "--tint-deep": deep } as React.CSSProperties
 }
+export const TINTED = "bg-(--tint) text-[#1f1e1c]/80 dark:bg-(--tint-deep) dark:text-(--tint)"
 
 /** The calendar date (year, month 1-12, day, weekday 0=Sun) of an instant in a timezone. */
 export function zonedParts(at: Date, timeZone: string) {

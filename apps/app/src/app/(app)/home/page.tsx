@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Plus, Salad, Signature, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Landmark, Plus, Salad, Signature, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { EventIcon } from "@/components/calendar/event-icon"
 import { eventLook } from "@/components/calendar/event-kinds"
 import { ClientAvatar } from "@/components/clients/client-avatar"
@@ -199,6 +199,8 @@ function Card({ title, action, children }: { title: string; action?: React.React
 }
 
 /** The empty state inside a Home card: centred in whatever space the card has. */
+// Our own icons: solid ink in light mode. In dark mode that would be a glaring white tile, so it's a raised dark one.
+const OWN_TILE = "bg-foreground text-background dark:bg-accent dark:text-foreground dark:ring-1 dark:ring-white/10 dark:ring-inset"
 const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe, waiver: Signature }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
@@ -234,11 +236,13 @@ function Setup({ items }: { items: HomeData["setup"] }) {
                       {i.logos.map((src) => (
                         <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_var(--background)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
                           <img src={src} alt="" className="size-full scale-[1.03] object-cover" />
+                          {/* The bank is our icon, not a brand's, so in dark mode it matches our others. */}
+                          {src === "/icons/bank.svg" ? <span className={cn("absolute inset-0 hidden place-items-center rounded-[inherit] dark:grid", OWN_TILE)}><Landmark className="size-[18px]" /></span> : null}
                         </span>
                       ))}
                     </div>
                   ) : Icon ? (
-                    <div className="grid size-9 place-items-center rounded-[10px] bg-foreground text-background">
+                    <div className={cn("grid size-9 place-items-center rounded-[10px]", OWN_TILE)}>
                       <Icon className="size-[18px]" />
                     </div>
                   ) : null}

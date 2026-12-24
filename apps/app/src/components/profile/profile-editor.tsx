@@ -250,7 +250,7 @@ export function ProfileEditor({
   // The preview, with its status and the switch above the phone.
   const panel = (phone: React.ReactNode, className?: string) => (
     <div className={cn("mx-auto flex w-full max-w-[320px] flex-col gap-3", className)}>
-      <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-3 shadow-[0_1px_2px_rgba(17,17,17,.04)] transition-colors", published ? "border-emerald-500/30 bg-emerald-50/60" : "border-hairline")}>
+      <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-3 shadow-[0_1px_2px_rgba(17,17,17,.04)] transition-colors", published ? "border-emerald-500/30 bg-emerald-50/60 dark:border-emerald-500/20 dark:bg-emerald-500/8" : "border-hairline")}>
         <span className="relative flex size-2.5 shrink-0">
           {published ? <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" /> : null}
           <span className={cn("relative size-2.5 rounded-full", published ? "bg-emerald-500" : "bg-muted-foreground/40")} />
@@ -259,7 +259,7 @@ export function ProfileEditor({
           <span className="block text-sm font-medium">{published ? "Your profile is live" : "Your profile is hidden"}</span>
           <span className="block text-xs text-muted-foreground">{published ? "Anyone with your link can see it." : "Only you can see it. Switch on to publish."}</span>
         </span>
-        <Switch checked={published} onCheckedChange={publish} aria-label="Published" className="data-checked:bg-emerald-500" />
+        <Switch checked={published} onCheckedChange={publish} aria-label="Published" className="data-checked:bg-emerald-500 dark:*:data-[slot=switch-thumb]:data-checked:bg-white" />
       </label>
       <h2 className="mt-2 px-1 text-sm font-medium">Preview</h2>
       <div className="-mt-1 min-h-0 flex-1">{phone}</div>
@@ -267,20 +267,20 @@ export function ProfileEditor({
   )
   // The phone's address bar, as on the website: copy straight from it, or open it to change the address.
   const bar = (
-    <div className="flex shrink-0 items-center justify-center border-b border-[#ece9e3] bg-[#faf9f7] px-3 py-[9px] text-xs/[1.55] text-[#6f6b65]">
+    <div className="flex shrink-0 items-center justify-center border-b border-[#ece9e3] bg-[#faf9f7] px-3 py-[9px] text-xs/[1.55] text-[#6f6b65] dark:border-border dark:bg-secondary dark:text-muted-foreground">
       <Popover open={addressOpen} onOpenChange={openAddress}>
         <PopoverAnchor asChild>
           {/* One row, one rhythm: 14px icons, 6px apart. The address and the copy icon copy; the pencil edits it. */}
           <div ref={addressRef} className="flex min-w-0 items-center gap-1.5">
-            <button type="button" className="flex min-w-0 items-center gap-1.5 hover:text-[#1f1e1c]" title="Copy your profile link" onClick={copy}>
+            <button type="button" className="flex min-w-0 items-center gap-1.5 hover:text-[#1f1e1c] dark:hover:text-foreground" title="Copy your profile link" onClick={copy}>
               <img src="/icon.svg" alt="" className="size-3.5 shrink-0" />
               <span className="truncate">{url}</span>
             </button>
             <span className="-mx-[3px] flex shrink-0 items-center">
-              <button type="button" className="-my-[3px] grid size-5 place-items-center rounded hover:bg-[#eeebe6] hover:text-[#1f1e1c]" aria-label="Copy your profile link" onClick={copy}>
+              <button type="button" className="-my-[3px] grid size-5 place-items-center rounded hover:bg-[#eeebe6] dark:hover:bg-white/10 hover:text-[#1f1e1c] dark:hover:text-foreground" aria-label="Copy your profile link" onClick={copy}>
                 {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
               </button>
-              <button type="button" className="-my-[3px] grid size-5 place-items-center rounded hover:bg-[#eeebe6] hover:text-[#1f1e1c]" aria-label="Change your address" aria-expanded={addressOpen} onClick={() => openAddress(!addressOpen)}>
+              <button type="button" className="-my-[3px] grid size-5 place-items-center rounded hover:bg-[#eeebe6] dark:hover:bg-white/10 hover:text-[#1f1e1c] dark:hover:text-foreground" aria-label="Change your address" aria-expanded={addressOpen} onClick={() => openAddress(!addressOpen)}>
                 <Pencil className="size-3.5" />
               </button>
             </span>

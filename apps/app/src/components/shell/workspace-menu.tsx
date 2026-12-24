@@ -70,9 +70,9 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
           <DropdownMenuSubTrigger><Sun /> Theme</DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+              <DropdownMenuRadioItem value="system"><Monitor /> System</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="light"><Sun /> Light</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="dark"><Moon /> Dark</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="system"><Monitor /> System</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>

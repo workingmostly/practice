@@ -87,8 +87,8 @@
         plan: ['Lean gain', 1900, 140, 210, 60],
         upcoming: [['PT session', 'Tue 07:00 · Gym', false], ['Check-in with Ella', 'Mon 14:00', true]],
         checkins: [['Mon 21 Dec', 'To review'], ['Mon 14 Dec', 'Done'], ['Mon 7 Dec', 'Done']],
-        subs: [['Online coaching', '£120 every month · card', 'Payment failed']],
-        bills: [['Online coaching', '1 Dec · card', '£120', 'Failed'], ['Online coaching', '1 Nov · card', '£120', 'Paid']], notes: 'Hip thrust up to 110 kg. Add 100 kcal on training days.' },
+        subs: [['Online coaching', '£120 every month · card', 'Active']],
+        bills: [['Online coaching', '1 Dec · card', '£120', 'Paid'], ['Online coaching', '1 Nov · card', '£120', 'Paid']], notes: 'Hip thrust up to 110 kg. Add 100 kcal on training days.' },
       { name: 'Hannah Price', ini: 'HP', av: '#CFE0F7', goal: 'Run a race', email: 'hannah@example.com', since: 'Mon 2 Jun', contact: 'insta', apps: ['garmin', 'cronometer'],
         program: ['Strength for runners', '12 weeks · 2 days'], past: [['Running base', 'Jun – Aug']],
         plan: ['Endurance', 2100, 130, 260, 65],
@@ -125,7 +125,7 @@
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var appImg = function (a) { return '<img src="icons/' + a + '.png" alt="">' + APP[a]; };
     var empty = function (t) { return '<li><small>' + t + '</small></li>'; };
-    var STATUS = { 'Paid': 'tag--green', 'Failed': 'tag--red', 'Unpaid': 'tag--amber', 'Active': 'tag--green', 'Payment failed': 'tag--red' };
+    var STATUS = { 'Paid': 'tag--green', 'Unpaid': 'tag--amber', 'Active': 'tag--green' };
     var CHIP = { 'Missed': ' chip--miss', 'To review': ' chip--rev' };
 
     var setTab = function (tab) {

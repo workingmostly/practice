@@ -8,16 +8,16 @@
 <meta name="description" content="Your first two active clients are free. After that it’s £2 a month for each one, and never more than £100.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F4F2EE">
-<script>(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function set(){var t;try{t=localStorage.getItem("theme")}catch(e){}d.dataset.theme=t==="dark"||t==="light"?t:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}set();q.addEventListener("change",set);addEventListener("storage",set);window.setHelpTheme=function(t){try{t==="system"?localStorage.removeItem("theme"):localStorage.setItem("theme",t)}catch(e){}set();if(t!=="system")d.dataset.theme=t}})()</script>
+<script>(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function app(){return(document.cookie.match(/(?:^|; )practice-theme=(dark|light)/)||[])[1]||"system"}function choice(){var a=app(),p=[];try{p=(localStorage.getItem("theme")||"").split(":")}catch(e){}return/^(system|light|dark)$/.test(p[0])&&(p[1]||"system")===a?p[0]:a}function paint(c){d.dataset.theme=c!=="system"?c:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}function set(){paint(choice())}set();q.addEventListener("change",set);addEventListener("storage",set);addEventListener("pageshow",set);document.addEventListener("visibilitychange",set);window.helpTheme=choice;window.setHelpTheme=function(t){try{t===app()?localStorage.removeItem("theme"):localStorage.setItem("theme",t+":"+app())}catch(e){}paint(t)}})()</script>
 <link rel="canonical" href="https://www.ourpractice.co/help/free-and-pro/">
 <link rel="icon" href="/favicon.svg?v=202612212022" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=202612212022">
 <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=202612251020">
-<link rel="stylesheet" href="/help/help.css?v=202612251020">
+<link rel="stylesheet" href="/styles.css?v=202612251040">
+<link rel="stylesheet" href="/help/help.css?v=202612251040">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
-<script defer src="/help/help.js?v=202612251020"></script>
+<script defer src="/help/help.js?v=202612251040"></script>
 </head>
 <body class="help help--article">
 <a class="skip" href="#main">Skip to the article</a>

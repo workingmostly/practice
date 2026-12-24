@@ -5,13 +5,12 @@
   if (!box) return
   var icon = document.querySelector('link[rel=icon]'), light = icon && icon.getAttribute('href')
   var button = box.querySelector('.theme__btn'), menu = box.querySelector('.theme__menu'), items = [].slice.call(menu.children)
-  var picked = function () { var t; try { t = localStorage.getItem('theme') } catch (e) {} return t === 'light' || t === 'dark' ? t : 'system' }
   var show = function () { if (icon) icon.setAttribute('href', root.dataset.theme === 'dark' ? '/icons/tab-dark.svg' : light) }
   function open(yes) {
     menu.hidden = !yes
     button.setAttribute('aria-expanded', String(yes))
     if (!yes) return
-    var now = picked()
+    var now = window.helpTheme()
     items.forEach(function (i) { i.setAttribute('aria-checked', String(i.dataset.themePick === now)); if (i.dataset.themePick === now) i.focus({ preventScroll: true }) })
   }
   button.addEventListener('click', function () { open(menu.hidden) })

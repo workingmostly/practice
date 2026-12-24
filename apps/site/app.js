@@ -871,7 +871,6 @@
     if (past) busy.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > nh) past = false; });
     if (past !== on) { on = past; nav.classList.toggle('nav--cta', past); }
   };
-  nav.classList.add('nav--cta-ready');
   check();
   window.addEventListener('scroll', check, { passive: true });
   window.addEventListener('resize', check);

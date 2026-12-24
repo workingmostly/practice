@@ -8,7 +8,23 @@ import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
  * Pages clients see (profiles, workouts, payments) are outside it and always light, as the coach designed them.
  */
 export function AppTheme({ children }: { children: React.ReactNode }) {
-  return <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange><TabIcon />{children}</NextThemesProvider>
+  return <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange><TabIcon /><ShareTheme />{children}</NextThemesProvider>
+}
+
+/**
+ * Tells the help centre, which is on www.ourpractice.co and can't read this site's storage, which theme they've picked
+ * (help/build.mjs reads it). System needs no cookie. Skipped on coaches' own domains, where there's no help centre.
+ */
+function ShareTheme() {
+  const { theme } = useTheme()
+  useEffect(() => {
+    const host = window.location.hostname
+    const ours = host.endsWith(".ourpractice.co")
+    if (!theme || (!ours && host !== "localhost")) return
+    const picked = theme === "light" || theme === "dark"
+    document.cookie = `practice-theme=${picked ? theme : ""}; path=/; max-age=${picked ? 31536000 : 0}; samesite=lax${ours ? "; domain=ourpractice.co; secure" : ""}`
+  }, [theme])
+  return null
 }
 
 const DARK_ICON = "/icons/tab-dark.svg"

@@ -6,12 +6,13 @@ export const INVITE_PATH = "/login?invited=1"
 const SET_UP = { title: "Set up your practice", body: "Add your name, pick your link and say what you offer. It takes a few minutes." }
 const FIRST_CLIENT = { title: "Add your first client", body: "Your first two clients are free, and you don’t need a card." }
 
-/** The email someone gets when they're invited and haven't signed up. */
+/** The email someone gets when they're invited and haven't signed up. From Will by name, so it reads as an invite rather than marketing. */
 export function inviteEmail(siteUrl: string) {
-  return welcome(siteUrl, {
+  const email = welcome(siteUrl, {
     title: "You’re invited to Practice", path: INVITE_PATH, button: "Create your account", footer: "Not expecting this? You can ignore it.",
     steps: [{ title: "Sign up with this email", body: "Google works too, if it’s the same address." }, SET_UP, FIRST_CLIENT],
   })
+  return { ...email, fromName: "Will at Practice", subject: "Will’s invited you to try Practice" }
 }
 
 /** The email someone on the waitlist gets when they're let in. They already have an account. */

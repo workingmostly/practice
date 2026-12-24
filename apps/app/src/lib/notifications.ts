@@ -31,7 +31,7 @@ export function noticeEmail({ title, body, path }: Notice, siteUrl: string) {
     text: `${body}\n\nOpen in Practice: ${url}\n\nChoose what we email you: ${settings}`,
     html: emailHtml({
       siteUrl, title, body, url, button: "Open in Practice",
-      footer: `You’re getting this because you have a Practice account. <a href="${esc(settings)}" style="color:#6f6b65">Choose what we email you</a>`,
+      footer: `You’re getting this because you have a Practice account.<br><a href="${esc(settings)}" style="color:#6f6b65">Choose what we email you</a>`,
     }),
   }
 }

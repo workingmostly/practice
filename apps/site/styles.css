@@ -1892,7 +1892,6 @@ button.mp__cta:hover { background: #2B2A28; }
 .pg__copy p, .pg__copy ul { max-width: 34em; margin-top: 12px; color: var(--body); line-height: 1.6; }
 .pg__copy ul { display: grid; gap: 8px; padding-left: 18px; list-style: disc; }
 .pg__copy li::marker { color: var(--grey-2); }
-.pg__copy .pg__tag { display: inline-block; margin: 0 0 12px; padding: 3px 10px; border-radius: 99px; background: var(--accent); color: var(--ink); font-size: 13px; font-weight: 500; }
 .pg__steps { display: grid; gap: 24px; margin: 28px 0 32px; padding: 0; list-style: none; counter-reset: step; }
 .pg__steps li { position: relative; padding-left: 48px; color: var(--body); counter-increment: step; }
 .pg__steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--ink); font-size: 14px; font-weight: 500; }
@@ -1964,3 +1963,42 @@ button.mp__cta:hover { background: #2B2A28; }
   .ab__story p { font-size: 18px; }
 }
 @media (max-width: 640px) { .ab__cards { grid-template-columns: minmax(0, 1fr); } .ab__art { height: 140px; gap: 12px; } }
+
+/* Careers */
+.ab__head .btn { margin-top: 28px; }
+.ab #roles { scroll-margin-top: calc(var(--nav-h) + 40px); }
+.ab__cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ab__icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 17px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line), var(--card-shadow); }
+.ab__more { margin-top: 24px; }
+.ab__more a, .pg__back a { display: inline-flex; align-items: center; gap: 7px; color: var(--grey); font-size: 15px; font-weight: 500; text-decoration: none; }
+.ab__more a:hover, .pg__back a:hover { color: var(--ink); }
+.roles { margin-top: 28px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.roles a { display: flex; align-items: center; gap: 24px; padding: 26px 12px; border-bottom: 1px solid var(--line); color: var(--grey); text-decoration: none; transition: background .15s; }
+.roles a:hover { background: var(--paper); color: var(--ink); }
+.roles b { display: block; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.roles small { font-size: 15px; color: var(--grey); }
+.roles__type { margin-left: auto; white-space: nowrap; font-size: 15px; color: var(--grey); }
+.roles a svg { flex: none; transition: transform .2s ease; }
+.roles a:hover svg { transform: translateX(3px); }
+.pg__back { margin-bottom: 24px; }
+.pg__meta { display: flex; margin-top: 18px; color: var(--grey); font-size: 17px; }
+.pg__meta span + span::before { content: '·'; margin: 0 8px; }
+.pg__role h2 { margin-top: 40px; font-size: 22px; }
+.pg__role h2:first-child { margin-top: 0; }
+@media (max-width: 900px) { .roles a { gap: 14px; padding-inline: 4px; } .roles b { font-size: 18px; } .ab__cards--3 { grid-template-columns: minmax(0, 1fr); } }
+/* the header has five links: closer together where it's narrow */
+@media (min-width: 761px) and (max-width: 900px) { .nav__links { gap: 16px; } .nav__links a { font-size: 14px; } }
+/* About: open roles */
+.ab__join { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 32px 64px; padding: 56px; border-radius: 32px; background: radial-gradient(rgba(17, 17, 17, .11) 1px, transparent 1.2px) center top / 18px 18px, var(--paper); }
+.ab__join > div:first-child > p { margin-top: 10px; color: var(--body); font-size: 18px; }
+.ab__join .ab__more { margin-top: 20px; }
+.ab__join .ab__more a { color: var(--ink); }
+.ab__roles { padding: 8px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--line), var(--card-shadow); }
+.ab__roles > p { padding: 10px 14px 8px; color: var(--grey); font-size: 14px; }
+.ab__roles a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 14px; border-radius: 15px; color: var(--grey); text-decoration: none; transition: background .15s; }
+.ab__roles a:hover { background: var(--paper); color: var(--ink); }
+.ab__roles b { display: block; color: var(--ink); font-size: 18px; font-weight: 600; letter-spacing: -.015em; }
+.ab__roles small { color: var(--grey); font-size: 15px; }
+.ab__roles svg { flex: none; transition: transform .2s ease; }
+.ab__roles a:hover svg { transform: translateX(3px); }
+@media (max-width: 900px) { .ab__join { grid-template-columns: minmax(0, 1fr); padding: 32px 20px 20px; border-radius: 24px; } }

@@ -1,22 +1,24 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your sign-in code</title><style>
-@media (prefers-color-scheme: dark) { .bg { background: #1a1918 !important } .card { background: #242220 !important; border-color: #383530 !important } .ink { color: #f4f2ee !important } .text { color: #b5afa6 !important } .small, .small a { color: #99938a !important } .rule { border-color: #383530 !important } .num { background: #3d3831 !important; color: #f4f2ee !important } }
-@media (max-width: 480px) { .pad { padding: 28px 24px 28px !important } .big { font-size: 27px !important; line-height: 32px !important } .wide { display: block !important; text-align: center !important } }
-</style></head><body class="bg" style="margin:0;padding:0;background:#f4f2ee">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>Your sign-in code</title><!--[if mso]><style>* { font-family: Arial, sans-serif !important }</style><![endif]--><style>
+@font-face { font-family: Geist; src: url(https://www.ourpractice.co/fonts/geist-latin.woff2) format("woff2"); font-weight: 100 900; mso-font-alt: Arial }
+.dark { display: none }
+@media (prefers-color-scheme: dark) { .bg { background: #1a1918 !important } .panel { background: #262421 !important; border-color: #383530 !important } .ink { color: #f4f2ee !important } .text { color: #b5afa6 !important } .small, .small a { color: #99938a !important } .rule { border-color: #383530 !important } .num { background: #3d3831 !important; color: #f4f2ee !important } .light { display: none !important } .dark { display: block !important } }
+@media (max-width: 480px) { .pad { padding: 40px 24px 44px !important } .title { font-size: 26px !important; line-height: 31px !important } .steps { padding: 16px 8px 8px !important } }
+</style></head><body class="bg" style="margin:0;padding:0;background:#ffffff">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">{{ .Token }} is your code for Practice. It works for an hour.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
-<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f2ee;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"><tr><td align="center" style="padding:32px 16px 40px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;text-align:left">
-<tr><td style="padding:0 4px 20px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td><img src="https://app.ourpractice.co/icon-192.png" class="card" width="32" height="32" alt="" style="display:block;border:1px solid #e2ded7;border-radius:9px"></td><td class="ink" style="padding-left:10px;font-size:18px;font-weight:600;letter-spacing:-.02em;color:#111111">Practice</td></tr></table></td></tr>
-<tr><td class="card" style="background:#ffffff;border:1px solid #e2ded7;border-radius:20px">
-
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="pad" style="padding:30px 32px 32px">
-<h1 class="ink" style="margin:0;font-weight:600;letter-spacing:-.03em;color:#111111;font-size:22px;line-height:28px">Your sign-in code</h1>
-<p class="ink" style="margin:14px 0 14px;font-size:36px;line-height:44px;font-weight:600;letter-spacing:7px;font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#111111">{{ .Token }}</p>
-<p class="text" style="margin:0 0 22px;font-size:16px;line-height:24px;color:#57534d">Type this in, or use the button. Both work for an hour.</p>
-<a class="wide" href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#e8692b;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;line-height:20px;padding:13px 22px;border-radius:10px">Sign in</a>
-
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"><tr><td align="center" style="padding:28px 12px 40px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
+<tr><td align="center" style="padding:0 0 26px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td><img src="https://app.ourpractice.co/email/logo.png" class="light" width="30" height="24" alt="" style="display:block"><!--[if !mso]><!--><img src="https://app.ourpractice.co/email/logo-dark.png" class="dark" width="30" height="24" alt="" style="display:none"><!--<![endif]--></td><td class="ink" style="padding-left:7px;font-size:21px;line-height:26px;font-weight:500;letter-spacing:-.03em;color:#111111">Practice</td></tr></table></td></tr>
+<tr><td class="panel" align="center" style="background:#f4f2ee;border:1px solid #e2ded7;border-radius:28px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="pad" align="center" style="padding:48px 40px 52px">
+<h1 class="ink title" style="margin:0;font-weight:600;letter-spacing:-.035em;color:#111111;font-size:30px;line-height:35px;text-wrap:balance">Your sign-in code</h1>
+<p class="ink" style="margin:16px 0 14px;padding-left:8px;font-size:40px;line-height:48px;font-weight:500;letter-spacing:8px;font-family:'Geist Mono',ui-monospace,Menlo,Consolas,monospace;color:#111111">{{ .Token }}</p>
+<p class="text" style="margin:0 auto 26px;max-width:380px;font-size:17px;line-height:25px;color:#57534d;text-wrap:balance">Type this in, or use the button. Both work for an hour.</p>
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#e8692b;color:#ffffff;text-decoration:none;font-weight:500;font-size:16px;line-height:20px;letter-spacing:-.01em;padding:13px 20px;border-radius:11px">Sign in</a>
 </td></tr></table>
+
 </td></tr>
-<tr><td class="small" style="padding:20px 4px 0;font-size:13px;line-height:19px;color:#6f6b65">If you didn’t ask for this, you can ignore it.</td></tr>
+
+<tr><td class="small rule" align="center" style="padding:28px 16px 0;font-size:13px;line-height:20px;color:#6f6b65">If you didn’t ask for this, you can ignore it.<br><a href="https://www.ourpractice.co" style="color:#6f6b65">ourpractice.co</a> &nbsp;·&nbsp; <a href="https://www.ourpractice.co/help/" style="color:#6f6b65">Help centre</a></td></tr>
 </table>
 </td></tr></table>
 </body></html>

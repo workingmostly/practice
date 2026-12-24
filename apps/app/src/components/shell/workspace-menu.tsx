@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
 import { Check, ChevronsUpDown, Copy, ExternalLink, LogOut, Mail, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
@@ -9,6 +9,8 @@ import {
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
   DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { NEUTRAL } from "@/components/clients/client-avatar"
 import { ProBadge } from "@/components/plan/pro-badge"
 import { InstallMenuItem } from "@/components/install/install-guide"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
@@ -30,7 +32,7 @@ export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "n
      
     <img src={ws.logoUrl} alt="" className={cn("size-8 rounded-[9px] object-cover", className)} />
   ) : (
-    <span className={cn("grid size-8 shrink-0 place-items-center rounded-[9px] bg-[#e3dfd8] text-[11px] font-semibold tracking-wide text-[#1f1e1c]/80 dark:bg-[#3a3733] dark:text-[#ece9e3]", className)}>
+    <span className={cn("grid size-8 shrink-0 place-items-center rounded-[9px] text-[11px] font-semibold tracking-wide", NEUTRAL, className)}>
       {initials(ws.name)}
     </span>
   )
@@ -59,9 +61,13 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
         <DropdownMenuLabel className="flex items-center gap-2 font-normal">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-foreground">{user.name ?? ws.name}</span>
-            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+            {user.email ? <Email>{user.email}</Email> : null}
           </span>
-          {pro ? <ProBadge /> : null}
+          {pro ? (
+            <DropdownMenuItem asChild className="rounded-full p-0 focus:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/50">
+              <Link href="/settings?tab=subscription" aria-label="Pro: your subscription" className="cursor-pointer transition-[filter] hover:brightness-95 dark:hover:brightness-125"><ProBadge /></Link>
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {/* Grouped: your page as clients see it; the app and how it looks; getting in touch; then staff-only, then out. */}
@@ -105,6 +111,20 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
         </form>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** Their email address, with all of it in a tooltip when it's too long to fit. */
+function Email({ children }: { children: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [tip, setTip] = useState(false)
+  return (
+    <Tooltip open={tip} onOpenChange={(v) => setTip(v && ref.current !== null && ref.current.scrollWidth > ref.current.clientWidth)}>
+      <TooltipTrigger asChild>
+        <span ref={ref} className="block truncate text-xs text-muted-foreground">{children}</span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={4} className="break-all">{children}</TooltipContent>
+    </Tooltip>
   )
 }
 

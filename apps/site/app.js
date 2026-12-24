@@ -95,7 +95,7 @@
         checkins: [['Wed 16 Dec', 'Done'], ['Wed 9 Dec', 'Done'], ['Wed 2 Dec', 'Missed']],
         subs: [['Online coaching', '£95 every 4 weeks · bank transfer', 'Active']],
         bills: [['Online coaching', '3 Dec · bank transfer', '£95', 'Paid'], ['Online coaching', '5 Nov · bank transfer', '£95', 'Paid']], notes: 'Half marathon on 15 March. Taper from 1 March.' },
-      { name: 'Becky Holmes', ini: 'BH', av: '#D9E4EA', goal: 'General health', email: 'becky@example.com', since: 'Thu 13 Nov', contact: 'mail', apps: [null, 'macrofactor'],
+      { name: 'Becky Holmes', ini: 'BH', av: '#CBE8E6', goal: 'General health', email: 'becky@example.com', since: 'Thu 13 Nov', contact: 'mail', apps: [null, 'macrofactor'],
         program: null, past: [],
         plan: ['Gut health reset', 1800, 110, 200, 65],
         upcoming: [['Check-in with Becky', 'Thu 10:00', true]],

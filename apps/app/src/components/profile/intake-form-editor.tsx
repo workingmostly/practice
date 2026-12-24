@@ -53,7 +53,7 @@ export function IntakeFormEditor({ handle, initial, profile }: { handle: string;
       editor={
       <div className="grid content-start gap-5">
         <label className="flex items-center gap-2 text-sm">
-          <Switch checked={f.published ?? true} onCheckedChange={(v) => edit({ published: v })} /> Show the form on your profile
+          <Switch live checked={f.published ?? true} onCheckedChange={(v) => edit({ published: v })} /> Show the form on your profile
         </label>
         <div className="grid gap-1.5">
           <Label htmlFor="if-title">Title</Label>

@@ -15,7 +15,7 @@ export function Signature({ path, name, className }: { path: string; name: strin
 }
 
 /** Somewhere to sign with a finger, pen or mouse. */
-export function SignaturePad({ id, onChange }: { id: string; onChange: (path: string | null) => void }) {
+export function SignaturePad({ id, missing, onChange }: { id: string; /** They tried to sign without it. */ missing: boolean; onChange: (path: string | null) => void }) {
   const strokes = useRef<Point[][]>([])
   const pen = useRef<number | null>(null)
   const [path, setPath] = useState("")
@@ -49,12 +49,12 @@ export function SignaturePad({ id, onChange }: { id: string; onChange: (path: st
   return (
     <div className="mt-5">
       <div className="flex h-6 items-center justify-between text-sm">
-        <span id={id} className="font-semibold">Draw your signature <span className="font-normal text-muted-foreground">(optional)</span></span>
+        <span id={id} className="font-semibold">Draw your signature</span>
         {path ? <button type="button" className="text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={clear}>Clear</button> : null}
       </div>
       <svg
         viewBox={VIEW} role="img" aria-labelledby={id}
-        className="mt-2 aspect-3/1 w-full cursor-crosshair touch-none rounded-lg border border-input select-none dark:bg-input/30"
+        className={cn("mt-2 aspect-3/1 w-full cursor-crosshair touch-none rounded-lg border select-none dark:bg-input/30", missing ? "border-destructive" : "border-input")}
         onPointerDown={(e) => {
           if (pen.current !== null || e.button !== 0) return
           pen.current = e.pointerId

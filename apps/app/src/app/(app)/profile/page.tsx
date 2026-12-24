@@ -23,7 +23,8 @@ export default function Page({ searchParams }: PageProps<"/profile">) {
 }
 
 async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
-  const tab = (await searchParams).tab === "form" ? "form" : "profile"
+  const { tab: asked } = await searchParams
+  const tab = asked === "form" ? "form" : "profile"
   const { workspace: ws, services, intake, qualifications, identity } = await getProfileEditor()
   const [plan, domain] = await Promise.all([getPlan(), getOwnDomain()])
   const theme = normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font, cover_url: ws.profile_cover_url, page_color: ws.profile_page_color, page_pattern: ws.profile_page_pattern, powered_by: ws.profile_powered_by })
@@ -69,6 +70,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
             theme={theme}
             plan={plan}
             domain={domain}
+            design={asked === "design"}
             form={intake.published ? { title: intake.title, intro: intake.intro ?? null, success_message: intake.success_message, fields: intake.fields as never } : null}
             basics={{
               name: ws.name, headline: ws.headline ?? "", bio: ws.bio ?? "", location: ws.location ?? "", online: ws.offers_online, accepting: ws.accepting_clients, specialisms: ws.specialisms,

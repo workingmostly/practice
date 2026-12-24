@@ -32,6 +32,7 @@ import { TagPicker } from "./tag-picker"
 import { InstagramIcon, WhatsAppIcon, YouTubeIcon } from "./social-icons"
 import { IdentityCheckCard } from "./identity-check"
 import { LocationPicker } from "./location-picker"
+import { PracticeGlyph } from "@/components/practice-glyph"
 import { PhonePreview } from "./editor-with-preview"
 import { QualificationsEditor, stillVerified, toDraft, type QualificationDraft } from "./qualifications-editor"
 import { PublicProfileView } from "./public-profile"
@@ -61,7 +62,7 @@ function tidySocials(s: Basics["socials"]): Socials {
 
 export function ProfileEditor({
   handle: initialHandle, currency, published: initialPublished, basics: initialBasics, services, form,
-  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan, domain: initialDomain,
+  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan, domain: initialDomain, design = false,
 }: {
   handle: string
   currency: string
@@ -78,6 +79,8 @@ export function ProfileEditor({
   /** Pro can hide "Powered by Practice", and use their own domain. */
   plan: Plan
   domain: OwnDomain | null
+  /** Open on Design, for links to something in it. */
+  design?: boolean
 }) {
   const tagGroups = useMemo(() => tagGroupsFor(offers), [offers])
   const [b, setB] = useState(initialBasics)
@@ -90,7 +93,7 @@ export function ProfileEditor({
   const [theme, setTheme] = useState(initialTheme)
   const [quals, setQuals] = useState<QualificationDraft[]>(() => initialQualifications.map(toDraft))
   const [requesting, setRequesting] = useState<string | null>(null)
-  const [tab, setTab] = useState<"content" | "design">("content")
+  const [tab, setTab] = useState<"content" | "design">(design ? "design" : "content")
   const [copied, setCopied] = useState(false)
   const [handle, setHandle_] = useState(initialHandle)
   const [domain, setDomain] = useState(initialDomain)
@@ -249,7 +252,7 @@ export function ProfileEditor({
   // Above the preview: live or hidden, and copy the link.
   // The preview, with its status and the switch above the phone.
   const panel = (phone: React.ReactNode, className?: string) => (
-    <div className={cn("mx-auto flex w-full max-w-[320px] flex-col gap-3", className)}>
+    <div className={cn("mx-auto flex w-full max-w-[360px] flex-col gap-3", className)}>
       <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl border bg-background px-3.5 py-3 shadow-[0_1px_2px_rgba(17,17,17,.04)] transition-colors", published ? "border-emerald-500/30 bg-emerald-50/60 dark:border-emerald-500/20 dark:bg-emerald-500/8" : "border-hairline")}>
         <span className="relative flex size-2.5 shrink-0">
           {published ? <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" /> : null}
@@ -259,7 +262,7 @@ export function ProfileEditor({
           <span className="block text-sm font-medium">{published ? "Your profile is live" : "Your profile is hidden"}</span>
           <span className="block text-xs text-muted-foreground">{published ? "Anyone with your link can see it." : "Only you can see it. Switch on to publish."}</span>
         </span>
-        <Switch checked={published} onCheckedChange={publish} aria-label="Published" className="data-checked:bg-emerald-500 dark:*:data-[slot=switch-thumb]:data-checked:bg-white" />
+        <Switch live checked={published} onCheckedChange={publish} aria-label="Published" />
       </label>
       <h2 className="mt-2 px-1 text-sm font-medium">Preview</h2>
       <div className="-mt-1 min-h-0 flex-1">{phone}</div>
@@ -273,7 +276,7 @@ export function ProfileEditor({
           {/* One row, one rhythm: 14px icons, 6px apart. The address and the copy icon copy; the pencil edits it. */}
           <div ref={addressRef} className="flex min-w-0 items-center gap-1.5">
             <button type="button" className="flex min-w-0 items-center gap-1.5 hover:text-[#1f1e1c] dark:hover:text-foreground" title="Copy your profile link" onClick={copy}>
-              <img src="/icon.svg" alt="" className="size-3.5 shrink-0" />
+              <PracticeGlyph className="h-2 w-auto shrink-0 text-[#111] dark:text-foreground" />
               <span className="truncate">{url}</span>
             </button>
             <span className="-mx-[3px] flex shrink-0 items-center">
@@ -318,7 +321,7 @@ export function ProfileEditor({
   return (
     <div className="@container">
       <OwnDomainDialog open={domainOpen} onOpenChange={setDomainOpen} domain={domain} onChange={setDomain} />
-      <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_320px] @5xl:gap-14">
+      <div className="mx-auto grid max-w-5xl grid-cols-1 items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_320px] @4xl:grid-cols-[minmax(0,1fr)_360px] @5xl:gap-14">
         <div className="mx-auto grid w-full max-w-xl min-w-0 grid-cols-1 content-start gap-4">
           <div className="flex rounded-lg bg-muted p-0.5" role="tablist" aria-label="Edit">
             {([["content", "Content"], ["design", "Design"]] as const).map(([v, label]) => (
@@ -385,7 +388,7 @@ export function ProfileEditor({
                     <span className="block text-sm font-medium">I coach online</span>
                     <span className="block text-xs text-muted-foreground">Shows “Online” on your profile, next to your location.</span>
                   </span>
-                  <Switch checked={b.online} onCheckedChange={(v) => edit({ online: v })} aria-label="I coach online" />
+                  <Switch live checked={b.online} onCheckedChange={(v) => edit({ online: v })} aria-label="I coach online" />
                 </label>
                 <label className="flex items-center gap-3 rounded-lg border px-3 py-2.5">
                   <AcceptingDot on={b.accepting} />
@@ -393,7 +396,7 @@ export function ProfileEditor({
                     <span className="block text-sm font-medium">Taking clients</span>
                     <span className="block text-xs text-muted-foreground">Shows a pulsing “Taking clients” badge on your profile. Switch it off when you’re full.</span>
                   </span>
-                  <Switch checked={b.accepting} onCheckedChange={(v) => edit({ accepting: v })} aria-label="Taking clients" />
+                  <Switch live checked={b.accepting} onCheckedChange={(v) => edit({ accepting: v })} aria-label="Taking clients" />
                 </label>
                 <Field label="Bio" id="pf-bio"><Textarea id="pf-bio" value={b.bio} onChange={(e) => edit({ bio: e.target.value })} maxLength={4000} className="min-h-24" placeholder="Who you help, how you coach, your background…" /></Field>
                 <Field label="Tags" id="pf-tag">
@@ -413,7 +416,7 @@ export function ProfileEditor({
                             {formatMoney(sv.price_pence, currency)}{INTERVAL_LABEL[sv.billing_interval]}{sv.description ? ` · ${sv.description}` : ""}
                           </span>
                         </span>
-                        <Switch checked={shown.includes(sv.id)} onCheckedChange={(v) => showService(sv.id, v)} aria-label={`Show ${sv.name} on profile`} />
+                        <Switch live checked={shown.includes(sv.id)} onCheckedChange={(v) => showService(sv.id, v)} aria-label={`Show ${sv.name} on profile`} />
                       </label>
                     ))}
                     <p className="text-xs text-muted-foreground">Switch on the ones to show on your profile. Names and prices are edited in Billing.</p>

@@ -7,8 +7,9 @@ related: review-a-waiver, client-links
 1. Open [Settings, Waiver](app:/settings?tab=waiver).
 2. Read through the **Health questions**. Change them, remove any you don’t need or add your own.
 3. Read the **Agreement** and make it fit how you work.
-4. Choose **Preview** to see it as a client does.
-5. Choose **Use this waiver**.
+4. Under **How clients sign**, choose whether they tap a button or draw a signature. They type their full name either way.
+5. Choose **Preview** to see it as a client does.
+6. Choose **Use this waiver**.
 
 ![Setting up your waiver](waiver.webp)
 

@@ -1,3 +1,4 @@
+import { PracticeGlyph } from "@/components/practice-glyph"
 import { Fragment } from "react"
 import { ArrowRight, ArrowUpRight, BadgeCheck, Globe, MapPin } from "lucide-react"
 import { formatMoney, initials } from "@/lib/format"
@@ -70,7 +71,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
               {p.logo_url ? (
                 <img src={p.logo_url} alt="" className="size-16 rounded-full border-[3px] border-[var(--pp-card)] bg-[var(--pp-soft)] object-cover" />
               ) : (
-                <div className="grid size-16 place-items-center rounded-full border-[3px] border-[var(--pp-card)] text-xl font-semibold tracking-[.02em]" style={t.accent === DEFAULT_THEME.accent && t.background !== "night" ? { background: "#F6D7C8", color: "#111111b3" } : { background: "var(--pp-accent-soft)", color: "var(--pp-ink)" }}>
+                <div className="grid size-16 place-items-center rounded-full border-[3px] border-[var(--pp-card)] text-xl font-semibold tracking-[.02em]" style={t.accent === DEFAULT_THEME.accent && t.background !== "night" ? { background: "#E3DFD8", color: "#111111b3" } : { background: "var(--pp-accent-soft)", color: "var(--pp-ink)" }}>
                   {initials(p.name)}
                 </div>
               )}
@@ -179,9 +180,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
           Powered by{" "}
           <a href="https://www.ourpractice.co" className="inline-flex items-center gap-[3px] align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
             {/* The Practice glyph, as on the website's nav: in the text's colour, the height of its capitals. */}
-            <svg viewBox="0 0 26 20" className="h-[0.75em] w-auto shrink-0" aria-hidden>
-              <path fill="currentColor" d="M13 10V5a5 5 0 0 1 5-5h6.5A1.5 1.5 0 0 1 26 1.5V5a5 5 0 0 1-5 5zM13 10v5a5 5 0 0 1-5 5H1.5A1.5 1.5 0 0 1 0 18.5V15a5 5 0 0 1 5-5z" />
-            </svg>
+            <PracticeGlyph className="h-[0.75em] w-auto shrink-0" />
             Practice
           </a>
           {/* For coaches who like the page: the website's sign-up section, tagged so visits from profiles can be counted. */}

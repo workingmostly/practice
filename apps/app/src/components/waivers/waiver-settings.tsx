@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Eye, Loader2, Plus, X } from "lucide-react"
+import { Eye, Loader2, MousePointerClick, Plus, Signature, X } from "lucide-react"
 import { toast } from "sonner"
 import { saveWaiver } from "@/app/(app)/settings/waiver-actions"
 import { Button } from "@/components/ui/button"
@@ -10,9 +10,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { MAX_QUESTIONS, waiverConsent, waiverParty, waiverRights, type Question } from "@/lib/waivers"
+import { cn } from "@/lib/utils"
 import { WaiverForm } from "./waiver-form"
 
-type Wording = { agreement: string; questions: Question[] }
+type Wording = { agreement: string; questions: Question[]; /** Clients draw their signature, as well as typing their name. */ draw: boolean }
+
+const WAYS = [
+  { draw: false, icon: MousePointerClick, title: "Tap Sign", detail: "They type their name and tap a button." },
+  { draw: true, icon: Signature, title: "Draw a signature", detail: "They type their name, then sign with a finger or mouse." },
+]
 
 /** Settings → Waiver: the questions and agreement clients sign. `live`: the coach has already chosen to use it. */
 export function WaiverSettings({ practice, initial, live, owner }: { practice: string; initial: Wording; live: boolean; owner: boolean }) {
@@ -22,7 +28,7 @@ export function WaiverSettings({ practice, initial, live, owner }: { practice: s
   const [pending, start] = useTransition()
   const dirty = JSON.stringify(v) !== JSON.stringify(saved)
   const setQ = (id: string, text: string) => setV({ ...v, questions: v.questions.map((q) => (q.id === id ? { ...q, text } : q)) })
-  const clean = { agreement: v.agreement.trim(), questions: v.questions.filter((q) => q.text.trim()) }
+  const clean = { draw: v.draw, agreement: v.agreement.trim(), questions: v.questions.filter((q) => q.text.trim()) }
 
   return (
     <>
@@ -58,6 +64,19 @@ export function WaiverSettings({ practice, initial, live, owner }: { practice: s
             <p className="text-muted-foreground">Always added at the end, because UK law doesn’t let a waiver remove these rights, and so clients know who it’s with:</p>
             <p className="mt-1.5">{waiverRights(practice)}</p>
             <p className="mt-1.5">{waiverParty(practice)}</p>
+          </div>
+        </div>
+
+        <div role="radiogroup" aria-labelledby="w-sign">
+          <h3 id="w-sign" className="text-sm font-semibold">How clients sign</h3>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {WAYS.map(({ draw, icon: Icon, title, detail }) => (
+              <label key={title} className={cn("flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:cursor-default", v.draw === draw ? "border-foreground" : "hover:bg-muted/50")}>
+                <input type="radio" name="w-sign" className="sr-only" checked={v.draw === draw} onChange={() => setV({ ...v, draw })} />
+                <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", v.draw !== draw && "text-muted-foreground")} />
+                <span><span className="block font-medium">{title}</span><span className="mt-0.5 block text-muted-foreground">{detail}</span></span>
+              </label>
+            ))}
           </div>
         </div>
       </fieldset>

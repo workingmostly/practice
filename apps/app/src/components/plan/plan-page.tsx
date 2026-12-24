@@ -11,8 +11,8 @@ import { planBills, refreshPlan } from "@/lib/practice-billing"
 import { PaymentCard } from "./payment-card"
 import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
 import { ProBadge } from "./pro-badge"
+import { ProBenefits } from "./pro-benefits"
 import { ProCard } from "./pro-card"
-import { ProFeatures } from "./pro-features"
 import { planProblem } from "./plan-strip"
 import { SeatMeter } from "./seat-meter"
 
@@ -61,7 +61,7 @@ export async function PlanPage() {
       <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(cost)} on ${day(plan.renewsOn)}` : null} />
       </div>
 
-      {plan.live ? null : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
+      {plan.live ? <ProBenefits plan={plan} /> : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
 
       {bills ? <Invoices bills={bills} day={day} action={plan.owner ? <PortalButton /> : null} /> : null}
 
@@ -84,8 +84,8 @@ function Unlimited({ plan, bills, day }: { plan: Plan; bills: Pending | null; da
           <Figure label="Active clients" value={String(plan.active)} />
           <Figure label="Total each month" value={pounds(0)} />
         </dl>
-        <div className="border-t border-hairline pt-4"><ProFeatures /></div>
       </section>
+      <ProBenefits plan={plan} />
       {bills ? <Invoices bills={bills} day={day} /> : null}
     </div>
   )

@@ -18,7 +18,7 @@ export type Signed = {
   consent: boolean
   emergencyName: string
   emergencyPhone: string
-  /** Drawn as well as typed, if they wanted to. */
+  /** Drawn as well as typed, if the coach asks for that. */
   signature: string | null
 }
 
@@ -41,17 +41,18 @@ export function WaiverForm({
   const anyYes = !talk && questions.some((q) => answers[q.id]?.yes)
   const needsConsent = asks && !talk && !consent
   const unsigned = v.signer.trim().length < 2
+  const undrawn = waiver.draw && !signature
   const them = guardian ? "they" : "you"
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!onSign || pending) return
-    if (missed.length || needsConsent || unsigned) {
+    if (missed.length || needsConsent || unsigned || undrawn) {
       setTried(true)
-      document.getElementById(missed.length ? `${id}-${missed[0].id}` : needsConsent ? `${id}-consent` : `${id}-signer`)?.scrollIntoView({ block: "center", behavior: "smooth" })
+      document.getElementById(missed.length ? `${id}-${missed[0].id}` : needsConsent ? `${id}-consent` : unsigned ? `${id}-signer` : `${id}-draw`)?.scrollIntoView({ block: "center", behavior: "smooth" })
       return
     }
-    start(() => onSign({ ...v, signature, signedAs: guardian ? "guardian" : "self", answers: asks && !talk ? answers : null, consent: asks && !talk && consent }))
+    start(() => onSign({ ...v, signature: waiver.draw ? signature : null, signedAs: guardian ? "guardian" : "self", answers: asks && !talk ? answers : null, consent: asks && !talk && consent }))
   }
 
   return (
@@ -122,8 +123,12 @@ export function WaiverForm({
         <Label htmlFor={`${id}-signer`} className="text-sm font-semibold">{guardian ? "Parent or guardian’s full name" : "Your full name"}</Label>
         <Input id={`${id}-signer`} className="mt-2.5 h-12 text-lg" autoComplete="name" maxLength={120} value={v.signer} onChange={(e) => setV({ ...v, signer: e.target.value })} aria-invalid={tried && unsigned} />
         {tried && unsigned ? <Missing>Type your full name to sign</Missing> : null}
-        <SignaturePad id={`${id}-draw`} onChange={setSignature} />
-        <p className="mt-2 text-sm text-muted-foreground">Typing your name and tapping Sign counts as your signature.</p>
+        {waiver.draw ? (
+          <>
+            <SignaturePad id={`${id}-draw`} missing={tried && undrawn} onChange={setSignature} />
+            {tried && undrawn ? <Missing>Draw your signature to sign</Missing> : null}
+          </>
+        ) : <p className="mt-2 text-sm text-muted-foreground">Typing your name and tapping Sign counts as your signature.</p>}
         <div className="mt-4 flex gap-2">
           <Button type="submit" size="lg" className="h-11 flex-1 text-base" disabled={pending || !onSign}>{pending ? <Loader2 className="animate-spin" /> : null} Sign</Button>
           {onCancel ? <Button type="button" size="lg" variant="outline" className="h-11" disabled={pending} onClick={onCancel}>Cancel</Button> : null}

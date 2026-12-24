@@ -123,6 +123,19 @@ describe("waivers", () => {
     expect((await signed(c.id)).filter((s) => "signature" in s.document)).toHaveLength(1)
   })
 
+  it("need a drawn signature only when the coach asks for one, without anyone signing again", async () => {
+    const c = await newClient()
+    const before = await link(c.waiver_token)
+    expect(before?.draw).toBe(false)
+    await sign(c.waiver_token)
+    await q(COACH, `update public.waivers set draw_signature = true where workspace_id = $1`, [ws])
+    expect(await link(c.waiver_token)).toMatchObject({ draw: true, version: before!.version, signed: { name: "Dan Walsh" } })
+    await expect(sign(c.waiver_token)).rejects.toThrow(/signature needed/)
+    await q(null, `select public.sign_shared_waiver($1, $2, 'Dan Walsh', 'self', null, false, '', '', 'M10 10L30 10')`, [c.waiver_token, before!.version])
+    expect(await signed(c.id)).toHaveLength(2)
+    await q(COACH, `update public.waivers set draw_signature = false where workspace_id = $1`, [ws])
+  })
+
   it("stop working for archived clients, and after too many in a day", async () => {
     const c = await newClient()
     for (let i = 0; i < 10; i++) await sign(c.waiver_token)

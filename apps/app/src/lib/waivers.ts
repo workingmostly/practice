@@ -11,6 +11,8 @@ export type SharedWaiver = {
   version: number
   agreement: string
   questions: Question[]
+  /** They draw their signature as well as typing their name. */
+  draw: boolean
   rights: string
   party: string
   consent: string

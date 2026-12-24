@@ -54,6 +54,8 @@ export async function signWaiver(token: string, input: z.input<typeof Signing>):
   if (error?.message.includes("wording changed")) {
     return { ...(await getWaiver(token)), changed: true, error: "Your coach has just updated this. Please read it again before you sign." }
   }
+  // The coach has just asked for drawn signatures, so show them somewhere to draw.
+  if (error?.message.includes("signature needed")) return { ...(await getWaiver(token)), error: "Draw your signature to sign." }
   if (error) {
     return {
       error: error.message.includes("not found") ? BROKEN

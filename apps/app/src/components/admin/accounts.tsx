@@ -76,7 +76,7 @@ export function Accounts({ accounts, activeThisWeek }: { accounts: Account[]; ac
                   <tr key={a.id} onClick={() => show(a)} className="cursor-pointer border-b border-hairline transition-colors hover:bg-muted/50">
                     <td className="max-w-72 py-2.5 pr-3 pl-6">
                       <button type="button" className="flex w-full items-center gap-2.5 text-left outline-none focus-visible:underline">
-                        <ClientAvatar name={nameOf(a)} />
+                        <ClientAvatar coach name={nameOf(a)} />
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 font-medium"><span className="truncate">{nameOf(a)}</span>{a.founder ? <Founder /> : null}</span>
                           {a.name ? <span className="block truncate text-xs text-muted-foreground">{a.email}</span> : null}
@@ -99,7 +99,7 @@ export function Accounts({ accounts, activeThisWeek }: { accounts: Account[]; ac
             {list.map((a) => (
               <li key={a.id}>
                 <button type="button" onClick={() => show(a)} className="flex w-full items-start gap-3 rounded-xl border border-hairline p-3 text-left">
-                  <ClientAvatar name={nameOf(a)} className="size-10" />
+                  <ClientAvatar coach name={nameOf(a)} className="size-10" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 font-medium"><span className="truncate">{nameOf(a)}</span>{a.founder ? <Founder /> : null}</span>
                     <span className="block truncate text-sm text-muted-foreground">{a.practice ?? "Not set up yet"}</span>
@@ -129,7 +129,7 @@ function AccountPanel({ account: a }: { account: Account }) {
   return (
     <>
       <SheetHeader className="flex-row items-center gap-3 p-5 pb-0">
-        <ClientAvatar name={nameOf(a)} className="size-11" />
+        <ClientAvatar coach name={nameOf(a)} className="size-11" />
         <div className="min-w-0 pr-8">
           <SheetTitle className="truncate">{nameOf(a)}</SheetTitle>
           <SheetDescription className="truncate">{a.practice ?? "No practice yet"}</SheetDescription>

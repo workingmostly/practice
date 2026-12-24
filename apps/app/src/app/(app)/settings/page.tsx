@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Download } from "lucide-react"
+import { ArrowRight, Download } from "lucide-react"
 import { AppIcon, ClientAvatar } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { WaiverSettings } from "@/components/waivers/waiver-settings"
@@ -16,6 +16,7 @@ import { NotificationChoices, ThisDevice } from "@/components/notifications/noti
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { getScope, getUser } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
 import { stripeConfigured } from "@/lib/stripe"
@@ -26,7 +27,7 @@ import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { toSettings } from "@/lib/notifications"
 import { pushConfigured } from "@/lib/notify"
-import { toOffers } from "@/lib/offers"
+import { coachesNutrition, coachesTraining, toOffers, type Offers } from "@/lib/offers"
 import { defaultWaiver, type Question } from "@/lib/waivers"
 
 export const metadata: Metadata = { title: "Settings" }
@@ -81,25 +82,12 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/settings">
 
 type Connection = { provider: string; label: string; icon: string; detail: string }
 
-/** Connections by what they're for: running the business, and the apps clients train and track in. */
-const CONNECTION_GROUPS: { title: string; description: string; items: Connection[] }[] = [
-  {
-    title: "Business",
-    description: "Your calendar, payments and enquiries.",
-    items: [
-      { provider: "google", label: "Google Calendar", icon: "/icons/googlecalendar.png", detail: "Two-way sync with your Google Calendar, and Meet links on check-ins." },
-      { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
-      { provider: "typeform", label: "Typeform", icon: "/icons/typeform.png", detail: "Form responses arrive in your Inbox." },
-    ],
-  },
-  {
-    title: "Training and nutrition",
-    description: "Apps your clients train and log food in.",
-    items: [
-      { provider: "strong", label: "Strong", icon: "/icons/strong.png", detail: "Add a Strong link to each day of a plan, and clients add it to their app with one tap." },
-      { provider: "hevy", label: "Hevy", icon: "/icons/hevy.png", detail: "Send training plans to clients' Hevy apps and see their workouts." },
-    ],
-  },
+/** Accounts the practice itself connects. The apps clients train and log food in are managed in Apps. */
+const CONNECTIONS: Connection[] = [
+  { provider: "google", label: "Google Calendar", icon: "/icons/googlecalendar.png", detail: "Two-way sync with your Google Calendar, and Meet links on check-ins." },
+  { provider: "stripe", label: "Stripe", icon: "/icons/stripe.png", detail: "Card payments through payment links. Money goes straight to your Stripe account." },
+  { provider: "calendly", label: "Calendly", icon: "/icons/calendly.png", detail: "Sessions booked through Calendly show up in your calendar." },
+  { provider: "typeform", label: "Typeform", icon: "/icons/typeform.png", detail: "Form responses arrive in your Inbox." },
 ]
 
 /** The practice and the people in it. */
@@ -125,7 +113,7 @@ async function General() {
             const name = (me ? user.name : null) ?? nameOf.get(m.user_id) ?? (me ? user.email : null) ?? "Member"
             return (
               <li key={m.user_id} className="flex items-center gap-3 px-4 py-3">
-                <ClientAvatar name={name} />
+                <ClientAvatar coach name={name} />
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{name}{me ? <span className="text-muted-foreground"> (you)</span> : null}</div>
                   {me && user.email ? <div className="text-sm text-muted-foreground">{user.email}</div> : null}
@@ -155,10 +143,12 @@ async function Notifications() {
 /** What clients sign before they start. Ours to begin with, until the coach saves it as their own. */
 async function Waiver() {
   const { supabase, wsId, workspace } = await getScope()
-  const { data, error } = await supabase.from("waivers").select("agreement, questions").eq("workspace_id", wsId).maybeSingle()
+  const { data, error } = await supabase.from("waivers").select("*").eq("workspace_id", wsId).maybeSingle()
   // Not the starting wording, or saving it would replace their own.
   if (error) throw new Error("Couldn't load the waiver")
-  const initial = data ? { agreement: data.agreement, questions: data.questions as unknown as Question[] } : defaultWaiver(toOffers(workspace.offers))
+  const initial = data
+    ? { agreement: data.agreement, questions: data.questions as unknown as Question[], draw: data.draw_signature ?? false }
+    : { ...defaultWaiver(toOffers(workspace.offers)), draw: false }
   return (
     <Section id="waiver" title="Waiver" description="What clients answer and sign before they start. They each get a private link, on their profile under Clients.">
       <WaiverSettings practice={workspace.name} initial={initial} live={Boolean(data)} owner={workspace.role === "owner"} />
@@ -177,47 +167,57 @@ async function Connections() {
   return (
     <div className="grid gap-10">
       <GoogleResult />
-      {CONNECTION_GROUPS.map((group) => (
-        <Section key={group.title} id={group.title === "Business" ? "business" : "coaching"} title={group.title} description={group.description}>
-          <ul className="divide-y divide-hairline rounded-xl border border-hairline">
-            {group.items.map((c) => {
-              const row = integrations?.find((i) => i.provider === c.provider)
-              const connected = c.provider === "stripe" ? Boolean(stripeAcct?.charges_enabled) : row?.status === "connected"
-              return (
-                <li key={c.provider} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <AppIcon src={c.icon} label="" className="size-8 rounded-md" />
-                  <div className="min-w-48 flex-1">
-                    <div className="flex items-center gap-2 font-medium">
-                      {c.label}
-                      {c.provider === "strong" ? (
-                        <StatusBadge on>No setup needed</StatusBadge>
-                      ) : <StatusBadge on={connected}>{connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}</StatusBadge>}
-                    </div>
-                    <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
+      <Section id="business" title="Business" description="Your calendar, payments and enquiries.">
+        <ul className="divide-y divide-hairline rounded-xl border border-hairline">
+          {CONNECTIONS.map((c) => {
+            const row = integrations?.find((i) => i.provider === c.provider)
+            const connected = c.provider === "stripe" ? Boolean(stripeAcct?.charges_enabled) : row?.status === "connected"
+            return (
+              <li key={c.provider} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <AppIcon src={c.icon} label="" className="size-8 rounded-md" />
+                <div className="min-w-48 flex-1">
+                  <div className="flex items-center gap-2 font-medium">
+                    {c.label}
+                    <StatusBadge on={connected}>{connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}</StatusBadge>
                   </div>
-                  {c.provider === "strong" ? (
-                    <Button size="sm" variant="outline" asChild><Link href="/apps?tab=training">Details</Link></Button>
-                  ) : c.provider === "stripe" ? (
-                    <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
-                  ) : connected && owner ? (
-                    <DisconnectButton provider={c.provider} label={c.label} />
-                  ) : c.provider === "google" && owner && googleConfigured() ? (
-                    <Button size="sm" variant="outline" asChild><a href="/api/google/connect?next=%2Fsettings%3Ftab%3Dconnections">Connect</a></Button>
-                  ) : (
-                    <Button size="sm" variant="outline" disabled>Coming soon</Button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-          {group.title !== "Business" ? (
-            <p className="text-sm text-muted-foreground">
-              See every app Practice works with, and what’s coming, in{" "}
-              <Link href="/apps" className="underline underline-offset-2">Apps</Link>.
-            </p>
-          ) : null}
-        </Section>
-      ))}
+                  <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
+                </div>
+                {c.provider === "stripe" ? (
+                  <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
+                ) : connected && owner ? (
+                  <DisconnectButton provider={c.provider} label={c.label} />
+                ) : c.provider === "google" && owner && googleConfigured() ? (
+                  <Button size="sm" variant="outline" asChild><a href="/api/google/connect?next=%2Fsettings%3Ftab%3Dconnections">Connect</a></Button>
+                ) : (
+                  <Button size="sm" variant="outline" disabled>Coming soon</Button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </Section>
+      <Section id="coaching" title="Training and nutrition" description="The apps your clients train and log food in.">
+        <ClientApps offers={toOffers(workspace.offers)} />
+      </Section>
+    </div>
+  )
+}
+
+/** Every app clients can use, on one card: they're looked after in Apps, not here. */
+function ClientApps({ offers }: { offers: Offers }) {
+  const apps = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter((a) => a.icon)
+  const ready = apps.filter((a) => !isSoon(a)).map((a) => a.label)
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border border-hairline p-4">
+      <div className="min-w-60 flex-1">
+        <ul className="flex flex-wrap gap-2">
+          {apps.map((a) => <li key={a.value}><AppIcon src={a.icon} label={a.label} className="size-8 rounded-md" /></li>)}
+        </ul>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {ready.length ? `${ready.join(" and ")} works now, and the rest are coming soon.` : "These are coming soon. Until then, clients can log their food in Practice."}
+        </p>
+      </div>
+      <Button size="sm" variant="outline" asChild><Link href="/apps">Manage in Apps <ArrowRight /></Link></Button>
     </div>
   )
 }

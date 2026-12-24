@@ -11,7 +11,7 @@ related: set-up-a-waiver, archive-or-delete
 1. Says whether it’s for them, or for their child if they’re under 18.
 2. Answers your health questions, or chooses **I’d rather talk about it**.
 3. Adds an emergency contact, if they want to.
-4. Reads the agreement and types their name to sign. They can draw their signature too.
+4. Reads the agreement and types their name to sign. If you’ve asked for it, they draw their signature too.
 
 They can save a copy when they’ve finished. If anything changes, they can open the same link and choose **My health has changed**.
 

@@ -226,6 +226,8 @@ function Card({ title, action, table = false, children }: { title: string; actio
 
 // Our own icons sit with the logos beside them: a light tile in light mode (the bank icon's colours), a raised dark one in dark.
 const OWN_TILE = "bg-[#f1efea] text-[#57534d] ring-1 ring-black/10 ring-inset dark:bg-accent dark:text-foreground dark:ring-white/10"
+// Logos that come on white have one without it for dark mode, where they sit on the same raised tile as our own icons.
+const DARK_LOGOS = new Set(["/icons/googlecalendar.png", "/icons/googlemeet.png", "/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"])
 const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe, waiver: Signature }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
@@ -266,8 +268,9 @@ function SetupCards({ items, className }: { items: HomeData["setup"]; className:
                         the card. The icons bring a faint edge of their own; it's trimmed off so there's only ours.
                         Overlapping, each is ringed in the card's colour so the one behind reads as tucked under. */}
                     {i.logos.map((src) => (
-                      <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_var(--background)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
-                        <img src={src} alt="" className="size-full scale-[1.03] object-cover" />
+                      <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_var(--background)] dark:bg-accent after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/10">
+                        <img src={src} alt="" className={cn("size-full scale-[1.03] object-cover", DARK_LOGOS.has(src) && "dark:hidden")} />
+                        {DARK_LOGOS.has(src) ? <img src={src.replace("/icons/", "/icons/dark/")} alt="" className="hidden size-full scale-[1.03] object-cover dark:block" /> : null}
                         {/* The bank is our icon, not a brand's, so in dark mode it matches our others. */}
                         {src === "/icons/bank.svg" ? <span className={cn("absolute inset-0 hidden place-items-center rounded-[inherit] dark:grid", OWN_TILE)}><Landmark className="size-[18px]" /></span> : null}
                       </span>

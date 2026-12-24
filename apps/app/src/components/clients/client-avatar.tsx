@@ -2,11 +2,15 @@ import { LIGHT_ICONS } from "@/lib/clients"
 import { TINTED, initials, tint } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export function ClientAvatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
+/** The neutral ground for a coach's or practice's initials: the colours belong to clients. */
+export const NEUTRAL = "bg-[#e3dfd8] text-[#1f1e1c]/80 dark:bg-[#3a3733] dark:text-[#ece9e3]"
+
+/** Someone's photo, or their initials: in their own colour for a client, neutral for a `coach`. */
+export function ClientAvatar({ name, src, coach = false, className }: { name: string; src?: string | null; coach?: boolean; className?: string }) {
   return (
     <span
-      className={cn("grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold", !src && TINTED, className)}
-      style={src ? undefined : tint(name)}
+      className={cn("grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-semibold", !src && (coach ? NEUTRAL : TINTED), className)}
+      style={src || coach ? undefined : tint(name)}
     >
       {src ? <img src={src} alt="" className="size-full object-cover" /> : initials(name)}
     </span>

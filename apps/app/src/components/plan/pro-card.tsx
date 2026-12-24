@@ -69,7 +69,7 @@ function Profile() {
   return (
     <div className="grid h-full content-start justify-items-center gap-2 rounded-t-xl border border-b-0 border-hairline mask-[linear-gradient(#000_80%,transparent)]">
       <span className="flex w-full items-center justify-center gap-1 border-b border-hairline py-1.5 text-[10px]"><Lock className="size-2.5 text-subtle" />jesscarter.com</span>
-      <span className="flex items-center gap-1.5 self-center font-medium"><ClientAvatar name="Jess Carter" className="size-5 text-[8px]" />Jess Carter</span>
+      <span className="flex items-center gap-1.5 self-center font-medium"><ClientAvatar coach name="Jess Carter" className="size-5 text-[8px]" />Jess Carter</span>
       <span className="w-[calc(100%-1.5rem)] rounded-md bg-primary py-1 text-center text-[10px] font-medium text-primary-foreground">Work with me</span>
       <span className="flex items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-[10px] whitespace-nowrap text-subtle">
         <EyeOff className="size-3" />Powered by <PracticeLogo className="h-[.7em] w-auto" />Practice

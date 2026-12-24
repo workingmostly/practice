@@ -180,7 +180,7 @@ function QualificationRow({
           </label>
         )}
         <label className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <Switch checked={q.published} onCheckedChange={(v) => onEdit({ published: v })} /> Show on profile
+          <Switch live checked={q.published} onCheckedChange={(v) => onEdit({ published: v })} /> Show on profile
         </label>
       </div>
 

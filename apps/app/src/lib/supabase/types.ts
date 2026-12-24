@@ -1714,6 +1714,7 @@ export type Database = {
       waivers: {
         Row: {
           agreement: string
+          draw_signature: boolean
           questions: Json
           updated_at: string
           version: number
@@ -1722,6 +1723,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           agreement: string
+          draw_signature?: boolean
           questions: Json
           updated_at?: string
           version?: number
@@ -1729,6 +1731,7 @@ export type Database = {
         }
         Update: {
           agreement?: string
+          draw_signature?: boolean
           questions?: Json
           updated_at?: string
           version?: number

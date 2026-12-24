@@ -1,3 +1,19 @@
+/* The light and dark button. The theme itself is set in the page's head, before anything is drawn. */
+(function () {
+  'use strict'
+  var root = document.documentElement, button = document.querySelector('[data-theme-toggle]'), icon = document.querySelector('link[rel=icon]'), light = icon && icon.getAttribute('href')
+  if (!button) return
+  var show = function () {
+    var dark = root.dataset.theme === 'dark'
+    button.setAttribute('aria-pressed', String(dark))
+    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode'
+    if (icon) icon.setAttribute('href', dark ? '/icons/tab-dark.svg' : light)
+  }
+  button.addEventListener('click', function () { window.setHelpTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') })
+  new MutationObserver(show).observe(root, { attributeFilter: ['data-theme'] })
+  show()
+})();
+
 /* Help centre search. Everything happens in the browser: nothing anyone types is sent anywhere. */
 (function () {
   'use strict'

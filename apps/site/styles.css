@@ -1248,10 +1248,11 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .ring { position: relative; width: 160px; height: 160px; margin: 14px auto 16px; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 13; stroke-linecap: round; }
-.ring__bg { stroke: #F1EEE9; }
-.ring__p { stroke: #F0A27A; stroke-dasharray: 32 100; stroke-dashoffset: 0; }
-.ring__c { stroke: #8DB3E8; stroke-dasharray: 36 100; stroke-dashoffset: -35; }
-.ring__f { stroke: #F2CC63; stroke-dasharray: 25 100; stroke-dashoffset: -74; }
+/* Protein 34%, carbs 38% and fat 28% of the calories. A round end adds 2.2 to each end of a line, so each starts
+   2.8 in and stops 2.8 short of its share, which leaves the same small gap between all three. */
+.ring__p { stroke: #F0A27A; stroke-dasharray: 28.4 100; stroke-dashoffset: -2.8; }
+.ring__c { stroke: #8DB3E8; stroke-dasharray: 32.4 100; stroke-dashoffset: -36.8; }
+.ring__f { stroke: #F2CC63; stroke-dasharray: 22.4 100; stroke-dashoffset: -74.8; }
 .ring > span { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.15; }
 .ring > span b { font-size: 26px; font-weight: 600; letter-spacing: -.03em; color: var(--ink); }
 .ring > span small { font-size: 11.5px; color: var(--grey); }

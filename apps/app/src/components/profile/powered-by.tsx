@@ -19,7 +19,7 @@ export function PoweredBy({ shown, plan, onChange }: { shown: boolean; plan: Pla
         <span className="font-medium">Show “Powered by Practice”</span>
         {plan.live ? null : <span className="text-muted-foreground"> · Hide it with Pro</span>}
       </label>
-      <Switch id="powered-by" checked={shown || !plan.live} disabled={!plan.live && !plan.owner} onCheckedChange={change} />
+      <Switch live id="powered-by" checked={shown || !plan.live} disabled={!plan.live && !plan.owner} onCheckedChange={change} />
     </div>
   )
 }

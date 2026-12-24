@@ -5,6 +5,7 @@ import { env } from "@/lib/env"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
 import type { Tables } from "@/lib/supabase/types"
+import { waiverState, type Answer, type Health, type WaiverState } from "@/lib/waivers"
 
 export type ClientRow = {
   id: string
@@ -22,6 +23,8 @@ export type ClientRow = {
   nutrition: { id: string; name: string; calories: number | null; protein: number | null } | null
   nextSession: { at: string; label: string } | null
   createdAt: string
+  /** Null until the practice has set up a waiver. */
+  waiver: WaiverState | null
 }
 
 type Joined = Tables<"clients"> & {
@@ -33,7 +36,7 @@ type Joined = Tables<"clients"> & {
 export async function listClients(): Promise<ClientRow[]> {
   const { supabase, wsId, workspace } = await getScope()
   const now = new Date()
-  const [{ data: clients }, { data: events }] = await Promise.all([
+  const [{ data: clients }, { data: events }, { data: waiver }, { data: signed }] = await Promise.all([
     supabase
       .from("clients")
       .select("*, client_programs(is_current, programs(id, name)), client_nutrition(is_current, nutrition_plans(id, name, calories, protein_g))")
@@ -48,8 +51,12 @@ export async function listClients(): Promise<ClientRow[]> {
       .gte("starts_at", now.toISOString())
       .order("starts_at")
       .limit(1000),
+    supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
+    supabase.from("signed_waivers").select("client_id, signed_at, needs_review").eq("workspace_id", wsId).order("signed_at", { ascending: false }).limit(1000),
   ])
 
+  const latest = new Map<string, { signed_at: string; needs_review: boolean }>()
+  for (const s of signed ?? []) if (!latest.has(s.client_id)) latest.set(s.client_id, s)
   const next = new Map<string, string>()
   for (const e of events ?? []) if (e.client_id && !next.has(e.client_id)) next.set(e.client_id, e.starts_at)
 
@@ -73,6 +80,7 @@ export async function listClients(): Promise<ClientRow[]> {
       nutrition: plan ? { id: plan.id, name: plan.name, calories: plan.calories, protein: plan.protein_g } : null,
       nextSession: at ? { at, label: formatWhen(at, workspace.timezone, now) } : null,
       createdAt: c.created_at,
+      waiver: waiver ? waiverState(latest.get(c.id), now) : null,
     }
   })
 }
@@ -93,7 +101,7 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
@@ -114,6 +122,9 @@ export async function getClientDetail(id: string) {
     // Two weeks of what they've logged from their nutrition link.
     supabase.from("nutrition_logs").select("id, day, meal, name, calories, protein_g, carbs_g, fat_g")
       .eq("client_id", id).gte("day", new Date(now.getTime() - 14 * 86400_000).toISOString().slice(0, 10)).order("created_at").limit(1000),
+    supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
+    supabase.from("signed_waivers").select("id, signed_at, signer_name, signed_as, document, health, answers, emergency_name, emergency_phone, needs_review, reviewed_at")
+      .eq("client_id", id).order("signed_at", { ascending: false }).limit(1).maybeSingle(),
     listAssignables(),
   ])
   if (!client) return null
@@ -127,6 +138,17 @@ export async function getClientDetail(id: string) {
     nutritionHistory: nutrition.data ?? [],
     nutritionLink: `${env.siteUrl}/n/${client.nutrition_token}`,
     foods: foods.data ?? [],
+    waiver: {
+      ready: Boolean(waiver.data),
+      link: `${env.siteUrl}/s/${client.waiver_token}`,
+      state: waiverState(signed.data, now),
+      latest: signed.data ? {
+        ...signed.data,
+        health: signed.data.health as Health,
+        answers: signed.data.answers as unknown as Answer[] | null,
+        document: signed.data.document as unknown as { agreement: string; rights: string; party: string; consent: string | null },
+      } : null,
+    },
     checkIns: (checkIns.data ?? []).map((c) => ({ ...c, status: checkInStatus(c.status, c.scheduled_at) })),
     invoices: invoices.data ?? [],
     subscriptions: subscriptions.data ?? [],

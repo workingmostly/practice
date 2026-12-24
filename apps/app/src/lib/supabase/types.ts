@@ -254,6 +254,7 @@ export type Database = {
           notes: string | null
           nutrition_app: string | null
           nutrition_token: string
+          waiver_token: string
           phone: string | null
           preferred_contact: string | null
           started_on: string | null
@@ -275,6 +276,7 @@ export type Database = {
           notes?: string | null
           nutrition_app?: string | null
           nutrition_token?: string
+          waiver_token?: string
           phone?: string | null
           preferred_contact?: string | null
           started_on?: string | null
@@ -295,6 +297,7 @@ export type Database = {
           notes?: string | null
           nutrition_app?: string | null
           nutrition_token?: string
+          waiver_token?: string
           phone?: string | null
           preferred_contact?: string | null
           started_on?: string | null
@@ -1552,6 +1555,109 @@ export type Database = {
           },
         ]
       }
+      signed_waivers: {
+        Row: {
+          answers: Json | null
+          client_id: string
+          document: Json
+          emergency_name: string | null
+          emergency_phone: string | null
+          health: string
+          id: string
+          needs_review: boolean
+          reviewed_at: string | null
+          reviewed_by: string | null
+          signed_as: string
+          signed_at: string
+          signer_name: string
+          withdrawn_at: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: Json | null
+          client_id: string
+          document: Json
+          emergency_name?: string | null
+          emergency_phone?: string | null
+          health: string
+          id?: string
+          needs_review?: boolean
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          signed_as: string
+          signed_at?: string
+          signer_name: string
+          withdrawn_at?: string | null
+          workspace_id: string
+        }
+        Update: {
+          answers?: Json | null
+          client_id?: string
+          document?: Json
+          emergency_name?: string | null
+          emergency_phone?: string | null
+          health?: string
+          id?: string
+          needs_review?: boolean
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          signed_as?: string
+          signed_at?: string
+          signer_name?: string
+          withdrawn_at?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signed_waivers_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signed_waivers_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waivers: {
+        Row: {
+          agreement: string
+          questions: Json
+          updated_at: string
+          version: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreement: string
+          questions: Json
+          updated_at?: string
+          version?: number
+          workspace_id: string
+        }
+        Update: {
+          agreement?: string
+          questions?: Json
+          updated_at?: string
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waivers_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nutrition_logs: {
         Row: {
           calories: number
@@ -1846,6 +1952,10 @@ export type Database = {
       get_shared_nutrition: { Args: { p_token: string; p_day: string }; Returns: Json }
       log_shared_food: { Args: { p_token: string; p_day: string; p_meal: string; p_name: string; p_calories: number; p_protein: number | null; p_carbs: number | null; p_fat: number | null }; Returns: string }
       remove_shared_food: { Args: { p_token: string; p_id: string }; Returns: boolean }
+      get_shared_waiver: { Args: { p_token: string }; Returns: Json }
+      sign_shared_waiver: { Args: { p_token: string; p_version: number; p_signer: string; p_signed_as: string; p_answers: Json | null; p_consent: boolean; p_emergency_name: string | null; p_emergency_phone: string | null }; Returns: undefined }
+      withdraw_shared_waiver: { Args: { p_token: string }; Returns: boolean }
+      review_waiver: { Args: { p_id: string }; Returns: boolean }
       get_shared_program: { Args: { p_token: string }; Returns: Json }
       handle_available: { Args: { p_handle: string }; Returns: boolean }
       handle_reserved: { Args: { p_handle: string }; Returns: boolean }

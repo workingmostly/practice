@@ -13,7 +13,7 @@ export async function getNavMeta(): Promise<NavMeta> {
   const now = new Date()
   const { tomorrow } = periodStarts(now, workspace.timezone)
 
-  const [inbox, next, unpaid] = await Promise.all([
+  const [inbox, next, unpaid, health] = await Promise.all([
     supabase.from("inbox_items").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).is("read_at", null).is("archived_at", null),
     supabase.from("events").select("title, kind, starts_at")
@@ -21,10 +21,16 @@ export async function getNavMeta(): Promise<NavMeta> {
       .lt("starts_at", tomorrow.toISOString()).order("starts_at").limit(1).maybeSingle(),
     supabase.from("invoices").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).in("status", ["open", "failed"]),
+    // Clients whose waiver has something to talk through. Only their latest counts: signing again replaces it.
+    supabase.from("signed_waivers").select("client_id, needs_review, clients!inner(status)")
+      .eq("workspace_id", wsId).eq("clients.status", "active").order("signed_at", { ascending: false }).limit(1000),
   ])
 
   const meta: NavMeta = {}
   if (inbox.count) meta.inbox = String(inbox.count)
+  const seen = new Set<string>()
+  const toReview = (health.data ?? []).filter((s) => !seen.has(s.client_id) && seen.add(s.client_id) && s.needs_review).length
+  if (toReview) meta.clients = String(toReview)
   if (next.data) {
     const label = next.data.kind === "check_in" ? "Check-in" : next.data.kind === "session" ? "Session" : next.data.kind === "consult" ? "Consult" : "Next"
     meta.calendar = `${label} ${formatTime(next.data.starts_at, workspace.timezone)}`

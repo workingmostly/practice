@@ -16,7 +16,7 @@ export async function getHome() {
   const weeks = weekStarts(now, workspace.timezone, WEEKS)
   const months = monthStarts(now, workspace.timezone, MONTHS)
 
-  const [active, weekSessions, paid, outstanding, enquiries, clientStarts, enquiryHistory, requests, upcoming, google, stripe, clientCount, programCount, planCount, bank, contentCount] = await Promise.all([
+  const [active, weekSessions, paid, outstanding, enquiries, clientStarts, enquiryHistory, requests, upcoming, google, stripe, clientCount, programCount, planCount, bank, contentCount, waiver] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
     // Sessions this week: coaching sessions and check-ins on the calendar, in person or on a call.
     supabase.from("events").select("ends_at").eq("workspace_id", wsId).in("kind", ["session", "check_in"]).neq("status", "cancelled")
@@ -41,6 +41,7 @@ export async function getHome() {
     supabase.from("nutrition_plans").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("bank_accounts").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
+    supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
   ])
   // Nutrition-only practices are asked for a nutrition plan instead of a training plan.
   const training = coachesTraining(toOffers(workspace.offers))
@@ -104,6 +105,10 @@ export async function getHome() {
       } : {
         key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets, then give the plan to clients.",
         cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition", logos: [] as string[],
+      },
+      {
+        key: "waiver", label: "Set up your waiver", description: "Health questions and an agreement for clients to sign before they start.",
+        cta: "Set up waiver", done: Boolean(waiver.data), href: "/settings?tab=waiver", logos: [] as string[],
       },
       {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { Download } from "lucide-react"
 import { AppIcon, ClientAvatar } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
+import { WaiverSettings } from "@/components/waivers/waiver-settings"
 import { AddSeatsButton } from "@/components/plan/plan-buttons"
 import { PlanPage } from "@/components/plan/plan-page"
 import { ProBadge } from "@/components/plan/pro-badge"
@@ -23,12 +24,14 @@ import { env } from "@/lib/env"
 import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { toOffers } from "@/lib/offers"
+import { defaultWaiver, type Question } from "@/lib/waivers"
 
 export const metadata: Metadata = { title: "Settings" }
 
-/** Settings in five tabs, so each is short: the practice itself, what it pays for Practice, apps it's connected to, AI assistants, and data. */
+/** Settings in six tabs, so each is short: the practice itself, the waiver clients sign, what it pays for Practice, apps it's connected to, AI assistants, and data. */
 const TABS = [
   { v: "general", l: "General" },
+  { v: "waiver", l: "Waiver" },
   { v: "subscription", l: "Subscription" },
   { v: "connections", l: "Connections" },
   { v: "ai", l: "AI assistants" },
@@ -65,7 +68,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/settings">
       </PageHeader>
       <PageBody className="max-w-3xl">
         <Suspense key={tab} fallback={<div className="grid gap-6"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-40 rounded-xl" /></div>}>
-          {tab === "general" ? <General /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
+          {tab === "general" ? <General /> : tab === "waiver" ? <Waiver /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
         </Suspense>
       </PageBody>
     </>
@@ -130,6 +133,20 @@ async function General() {
         </ul>
       </Section>
     </div>
+  )
+}
+
+/** What clients sign before they start. Ours to begin with, until the coach saves it as their own. */
+async function Waiver() {
+  const { supabase, wsId, workspace } = await getScope()
+  const { data, error } = await supabase.from("waivers").select("agreement, questions").eq("workspace_id", wsId).maybeSingle()
+  // Not the starting wording, or saving it would replace their own.
+  if (error) throw new Error("Couldn't load the waiver")
+  const initial = data ? { agreement: data.agreement, questions: data.questions as unknown as Question[] } : defaultWaiver(toOffers(workspace.offers))
+  return (
+    <Section id="waiver" title="Waiver" description="What clients answer and sign before they start. They each get a private link, on their profile under Clients.">
+      <WaiverSettings practice={workspace.name} initial={initial} live={Boolean(data)} owner={workspace.role === "owner"} />
+    </Section>
   )
 }
 

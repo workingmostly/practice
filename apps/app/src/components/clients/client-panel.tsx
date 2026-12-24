@@ -24,6 +24,7 @@ import { INTERVAL_NOUN, type Interval } from "@/lib/subscriptions"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { ClientForm } from "./client-form"
 import { CopyNutritionLink } from "@/components/nutrition/copy-link"
+import { ClientWaiver } from "@/components/waivers/client-waiver"
 import { FoodLog } from "@/components/nutrition/food-log"
 import { PhotoButton } from "./client-photo"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
@@ -269,7 +270,7 @@ export function ClientProfile({
           <Button size="sm" variant="outline" asChild>
             <Link href={`/billing?new=1&client=${client.id}`}>Request payment</Link>
           </Button>
-          <ClientMenu id={client.id} status={client.status} onDeleted={onDeleted ?? (() => router.push("/clients"))} />
+          <ClientMenu id={client.id} status={client.status} signed={Boolean(detail.waiver.latest)} onDeleted={onDeleted ?? (() => router.push("/clients"))} />
         </div>
       </div>
 
@@ -292,7 +293,7 @@ export function ClientProfile({
   )
 }
 
-function ClientMenu({ id, status, onDeleted }: { id: string; status: string; onDeleted: () => void }) {
+function ClientMenu({ id, status, signed, onDeleted }: { id: string; status: string; signed: boolean; onDeleted: () => void }) {
   const [pending, start] = useTransition()
   const change = (to: "active" | "archived", done: string) => start(async () => {
     const res = await setStatus(id, to)
@@ -321,7 +322,9 @@ function ClientMenu({ id, status, onDeleted }: { id: string; status: string; onD
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => {
-            if (!confirm("Delete this client and everything stored about them? This can't be undone.")) return
+            if (!confirm(signed
+              ? "Delete this client and everything stored about them, including their signed waiver? This can't be undone. An injury claim can be made up to three years later, or longer for under-18s, so you may want to archive them instead."
+              : "Delete this client and everything stored about them? This can't be undone.")) return
             start(async () => { const { monthly } = await deleteClient(id); planToast("Client deleted", monthly); onDeleted() })
           }}
         >
@@ -366,6 +369,8 @@ function Overview({ detail }: { detail: ClientDetail }) {
         {showNutrition ? <Stat label="Nutrition" value={plan ? (plan.calories ? `${plan.calories} kcal` : plan.name) : "Not set"} sub={plan?.protein_g ? `${plan.protein_g}g protein` : null} /> : null}
         <Stat label="Next session" value={detail.events[0]?.when ?? "None booked"} sub={detail.events[0]?.title ?? null} />
       </div>
+
+      <Section title="Waiver"><ClientWaiver detail={detail} /></Section>
 
       <Section title="Upcoming">
         {detail.events.length ? (

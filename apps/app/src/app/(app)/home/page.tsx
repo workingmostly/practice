@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Plus, Salad, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Plus, Salad, Signature, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
 import { EventIcon } from "@/components/calendar/event-icon"
 import { eventLook } from "@/components/calendar/event-kinds"
 import { ClientAvatar } from "@/components/clients/client-avatar"
@@ -199,7 +199,7 @@ function Card({ title, action, children }: { title: string; action?: React.React
 }
 
 /** The empty state inside a Home card: centred in whatever space the card has. */
-const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe }
+const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe, waiver: Signature }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
   const done = items.filter((i) => i.done).length
@@ -213,11 +213,11 @@ function Setup({ items }: { items: HomeData["setup"] }) {
           <p className="text-sm text-muted-foreground">{done} of {items.length} done. Each step takes a couple of minutes.</p>
         </div>
       </div>
-      <ul className="mt-4 grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {items.map((i) => {
           const Icon = SETUP_ICONS[i.key]
           return (
-            <li key={i.key}>
+            <li key={i.key} className="sm:last:odd:col-span-2">
               <Link
                 href={i.href}
                 className={cn(

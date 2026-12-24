@@ -114,7 +114,7 @@ export function ClientsTable({ rows, offers, mini }: { rows: ClientRow[]; offers
                         <ClientAvatar name={r.name} src={r.avatarUrl} />
                         <div className="min-w-0">
                           <div className="truncate font-medium">{r.name}</div>
-                          {r.status !== "active" ? <StatusPill status={r.status} className="mt-0.5" /> : null}
+                          {r.status !== "active" ? <StatusPill status={r.status} className="mt-0.5" /> : mini ? null : <WaiverNote state={r.waiver} />}
                         </div>
                       </div>
                     </td>
@@ -158,6 +158,7 @@ export function ClientsTable({ rows, offers, mini }: { rows: ClientRow[]; offers
                       <Apps r={r} offers={offers} />
                     </div>
                     <div className="truncate text-sm text-muted-foreground">{r.goals.join(", ") || "No goals yet"}</div>
+                    {r.status === "active" && !mini ? <WaiverNote state={r.waiver} /> : null}
                     <div className="mt-1 text-xs text-muted-foreground">
                       {r.nextSession ? `Next: ${r.nextSession.label}` : "No session booked"}
                       {training && r.program ? ` · ${r.program.name}` : ""}
@@ -209,6 +210,14 @@ function Contact({ r }: { r: ClientRow }) {
       Message
     </a>
   )
+}
+
+/** Only when there's something to do, so it goes quiet once everyone's signed. */
+function WaiverNote({ state }: { state: ClientRow["waiver"] }) {
+  if (!state || state === "signed") return null
+  return state === "review"
+    ? <div className="text-xs text-brand-text">Health to talk through</div>
+    : <div className="text-xs text-muted-foreground">{state === "due" ? "Waiver due an update" : "Waiver not signed"}</div>
 }
 
 /** The first two goals as chips, then a count of the rest. */

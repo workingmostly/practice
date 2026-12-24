@@ -278,6 +278,9 @@ function PracticeStep({ name, setName, handle, setHandle, photo, setPhoto, fullN
         </div>
       </div>
       <Foot error={error} pending={pending} label="Continue" disabled={!name.trim() || !handle || check?.ok === false} />
+      <p className="mt-3 text-center text-xs text-muted-foreground">
+        By continuing, you agree to our <a href="https://ourpractice.co/terms.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Terms</a>. See how we use your information in our <a href="https://ourpractice.co/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Privacy policy</a>.
+      </p>
     </form>
   )
 }

@@ -127,7 +127,7 @@ export function ClientsTable({ rows, offers, mini }: { rows: ClientRow[]; offers
                       </td>
                     ) : null}
                     <td className="px-3"><Apps r={r} offers={offers} /></td>
-                    <td className="max-w-64 px-3">{r.goals.length ? <GoalChips goals={r.goals} /> : <Muted>No goals yet</Muted>}</td>
+                    <td className="max-w-64 px-3">{r.goals.length ? <GoalChips goals={r.goals} /> : <Muted>–</Muted>}</td>
                     {nutrition ? (
                       <td className="px-3 whitespace-nowrap">
                         {r.nutrition ? (

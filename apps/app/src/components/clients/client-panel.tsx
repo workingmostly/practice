@@ -284,7 +284,7 @@ export function ClientProfile({
           </TabsList>
         </div>
         <div className={cn("py-5", pad, page && "max-w-4xl")}>
-          <TabsContent value="overview"><Overview detail={detail} /></TabsContent>
+          <TabsContent value="overview"><Overview detail={detail} onTab={setTab} /></TabsContent>
           <TabsContent value="program"><ProgramTab detail={detail} /></TabsContent>
           <TabsContent value="nutrition"><NutritionTab detail={detail} /></TabsContent>
           <TabsContent value="check-ins"><CheckInsTab detail={detail} /></TabsContent>
@@ -354,7 +354,7 @@ function Empty({ icon, children }: { icon: LucideIcon; children: string }) {
   return <EmptyState icon={icon} title={children} size="compact" className="max-w-none rounded-lg border border-dashed border-hairline py-6" />
 }
 
-function Overview({ detail }: { detail: ClientDetail }) {
+function Overview({ detail, onTab }: { detail: ClientDetail; onTab: (tab: string) => void }) {
   const { client } = detail
   const training = appOf(TRAINING_APPS, client.training_app)
   const nutritionApp = appOf(NUTRITION_APPS, client.nutrition_app)
@@ -373,7 +373,13 @@ function Overview({ detail }: { detail: ClientDetail }) {
         <Stat label="Next session" value={detail.events[0]?.when ?? "None booked"} sub={detail.events[0]?.title ?? null} />
       </div>
 
-      <Section title="Waiver"><ClientWaiver detail={detail} /></Section>
+      {detail.waiver.ready ? <Section title="Waiver"><ClientWaiver detail={detail} /></Section> : null}
+
+      {showTraining && detail.workouts.length ? (
+        <Section title="Latest workouts" action={<Button size="sm" variant="ghost" onClick={() => onTab("program")}>See all</Button>}>
+          <WorkoutHistory workouts={detail.workouts.slice(0, 3)} timezone={detail.timezone} />
+        </Section>
+      ) : null}
 
       <Section title="Upcoming">
         {detail.events.length ? (
@@ -434,6 +440,9 @@ function Overview({ detail }: { detail: ClientDetail }) {
           </dl>
         )}
       </Section>
+
+      {/* Optional, so it only takes the top spot once the practice uses it. */}
+      {detail.waiver.ready ? null : <Section title="Waiver"><ClientWaiver detail={detail} /></Section>}
 
       {detail.shares.length || detail.folders.length ? (
         <Section title="Shared content">

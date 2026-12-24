@@ -26,7 +26,6 @@ import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { toSettings } from "@/lib/notifications"
 import { pushConfigured } from "@/lib/notify"
-import { usesStrong } from "@/lib/strong"
 import { toOffers } from "@/lib/offers"
 import { defaultWaiver, type Question } from "@/lib/waivers"
 
@@ -175,8 +174,6 @@ async function Connections() {
     supabase.from("integrations").select("provider, status, account_label, last_error").eq("workspace_id", wsId),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
   ])
-  // Strong can't be connected: plans get there by link, which is offered unless the practice chose only other apps.
-  const strongOffered = usesStrong(workspace.apps)
   return (
     <div className="grid gap-10">
       <GoogleResult />
@@ -193,13 +190,13 @@ async function Connections() {
                     <div className="flex items-center gap-2 font-medium">
                       {c.label}
                       {c.provider === "strong" ? (
-                        <StatusBadge on={strongOffered}>{strongOffered ? "No setup needed" : "Not added"}</StatusBadge>
+                        <StatusBadge on>No setup needed</StatusBadge>
                       ) : <StatusBadge on={connected}>{connected ? `Connected${row?.account_label ? ` · ${row.account_label}` : ""}` : "Not connected"}</StatusBadge>}
                     </div>
                     <div className="text-sm text-muted-foreground">{row?.last_error ?? c.detail}</div>
                   </div>
                   {c.provider === "strong" ? (
-                    <Button size="sm" variant="outline" asChild><Link href="/apps?tab=training">{strongOffered ? "Details" : "Add in Apps"}</Link></Button>
+                    <Button size="sm" variant="outline" asChild><Link href="/apps?tab=training">Details</Link></Button>
                   ) : c.provider === "stripe" ? (
                     <Button size="sm" variant="outline" asChild><Link href={connected ? "/billing" : "/billing?tab=methods"}>{connected ? "Billing" : stripeConfigured() ? "Connect" : "Details"}</Link></Button>
                   ) : connected && owner ? (
@@ -215,7 +212,7 @@ async function Connections() {
           </ul>
           {group.title !== "Business" ? (
             <p className="text-sm text-muted-foreground">
-              Choose every app your practice works with, and see how to keep up with clients in each, in{" "}
+              See every app Practice works with, and what’s coming, in{" "}
               <Link href="/apps" className="underline underline-offset-2">Apps</Link>.
             </p>
           ) : null}

@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Play, Plus } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
-import { PageHeader } from "@/components/page-header"
 import { AppsCallout } from "@/components/apps/apps-callout"
+import { PageHeader } from "@/components/page-header"
 import { NewProgram } from "@/components/programs/new-program"
 import { TemplateGallery } from "@/components/training/template-gallery"
 import { TemplateLabel } from "@/components/training/template-label"
@@ -32,9 +32,7 @@ export default function Page() {
         }
       />
       <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
-        <Suspense fallback={null}>
-          <AppsCallout kind="training" />
-        </Suspense>
+        <AppsCallout kind="training" />
         <Suspense fallback={<GridSkeleton />}>
           <Programs />
         </Suspense>

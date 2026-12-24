@@ -97,14 +97,15 @@ function AssistantsArt() {
   const tile = "size-6 rounded-[7px] bg-white shadow-[0_1px_2px_rgba(0,0,0,.12)] ring-1 ring-black/5"
   const bubble = "rounded-[10px] px-2 py-1 text-[10.5px] leading-tight shadow-[0_1px_2px_rgba(0,0,0,.08)]"
   return (
-    <div aria-hidden className="flex flex-col gap-1.5 bg-muted/40 bg-[radial-gradient(circle_at_1px_1px,rgba(17,17,17,.07)_1px,transparent_0)] bg-[length:10px_10px] px-3 pt-3 pb-2.5">
+    <div aria-hidden className="flex flex-col gap-1.5 bg-muted/40 bg-[radial-gradient(circle_at_1px_1px,rgba(17,17,17,.07)_1px,transparent_0)] bg-[length:10px_10px] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,.09)_1px,transparent_0)] px-3 pt-3 pb-2.5">
       <div className="flex items-center gap-1.5">
         <span className="flex">
           <img src="/icons/claude.png" alt="" className={tile} />
           <img src="/icons/chatgpt.png" alt="" className={`${tile} -ml-1`} />
         </span>
         <span className="w-3 border-t border-dashed border-muted-foreground/50" />
-        <img src="/apple-icon.png" alt="" className={tile} />
+        <img src="/apple-icon.png" alt="" className={`${tile} dark:hidden`} />
+        <img src="/icons/practice-dark.svg" alt="" className={`${tile} hidden dark:block dark:ring-white/15`} />
       </div>
       <div className={`${bubble} mr-4 self-start rounded-bl-[3px] bg-white ring-1 ring-black/5 dark:bg-foreground/10 dark:ring-white/10`}>Who missed a check-in?</div>
       <div className={`${bubble} ml-4 self-end rounded-br-[3px] bg-[#e9e6e0] text-foreground/90 dark:bg-foreground/18`}>

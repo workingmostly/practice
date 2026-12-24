@@ -3,7 +3,7 @@
 import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { BookOpen, ChevronRight, LayoutGrid, LifeBuoy, MessageSquareHeart, Search, Settings } from "lucide-react"
+import { ChevronRight, LayoutGrid, LifeBuoy, Mail, MessageSquareHeart, Search, Settings } from "lucide-react"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { ALL_NAV, HELP_URL, MOBILE_TABS, NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
@@ -98,8 +98,8 @@ function TabBar({ meta, offers, pathname }: BarProps & { pathname: string }) {
           </Suspense>
           <ul className="mt-3 overflow-hidden rounded-2xl bg-muted/60">
             <MoreRow href="/settings" icon={<Settings />} label="Settings" active={pathname.startsWith("/settings")} onNavigate={() => setMore(false)} />
-            <MoreRow href={HELP_URL} icon={<BookOpen />} label="Help centre" external onNavigate={() => setMore(false)} />
-            <MoreButton icon={<LifeBuoy />} label="Support" onClick={() => { setMore(false); openFeedback("support") }} />
+            <MoreRow href={HELP_URL} icon={<LifeBuoy />} label="Help centre" external onNavigate={() => setMore(false)} />
+            <MoreButton icon={<Mail />} label="Contact support" onClick={() => { setMore(false); openFeedback("support") }} />
             <MoreButton icon={<MessageSquareHeart />} label="Feedback" onClick={() => { setMore(false); openFeedback("feedback") }} />
           </ul>
         </SheetContent>

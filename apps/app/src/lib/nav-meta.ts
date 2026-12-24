@@ -5,7 +5,7 @@ import type { NavKey } from "@/lib/nav"
 import { toOffers, type Offers } from "@/lib/offers"
 import { PRACTICE_EVENTS } from "@/lib/practice-events"
 
-export type NavMeta = Partial<Record<NavKey, string>>
+export type NavMeta = Partial<Record<NavKey, string>> & { /** How many events are still to come today, for the collapsed sidebar. */ today?: number }
 
 /** The small pills beside sidebar items: counts and the practice's next event today. */
 export async function getNavMeta(): Promise<NavMeta> {
@@ -13,12 +13,12 @@ export async function getNavMeta(): Promise<NavMeta> {
   const now = new Date()
   const { tomorrow } = periodStarts(now, workspace.timezone)
 
-  const [inbox, next, unpaid, health] = await Promise.all([
+  const [inbox, events, unpaid, health] = await Promise.all([
     supabase.from("inbox_items").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).is("read_at", null).is("archived_at", null),
     supabase.from("events").select("title, kind, starts_at")
       .eq("workspace_id", wsId).or(PRACTICE_EVENTS).neq("status", "cancelled").eq("all_day", false).gte("starts_at", now.toISOString())
-      .lt("starts_at", tomorrow.toISOString()).order("starts_at").limit(1).maybeSingle(),
+      .lt("starts_at", tomorrow.toISOString()).order("starts_at").limit(100),
     supabase.from("invoices").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).in("status", ["open", "failed"]),
     // Clients whose waiver has something to talk through. Only their latest counts: signing again replaces it.
@@ -31,9 +31,11 @@ export async function getNavMeta(): Promise<NavMeta> {
   const seen = new Set<string>()
   const toReview = (health.data ?? []).filter((s) => !seen.has(s.client_id) && seen.add(s.client_id) && s.needs_review).length
   if (toReview) meta.clients = String(toReview)
-  if (next.data) {
-    const label = next.data.kind === "check_in" ? "Check-in" : next.data.kind === "session" ? "Session" : next.data.kind === "consult" ? "Consult" : "Next"
-    meta.calendar = `${label} ${formatTime(next.data.starts_at, workspace.timezone)}`
+  const next = events.data?.[0]
+  if (next) {
+    const label = next.kind === "check_in" ? "Check-in" : next.kind === "session" ? "Session" : next.kind === "consult" ? "Consult" : "Next"
+    meta.calendar = `${label} ${formatTime(next.starts_at, workspace.timezone)}`
+    meta.today = events.data?.length
   }
   if (unpaid.count) meta.billing = `${unpaid.count} unpaid`
   return meta

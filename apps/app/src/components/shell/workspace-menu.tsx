@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { BookOpen, Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
+import { Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, Mail, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -23,12 +23,13 @@ import { sidebarFade, useSidebar } from "./sidebar-frame"
 export type WorkspaceSummary = { name: string; handle: string; logoUrl: string | null; published: boolean }
 export type UserSummary = { email: string | null; name: string | null }
 
+/** The practice's logo, or its initials. Always neutral: the colours belong to clients. */
 export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "name" | "logoUrl">; className?: string }) {
   return ws.logoUrl ? (
      
     <img src={ws.logoUrl} alt="" className={cn("size-8 rounded-[9px] object-cover", className)} />
   ) : (
-    <span className={cn("grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary text-[11px] font-semibold tracking-wide text-primary-foreground", className)}>
+    <span className={cn("grid size-8 shrink-0 place-items-center rounded-[9px] bg-[#e3dfd8] text-[11px] font-semibold tracking-wide text-[#1f1e1c]/80 dark:bg-[#3a3733] dark:text-[#ece9e3]", className)}>
       {initials(ws.name)}
     </span>
   )
@@ -83,9 +84,9 @@ export function WorkspaceMenu({ ws, user, admin = false, compact = false }: { ws
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <a href={HELP_URL} target="_blank" rel="noreferrer"><BookOpen /> Help centre</a>
+          <a href={HELP_URL} target="_blank" rel="noreferrer"><LifeBuoy /> Help centre</a>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openFeedback("support")}><LifeBuoy /> Support</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openFeedback("support")}><Mail /> Contact support</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openFeedback("feedback")}><MessageSquareHeart /> Feedback</DropdownMenuItem>
         {admin ? (
           <DropdownMenuItem asChild>

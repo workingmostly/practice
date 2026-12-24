@@ -34,23 +34,13 @@ type Props = {
   clientId?: string | null
   /** The practice's colour on a client's link. */
   accent?: string
-  /** The apps the practice offers its clients (Apps page). Those that take a program are offered here. */
-  apps?: string[]
 }
 
-/** Apps a client can copy a program into, in order. */
+/** Apps a client can copy a program into, in order. Hevy joins them once it's ready. */
 const PROGRAM_APPS = [
   { value: "strong", label: "Strong" },
-  { value: "hevy", label: "Hevy" },
 ] as const
 type ProgramApp = (typeof PROGRAM_APPS)[number]["value"]
-
-/** The practice's chosen ones, or all of them if it hasn't chosen any training app yet. */
-const offeredApps = (apps: string[] | undefined) => {
-  const chosen = PROGRAM_APPS.filter((a) => apps?.includes(a.value))
-  const choseAny = (apps ?? []).some((a) => ["strong", "hevy", "garmin"].includes(a))
-  return choseAny ? chosen : [...PROGRAM_APPS]
-}
 
 type Saved = { day: number; current: number; startedAt: number; values: DoneSet[][] }
 
@@ -109,8 +99,8 @@ const clock = (ms: number) => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`
 }
 
-function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref, onSave, clients = [], clientId = null, apps }: Props) {
-  const offered = offeredApps(apps)
+function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref, onSave, clients = [], clientId = null }: Props) {
+  const offered = PROGRAM_APPS
   const saved = useMemo(() => load(storageKey), [storageKey])
   const startDay = saved?.day ?? (initialDay != null && days[initialDay] ? initialDay : null)
   const [day, setDay] = useState<number | null>(startDay)
@@ -483,7 +473,7 @@ function SetTable({ exercise, plan, sets, last, onEdit, onTick }: {
 }
 
 function DayPicker({ title, subtitle, days, last, exitHref, offered, onPick, onGuide, guide }: {
-  offered: { value: ProgramApp; label: string }[]
+  offered: readonly { value: ProgramApp; label: string }[]
   title: string
   subtitle?: string
   days: PlayerDay[]
@@ -561,14 +551,14 @@ const asPlanDay = (d: PlayerDay): PlanDay => ({
 })
 
 /**
- * Setting the program up in Strong or Hevy: each exercise by the name it has in that app, so it's quick to
+ * Setting the program up in Strong: each exercise by the name it has in that app, so it's quick to
  * find, with its sets. For days without a link of their own: see lib/strong.ts.
  */
 function AppGuide({ open, onOpenChange, days, offered }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   days: PlayerDay[]
-  offered: { value: ProgramApp; label: string }[]
+  offered: readonly { value: ProgramApp; label: string }[]
 }) {
   const [app, setApp] = useState<ProgramApp>(offered[0].value)
   const label = offered.find((a) => a.value === app)?.label ?? app

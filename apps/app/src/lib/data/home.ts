@@ -16,7 +16,7 @@ export async function getHome() {
   const weeks = weekStarts(now, workspace.timezone, WEEKS)
   const months = monthStarts(now, workspace.timezone, MONTHS)
 
-  const [active, weekSessions, paid, outstanding, enquiries, clientStarts, enquiryHistory, requests, upcoming, google, stripe, clientCount, programCount, planCount, bank, contentCount, waiver] = await Promise.all([
+  const [active, weekSessions, paid, outstanding, enquiries, clientStarts, enquiryHistory, requests, upcoming, stripe, clientCount, programCount, planCount, bank, google, contentCount, waiver] = await Promise.all([
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId).eq("status", "active"),
     // Sessions this week: coaching sessions and check-ins on the calendar, in person or on a call.
     supabase.from("events").select("ends_at").eq("workspace_id", wsId).in("kind", ["session", "check_in"]).neq("status", "cancelled")
@@ -34,12 +34,12 @@ export async function getHome() {
     supabase.from("events").select("id, title, kind, source, starts_at, all_day, meet_url, location, clients(id, name, avatar_url), check_ins(id)").eq("workspace_id", wsId)
       .or(PRACTICE_EVENTS)
       .neq("status", "cancelled").gte("ends_at", now.toISOString()).lt("starts_at", in7.toISOString()).order("starts_at").limit(8),
-    supabase.from("integrations").select("status").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
     supabase.from("stripe_accounts").select("charges_enabled").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("clients").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("programs").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("nutrition_plans").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("bank_accounts").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
+    supabase.from("integrations").select("status").eq("workspace_id", wsId).eq("provider", "google").maybeSingle(),
     supabase.from("content_items").select("id", { count: "exact", head: true }).eq("workspace_id", wsId),
     supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
   ])
@@ -94,38 +94,42 @@ export async function getHome() {
       client: e.clients as { id: string; name: string; avatar_url: string | null } | null,
       checkInId: firstId(e.check_ins),
     })),
+    // Only what a practice can't run without: keep it to these four. Anything else goes in `extras`.
     setup: [
       {
         key: "client", label: "Add your first client", description: "Bring in a client yourself, or import a list as a CSV.",
-        cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients", logos: [] as string[],
+        cta: "Add client", done: (clientCount.count ?? 0) > 0, href: "/clients?new=1", logos: [] as string[],
       },
       training ? {
-        key: "program", label: "Build a training plan", description: "Start from a template like push / pull / legs, then make it yours.",
+        key: "program", label: "Build a training plan", description: "Start from a template, then make it yours.",
         cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/training", logos: [] as string[],
       } : {
-        key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets, then give the plan to clients.",
+        key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets for your clients.",
         cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition", logos: [] as string[],
       },
       {
-        key: "waiver", label: "Set up your waiver", description: "Health questions and an agreement for clients to sign before they start.",
-        cta: "Set up waiver", done: Boolean(waiver.data), href: "/settings?tab=waiver", logos: [] as string[],
+        // Either way of getting paid counts: card payments through Stripe, or bank transfers.
+        key: "payments", label: "Choose how you get paid", description: "By card with Stripe, or by bank transfer.",
+        cta: "Set up payments", done: Boolean(stripe.data?.charges_enabled) || Boolean(bank.data), href: "/billing?tab=methods", logos: ["/icons/stripe.png", "/icons/bank.svg"],
       },
       {
         key: "profile", label: "Publish your profile", description: "A public page with your services and an enquiry form.",
         cta: "Edit profile", done: workspace.profile_published, href: "/profile", logos: [] as string[],
       },
+    ],
+    // Worth having, but nobody needs them. Offered once the essentials are done.
+    extras: [
       {
         key: "google", label: "Connect Google", description: "Sync your calendar and add Meet links to check-ins.",
         cta: "Connect", done: google.data?.status === "connected", href: "/calendar", logos: ["/icons/googlecalendar.png", "/icons/googlemeet.png"],
       },
       {
-        // Either way of getting paid counts: card payments through Stripe, or bank transfers.
-        key: "stripe", label: "Connect Stripe or add a bank account", description: "Send payment links, or take bank transfers. Money goes straight to you.",
-        cta: "Set up payments", done: Boolean(stripe.data?.charges_enabled) || Boolean(bank.data), href: "/billing?tab=methods", logos: ["/icons/stripe.png", "/icons/bank.svg"],
+        key: "content", label: "Add some content", description: "Share guides and videos from Docs, Notion or YouTube.",
+        cta: "Add content", done: (contentCount.count ?? 0) > 0, href: "/content", logos: ["/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"],
       },
       {
-        key: "content", label: "Add some content", description: "Share guides, recipes and videos with your clients from Docs, Notion or YouTube.",
-        cta: "Add content", done: (contentCount.count ?? 0) > 0, href: "/content", logos: ["/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"],
+        key: "waiver", label: "Set up a waiver", description: "Health questions and an agreement for clients to sign before they start.",
+        cta: "Set up waiver", done: Boolean(waiver.data), href: "/settings?tab=waiver", logos: [] as string[],
       },
     ],
   }

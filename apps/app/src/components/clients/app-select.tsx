@@ -2,11 +2,11 @@
 
 import { CircleSlash, Ellipsis } from "lucide-react"
 import { IconSelect, OptionTile, type IconOption } from "@/components/ui/icon-select"
-import { CONTACT_METHODS, LIGHT_ICONS, NUTRITION_APPS, STATUSES, TRAINING_APPS } from "@/lib/clients"
+import { CONTACT_METHODS, LIGHT_ICONS, NUTRITION_APPS, STATUSES, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { ContactIcon } from "./contact-icon"
 import { StatusPill } from "./status-pill"
 
-type App = { readonly value: string; readonly label: string; readonly icon: string | null }
+type App = { readonly value: string; readonly label: string; readonly icon: string | null; readonly soon?: boolean }
 
 export function appOption(a: App): IconOption {
   if (a.value === "none") return { value: a.value, label: "Doesn't use one", icon: <OptionTile><CircleSlash /></OptionTile> }
@@ -19,6 +19,9 @@ const extras = (apps: readonly App[]) => apps.filter((a) => a.value === "other" 
 
 /** The app a client uses, with each app's logo. Posts with the form like a native select. */
 export function AppSelect({ id, name, apps, defaultValue }: { id: string; name: string; apps: readonly App[]; defaultValue: string | null }) {
+  // One a client was already set to can stay.
+  const ready = brands(apps).filter((a) => !isSoon(a) || a.value === defaultValue)
+  const soon = brands(apps).filter((a) => !ready.includes(a))
   return (
     <IconSelect
       id={id}
@@ -26,8 +29,9 @@ export function AppSelect({ id, name, apps, defaultValue }: { id: string; name: 
       defaultValue={defaultValue ?? ""}
       groups={[
         { options: [{ value: "", label: "Not set", muted: true }] },
-        { options: brands(apps).map(appOption) },
+        ...(ready.length ? [{ options: ready.map(appOption) }] : []),
         { options: extras(apps).map(appOption) },
+        ...(soon.length ? [{ label: "Coming soon", options: soon.map((a) => ({ ...appOption(a), disabled: true })) }] : []),
       ]}
     />
   )

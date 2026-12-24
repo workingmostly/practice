@@ -45,6 +45,3 @@ export function dayPrint(day: Pick<PlanDay, "exercises">): string {
 /** The day's link, if the workout behind it still matches. Clients never see one that doesn't. */
 export const currentStrongLink = (day: Pick<PlanDay, "exercises" | "strong">) =>
   day.strong && day.strong.print === dayPrint(day) ? day.strong.url : null
-
-/** Whether clients may use Strong: the practice chose it in Apps, or hasn't chosen a training app yet. */
-export const usesStrong = (apps: string[] | null | undefined) => Boolean(apps?.includes("strong")) || !apps?.some((a) => ["hevy", "garmin"].includes(a))

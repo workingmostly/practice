@@ -4,7 +4,7 @@ import { Fragment, useState } from "react"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "./select"
 
-export type IconOption = { value: string; label: string; icon?: React.ReactNode; muted?: boolean; render?: React.ReactNode }
+export type IconOption = { value: string; label: string; icon?: React.ReactNode; muted?: boolean; disabled?: boolean; render?: React.ReactNode }
 export type IconOptionGroup = { label?: string; options: IconOption[] }
 
 /** Radix can't hold an empty value, so "nothing chosen" travels as this and leaves as "". */
@@ -49,7 +49,7 @@ export function IconSelect({
               <SelectGroup>
                 {g.label ? <SelectLabel>{g.label}</SelectLabel> : null}
                 {g.options.map((o) => (
-                  <SelectItem key={o.value || EMPTY} value={o.value || EMPTY}>
+                  <SelectItem key={o.value || EMPTY} value={o.value || EMPTY} disabled={o.disabled}>
                     {o.render ?? (
                       <>
                         {o.icon}

@@ -22,7 +22,7 @@ const COPY = {
     done: "Thanks. Your feedback has been sent.",
   },
   support: {
-    title: "Support",
+    title: "Contact support",
     description: "Tell us what you're trying to do and what's going wrong. We'll reply to the email you sign in with.",
     placeholder: "I'm trying to… but…",
     done: "Sent. We'll get back to you by email.",

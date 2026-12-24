@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
+import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { toHandle } from "@/lib/handle"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { readContact, stepHref, STEPS, type StepKey } from "@/lib/onboarding"
@@ -42,7 +42,8 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
   const at = STEPS.indexOf(step)
   const go = (s: StepKey) => router.push(stepHref(s))
   // Leaving out the apps of a kind of coaching they don't do.
-  const shown = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter((a) => a.icon)
+  const shown = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter((a) => a.icon && !isSoon(a))
+  const soon = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter(isSoon)
   const chosen = shown.filter((a) => apps.includes(a.value))
   // With only one of a kind chosen, it's the one their first client will be using.
   const only = (kind: readonly { value: string }[]) => {
@@ -70,13 +71,13 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
                 onDone={() => go("coaching")}
               />
             ) : step === "coaching" ? (
-              <Step title="What do you coach?" intro="We’ll only show you the parts of Practice you need." save={() => saveOffers(offers)} onDone={() => go("apps")}>
+              <Step title="What do you coach?" intro="We’ll only show you the parts of Practice you need." save={() => saveOffers(offers)} onDone={() => go(coachesTraining(offers) ? "apps" : "client")}>
                 <OffersPicker value={offers} onChange={setOffers} />
               </Step>
             ) : step === "apps" ? (
               <Step
-                title="Do your clients use any other apps?"
-                intro="These are all optional. You can just use Practice, and add apps whenever you want."
+                title="Do your clients use Strong?"
+                intro="It’s optional. You can just use Practice, and more apps are on the way."
                 back="coaching"
                 save={() => saveApps(chosen.map((a) => a.value))}
                 onDone={() => go("client")}
@@ -84,19 +85,17 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
               >
                 <div className="grid gap-5">
                   <Included offers={offers} />
-                  {[{ label: "Training", list: TRAINING_APPS }, { label: "Nutrition", list: NUTRITION_APPS }].map((g) => {
-                    const list = shown.filter((a) => g.list.some((x) => x.value === a.value))
-                    return list.length ? (
-                      <div key={g.label} role="group" aria-label={`${g.label} apps`}>
-                        <p className="mb-2 text-sm font-medium">{g.label} apps <span className="font-normal text-muted-foreground">(optional)</span></p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {list.map((a) => (
-                            <AppChoice key={a.value} app={a} on={apps.includes(a.value)} onToggle={() => setApps((v) => (v.includes(a.value) ? v.filter((x) => x !== a.value) : [...v, a.value]))} />
-                          ))}
-                        </div>
-                      </div>
-                    ) : null
-                  })}
+                  <div role="group" aria-label="Other apps" className="grid gap-2">
+                    {shown.map((a) => (
+                      <AppChoice key={a.value} app={a} on={apps.includes(a.value)} onToggle={() => setApps((v) => (v.includes(a.value) ? v.filter((x) => x !== a.value) : [...v, a.value]))} />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                    Coming soon
+                    <span className="flex gap-1.5">
+                      {soon.map((a) => <img key={a.value} src={a.icon!} alt={a.label} title={a.label} className={cn("size-6 rounded-md", LIGHT_ICONS.has(a.icon!) && "border border-black/10")} />)}
+                    </span>
+                  </div>
                 </div>
               </Step>
             ) : step === "client" ? (
@@ -104,6 +103,7 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
                 name={client}
                 setName={setClient}
                 apps={{ training_app: training?.value ?? "", nutrition_app: nutrition?.value ?? "" }}
+                back={coachesTraining(offers) ? "apps" : "coaching"}
                 onDone={() => go("done")}
                 onSkip={() => { setClient(""); go("done") }}
               />
@@ -315,7 +315,7 @@ function AppChoice({ app, on, onToggle }: { app: { value: string; label: string;
   )
 }
 
-function ClientStep({ name, setName, apps, onDone, onSkip }: { name: string; setName: (v: string) => void; apps: Record<string, string>; onDone: () => void; onSkip: () => void }) {
+function ClientStep({ back, name, setName, apps, onDone, onSkip }: { back: StepKey; name: string; setName: (v: string) => void; apps: Record<string, string>; onDone: () => void; onSkip: () => void }) {
   const { pending, error, run } = useSave(onDone)
   const [contact, setContact] = useState("")
   const submit = async () => {
@@ -340,7 +340,7 @@ function ClientStep({ name, setName, apps, onDone, onSkip }: { name: string; set
           <Input id="contact" autoComplete="off" placeholder="+44 7700 900123" value={contact} onChange={(e) => setContact(e.target.value)} className="h-11 bg-background" />
         </div>
       </div>
-      <Foot back="apps" error={error} pending={pending} label="Add client" disabled={!name.trim()}
+      <Foot back={back} error={error} pending={pending} label="Add client" disabled={!name.trim()}
         extra={<Button type="button" variant="ghost" size="lg" className="h-11 text-muted-foreground" disabled={pending} onClick={onSkip}>Skip</Button>} />
     </form>
   )

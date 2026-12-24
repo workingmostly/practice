@@ -1,7 +1,7 @@
 import { CreditCard, House, IdCard, Inbox, CalendarDays, Blocks, Dumbbell, LibraryBig, Salad, Users, Plus } from "lucide-react"
 import { PracticeLogo } from "@practice/brand/logo"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
-import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
+import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { TINTED, initials, tint } from "@/lib/format"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import type { StepKey } from "@/lib/onboarding"
@@ -48,9 +48,6 @@ function Phone({ name: n, handle, photo }: Props) {
   )
 }
 
-/** Empty places shown beside Practice for the apps they might add. */
-const SLOTS = 2
-
 const PLANS = {
   training: { icon: Dumbbell, title: "Upper body A", sub: "Training plan", rows: [["Bench press", "4 × 6"], ["Bent-over row", "4 × 8"], ["Shoulder press", "3 × 10"]], apps: TRAINING_APPS },
   nutrition: { icon: Salad, title: "Lean gain", sub: "Nutrition plan", rows: [["Calories", "2,100"], ["Protein", "160g"], ["Carbs", "210g"]], apps: NUTRITION_APPS },
@@ -62,6 +59,8 @@ function Apps({ offers, apps }: Props) {
   return (
     <div className={cn("grid w-full gap-5", kinds.length > 1 ? "max-w-[620px] grid-cols-2" : "max-w-[360px]")}>
       {kinds.map((k) => {
+        // An empty place for each app they could add.
+        const slots = k.apps.filter((a) => a.icon && !isSoon(a)).length
         const icons = apps.filter((a) => k.apps.some((x) => x.value === a.value))
         return (
           <div key={k.sub} className="flex min-w-0 flex-col items-center">
@@ -82,7 +81,7 @@ function Apps({ offers, apps }: Props) {
                 <img key={a.value} src={a.icon!} alt="" className={cn("size-12 min-w-0 animate-in rounded-xl duration-300 zoom-in-50 motion-reduce:animate-none", LIGHT_ICONS.has(a.icon!) && "border border-black/10")} />
               ))}
               {/* Room for more: each app picked takes one of these. */}
-              {Array.from({ length: Math.max(0, SLOTS - icons.length) }, (_, i) => (
+              {Array.from({ length: Math.max(0, slots - icons.length) }, (_, i) => (
                 <span key={i} className="grid size-12 shrink-0 place-items-center rounded-xl border-[1.5px] border-dashed border-foreground/20 text-foreground/30"><Plus className="size-4" /></span>
               ))}
             </div>

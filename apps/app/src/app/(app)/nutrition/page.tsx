@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ExternalLink, Plus, Salad } from "lucide-react"
 import { ClientAvatar } from "@/components/clients/client-avatar"
-import { AppsCallout } from "@/components/apps/apps-callout"
 import { EmptyState } from "@/components/empty-state"
+import { AppsCallout } from "@/components/apps/apps-callout"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -20,9 +20,7 @@ export default function Page() {
         actions={<Button size="sm" asChild><Link href="/nutrition/new"><Plus /> New nutrition plan</Link></Button>}
       />
       <div className="grid gap-8 px-4 py-5 sm:px-6 sm:py-6">
-        <Suspense fallback={null}>
-          <AppsCallout kind="nutrition" />
-        </Suspense>
+        <AppsCallout kind="nutrition" />
         <Suspense fallback={<div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>}>
           <Plans />
         </Suspense>

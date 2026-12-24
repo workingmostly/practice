@@ -31,24 +31,27 @@ export const LIGHT_ICONS = new Set(["/icons/cronometer.png", "/icons/typeform.pn
 
 export const TRAINING_APPS = [
   { value: "strong", label: "Strong", icon: "/icons/strong.png" },
-  { value: "hevy", label: "Hevy", icon: "/icons/hevy.png" },
-  { value: "garmin", label: "Garmin", icon: "/icons/garmin.png" },
+  { value: "hevy", label: "Hevy", icon: "/icons/hevy.png", soon: true },
+  { value: "garmin", label: "Garmin", icon: "/icons/garmin.png", soon: true },
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },
 ] as const
 
 export const NUTRITION_APPS = [
-  { value: "myfitnesspal", label: "MyFitnessPal", icon: "/icons/myfitnesspal.png" },
+  { value: "myfitnesspal", label: "MyFitnessPal", icon: "/icons/myfitnesspal.png", soon: true },
   // "macro" is MacroFactor: kept as it was so existing clients don't change. Macro (usemacro.app) is "usemacro".
-  { value: "macro", label: "MacroFactor", icon: "/icons/macrofactor.png" },
-  { value: "usemacro", label: "Macro", icon: "/icons/usemacro.png" },
-  { value: "cronometer", label: "Cronometer", icon: "/icons/cronometer.png" },
+  { value: "macro", label: "MacroFactor", icon: "/icons/macrofactor.png", soon: true },
+  { value: "usemacro", label: "Macro", icon: "/icons/usemacro.png", soon: true },
+  { value: "cronometer", label: "Cronometer", icon: "/icons/cronometer.png", soon: true },
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },
 ] as const
 
-/** The apps a practice can say it works with: every real one above. */
-export const KNOWN_APPS = new Set<string>([...TRAINING_APPS, ...NUTRITION_APPS].map((a) => a.value).filter((v) => v !== "other" && v !== "none"))
+/** Apps we've said are coming. They're shown, but can't be picked until plans really reach them. */
+export const isSoon = (a: { value: string; soon?: boolean }) => Boolean(a.soon)
+
+/** The apps a practice can say it works with: every real one above that's ready. */
+export const KNOWN_APPS = new Set<string>([...TRAINING_APPS, ...NUTRITION_APPS].filter((a) => !isSoon(a) && a.value !== "other" && a.value !== "none").map((a) => a.value))
 
 export const CONTACT_METHODS = [
   { value: "whatsapp", label: "WhatsApp", placeholder: "+44 7700 900123" },

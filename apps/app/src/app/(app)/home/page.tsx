@@ -7,6 +7,7 @@ import { eventLook } from "@/components/calendar/event-kinds"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Sparkline } from "@/components/home/sparkline"
 import { ClientsTable } from "@/components/clients/clients-table"
+import { OptionalSetup } from "@/components/home/optional-setup"
 import { CopyProfileLink } from "@/components/home/copy-profile-link"
 import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -39,6 +40,7 @@ async function Home() {
   const s = data.stats
   const t = data.trends
   const setupLeft = data.setup.filter((x) => !x.done)
+  const extrasDone = data.extras.filter((x) => x.done).length
 
   return (
     <>
@@ -66,7 +68,9 @@ async function Home() {
             trend={t.enquiries} trendLabel="Enquiries per week over the last 8 weeks" />
         </div>
 
-        {setupLeft.length ? <Setup items={data.setup} /> : null}
+        {setupLeft.length ? <Setup items={data.setup} /> : extrasDone < data.extras.length ? (
+          <OptionalSetup practice={workspace.id} done={extrasDone} total={data.extras.length} meter={<ProgressRing value={Math.round((extrasDone / data.extras.length) * 100)} />}><SetupCards items={data.extras} className="sm:grid-cols-3" /></OptionalSetup>
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <Card title="Coming up" action={<Link href="/calendar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Calendar <ArrowRight className="size-3.5" /></Link>}>
@@ -76,11 +80,12 @@ async function Home() {
                   const look = eventLook(e)
                   return (
                   <li key={e.id} className="flex items-center gap-3 py-2.5">
-                    <EventIcon look={look} client={e.client} />
+                    {/* Who it’s with. Without a client, the kind of event takes their place. */}
+                    {e.client ? <ClientAvatar name={e.client.name} src={e.client.avatar_url} className="size-9" /> : <EventIcon look={look} />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{e.title}</div>
                       <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className={cn("shrink-0 rounded px-1.5 py-px font-medium", look.tone)}>{look.label}</span>
+                        <span className={cn("flex shrink-0 items-center gap-1 rounded px-1.5 py-px font-medium", look.tone)}>{e.client ? <look.icon aria-hidden className="size-3" /> : null}{look.label}</span>
                         <span className="truncate">{e.when}{e.location ? ` · ${e.location}` : ""}</span>
                       </div>
                     </div>
@@ -90,6 +95,10 @@ async function Home() {
                   )
                 })}
               </ul>
+            ) : data.requests.length ? (
+              <EmptyRow icon={CalendarPlus} title="Nothing booked this week">
+                <Button size="sm" variant="outline" asChild><Link href="/calendar?new=1"><Plus /> Book a session</Link></Button>
+              </EmptyRow>
             ) : (
               <EmptyState
                 size="compact"
@@ -104,12 +113,13 @@ async function Home() {
           </Card>
 
           <Card title="Enquiries" action={<Link href="/inbox" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Inbox <ArrowRight className="size-3.5" /></Link>}>
-            <Requests list={data.requests} profile={{ url: `${PROFILE_HOST}/${workspace.handle}`, published: workspace.profile_published }} />
+            <Requests list={data.requests} slim={data.upcoming.length > 0} profile={{ url: `${PROFILE_HOST}/${workspace.handle}`, published: workspace.profile_published }} />
           </Card>
         </div>
 
         <Card
           title="Recent clients"
+          table={clients.length > 0}
           action={<Link href="/clients" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">All clients <ArrowRight className="size-3.5" /></Link>}
         >
           {clients.length ? (
@@ -151,7 +161,8 @@ function Stat({ label, value, sub, href, trend, trendLabel, partial }: {
 }
 
 /** Enquiries from the profile's form, newest first; each opens in the Inbox. Unread ones are marked. */
-function Requests({ list, profile }: { list: HomeData["requests"]; profile: { url: string; published: boolean } }) {
+function Requests({ list, slim, profile }: { list: HomeData["requests"]; /** Beside a card with things in it. */ slim: boolean; profile: { url: string; published: boolean } }) {
+  if (!list.length && slim) return <EmptyRow icon={Inbox} title="No enquiries yet"><CopyProfileLink {...profile} /></EmptyRow>
   if (!list.length) {
     return (
       <EmptyState
@@ -186,10 +197,23 @@ function Requests({ list, profile }: { list: HomeData["requests"]; profile: { ur
   )
 }
 
-function Card({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+/** An empty card next to one that isn't: a single row, so it doesn't make them both tall. */
+function EmptyRow({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }) {
   return (
-    <section className="flex h-full min-h-72 flex-col rounded-xl border border-hairline px-4 py-3.5">
-      <div className="mb-1 flex h-7 items-center justify-between">
+    <div className="flex flex-wrap items-center gap-3 py-2.5">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-hairline bg-muted"><Icon className="size-4 text-muted-foreground" /></span>
+      <p className="flex-1 text-sm whitespace-nowrap text-muted-foreground">{title}</p>
+      {children}
+    </div>
+  )
+}
+
+/** As tall as what’s in it, so a short list leaves room for what’s below. Side by side, a pair matches the taller. */
+function Card({ title, action, table = false, children }: { title: string; action?: React.ReactNode; /** Holds a table, whose rows run edge to edge and bring their own spacing. */ table?: boolean; children: React.ReactNode }) {
+  return (
+    <section className={cn("flex h-full flex-col rounded-xl border border-hairline px-4 pt-3.5", table ? "overflow-hidden pb-3.5 md:pb-0" : "pb-1")}>
+      {/* The space under the title matches the space above it: a list's rows add the rest of theirs. */}
+      <div className={cn("flex h-7 items-center justify-between", table ? "mb-3.5" : "mb-1")}>
         <h2 className="text-sm font-semibold">{title}</h2>
         {action}
       </div>
@@ -198,9 +222,8 @@ function Card({ title, action, children }: { title: string; action?: React.React
   )
 }
 
-/** The empty state inside a Home card: centred in whatever space the card has. */
-// Our own icons: solid ink in light mode. In dark mode that would be a glaring white tile, so it's a raised dark one.
-const OWN_TILE = "bg-foreground text-background dark:bg-accent dark:text-foreground dark:ring-1 dark:ring-white/10 dark:ring-inset"
+// Our own icons sit with the logos beside them: a light tile in light mode (the bank icon's colours), a raised dark one in dark.
+const OWN_TILE = "bg-[#f1efea] text-[#57534d] ring-1 ring-black/10 ring-inset dark:bg-accent dark:text-foreground dark:ring-white/10"
 const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe, waiver: Signature }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
@@ -212,61 +235,67 @@ function Setup({ items }: { items: HomeData["setup"] }) {
         <ProgressRing value={pct} />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Set up your practice</h2>
-          <p className="text-sm text-muted-foreground">{done} of {items.length} done. Each step takes a couple of minutes.</p>
+          <p className="text-sm text-muted-foreground">{done} of {items.length} done. The rest can wait until you need it.</p>
         </div>
       </div>
-      <ul className="mt-4 grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {items.map((i) => {
-          const Icon = SETUP_ICONS[i.key]
-          return (
-            <li key={i.key} className="sm:last:odd:col-span-2">
-              <Link
-                href={i.href}
-                className={cn(
-                  "group flex h-full flex-col rounded-xl border border-hairline bg-background p-3.5 transition-shadow",
-                  i.done ? "opacity-70" : "hover:shadow-card",
-                )}
-              >
-                <div className="flex items-start justify-between">
-                  {i.logos.length ? (
-                    <div className="flex -space-x-0.5">
-                      {/* Each logo as an app icon: one tile shape and one fine edge, so white logos don't melt into
-                          the card. The icons bring a faint edge of their own; it's trimmed off so there's only ours.
-                          Overlapping, each is ringed in the card's colour so the one behind reads as tucked under. */}
-                      {i.logos.map((src) => (
-                        <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_var(--background)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
-                          <img src={src} alt="" className="size-full scale-[1.03] object-cover" />
-                          {/* The bank is our icon, not a brand's, so in dark mode it matches our others. */}
-                          {src === "/icons/bank.svg" ? <span className={cn("absolute inset-0 hidden place-items-center rounded-[inherit] dark:grid", OWN_TILE)}><Landmark className="size-[18px]" /></span> : null}
-                        </span>
-                      ))}
-                    </div>
-                  ) : Icon ? (
-                    <div className={cn("grid size-9 place-items-center rounded-[10px]", OWN_TILE)}>
-                      <Icon className="size-[18px]" />
-                    </div>
-                  ) : null}
-                  <span
-                    className={cn(
-                      "grid size-5 place-items-center rounded-full border",
-                      i.done ? "border-emerald-600 bg-emerald-600 text-white" : "border-input",
-                    )}
-                    aria-label={i.done ? "Done" : "Not done"}
-                  >
-                    {i.done ? <Check className="size-3" strokeWidth={3} /> : null}
-                  </span>
-                </div>
-                <div className="mt-3 text-sm font-medium">{i.label}</div>
-                <p className="mt-0.5 line-clamp-2 flex-1 text-xs text-muted-foreground">{i.description}</p>
-                <div className={cn("mt-3 inline-flex items-center gap-1 text-xs font-medium", i.done ? "text-emerald-700 dark:text-emerald-400" : "text-foreground")}>
-                  {i.done ? "Done" : <>{i.cta} <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" /></>}
-                </div>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      <SetupCards items={items} className="sm:grid-cols-2 xl:grid-cols-4" />
     </section>
+  )
+}
+
+function SetupCards({ items, className }: { items: HomeData["setup"]; className: string }) {
+  return (
+    <ul className={cn("mt-4 grid auto-rows-fr gap-3", className)}>
+      {items.map((i) => {
+        const Icon = SETUP_ICONS[i.key]
+        return (
+          <li key={i.key} className="min-w-0">
+            <Link
+              href={i.href}
+              className={cn(
+                "group flex h-full flex-col rounded-xl border border-hairline bg-background p-3.5 transition-shadow",
+                i.done ? "opacity-70" : "hover:shadow-card",
+              )}
+            >
+              <div className="flex items-start justify-between">
+                {i.logos.length ? (
+                  <div className="flex -space-x-0.5">
+                    {/* Each logo as an app icon: one tile shape and one fine edge, so white logos don't melt into
+                        the card. The icons bring a faint edge of their own; it's trimmed off so there's only ours.
+                        Overlapping, each is ringed in the card's colour so the one behind reads as tucked under. */}
+                    {i.logos.map((src) => (
+                      <span key={src} className="relative size-9 shrink-0 overflow-hidden rounded-[10px] bg-white shadow-[0_0_0_2px_var(--background)] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset">
+                        <img src={src} alt="" className="size-full scale-[1.03] object-cover" />
+                        {/* The bank is our icon, not a brand's, so in dark mode it matches our others. */}
+                        {src === "/icons/bank.svg" ? <span className={cn("absolute inset-0 hidden place-items-center rounded-[inherit] dark:grid", OWN_TILE)}><Landmark className="size-[18px]" /></span> : null}
+                      </span>
+                    ))}
+                  </div>
+                ) : Icon ? (
+                  <div className={cn("grid size-9 place-items-center rounded-[10px]", OWN_TILE)}>
+                    <Icon className="size-[18px]" />
+                  </div>
+                ) : null}
+                <span
+                  className={cn(
+                    "grid size-5 place-items-center rounded-full border",
+                    i.done ? "border-emerald-600 bg-emerald-600 text-white" : "border-input",
+                  )}
+                  aria-label={i.done ? "Done" : "Not done"}
+                >
+                  {i.done ? <Check className="size-3" strokeWidth={3} /> : null}
+                </span>
+              </div>
+              <div className="mt-3 text-sm font-medium">{i.label}</div>
+              <p className="mt-0.5 line-clamp-2 flex-1 text-xs text-muted-foreground">{i.description}</p>
+              <div className={cn("mt-3 inline-flex items-center gap-1 text-xs font-medium", i.done ? "text-emerald-700 dark:text-emerald-400" : "text-foreground")}>
+                {i.done ? "Done" : <>{i.cta} <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" /></>}
+              </div>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

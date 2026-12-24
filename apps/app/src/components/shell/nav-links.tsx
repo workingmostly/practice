@@ -103,7 +103,7 @@ function NavRow({
           <IconBadge meta={meta} k={item.key} collapsed={collapsed} />
         </Suspense>
       </span>
-      <span className={cn("flex min-w-0 flex-1 items-center gap-2.5", sidebarFade(collapsed))}>
+      <span className={cn("flex min-w-0 flex-1 items-center gap-2", sidebarFade(collapsed))}>
         <span className="truncate">{item.label}</span>
         <Suspense fallback={null}>
           <Meta meta={meta} k={item.key} />
@@ -132,33 +132,37 @@ function Gate({ offers, item, children }: { offers: Promise<Offers>; item: NavIt
 
 type MetaProps = { meta: Promise<NavMeta>; k: NavItem["key"] }
 
-/** No tabular-nums on these: its "1" has a wide foot, which looks low and off-centre in a circle. Beside the item's name: "3", "Check-in 14:00", "1 unpaid", all styled the same. A bare count is a circle. */
+/**
+ * Beside the item's name: a count, or a few words like "Check-in 14:00". Either way the same solid orange the
+ * icon wears when the sidebar is collapsed. No tabular-nums: its "1" has a wide foot, which looks off-centre in a circle.
+ */
 function Meta({ meta, k }: MetaProps) {
   const value = use(meta)[k]
-  return value ? (
-    <span className={cn("flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-brand/[.14] text-[11px] leading-none font-medium text-brand-text dark:bg-brand/30", /^\d+$/.test(value) ? "px-1" : "px-[5px]")}>{value}</span>
-  ) : null
+  if (!value) return null
+  return (
+    <span className={cn("flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] leading-none font-semibold text-white", /^\d+$/.test(value) ? "px-1" : "px-1.5")}>{value}</span>
+  )
 }
 
 /**
- * On the icon's corner once the sidebar is collapsed: a count, or a dot for a label too long to fit, such as
- * the next event, which the tooltip spells out. Hidden from screen readers, which still get the label.
+ * On the icon's corner once the sidebar is collapsed: always a count. For the calendar that's what's still to
+ * come today; the tooltip has the next one. Hidden from screen readers, which still get the label.
  */
 function IconBadge({ meta, k, collapsed }: MetaProps & { collapsed: boolean }) {
-  const value = use(meta)[k]
-  if (!value) return null
-  const count = parseInt(value, 10)
+  const all = use(meta)
+  const count = k === "calendar" ? all.today : parseInt(all[k] ?? "", 10)
+  if (!count) return null
   return (
     <span
       aria-hidden
       className={cn(
         "absolute flex items-center justify-center rounded-full bg-brand text-[9px] leading-none font-semibold text-white ring-2 transition-[opacity,scale]",
-        count ? "-top-1.5 left-[11px] h-3.5 min-w-3.5 px-[3px]" : "-top-0.5 -right-0.5 size-2",
+        "-top-1.5 left-[11px] h-3.5 min-w-3.5 px-[3px]",
         SIDEBAR_MOTION,
         collapsed ? "ring-sidebar" : "scale-50 opacity-0 ring-transparent",
       )}
     >
-      {count ? (count > 9 ? "9+" : count) : null}
+      {count > 9 ? "9+" : count}
     </span>
   )
 }

@@ -20,7 +20,7 @@ export function ClientWaiver({ detail }: { detail: ClientDetail }) {
 
   if (!waiver.ready) {
     return (
-      <Row title="No waiver yet" sub={`Choose what ${first} and your other clients sign before they start.`}>
+      <Row title="Optional" sub="Health questions and an agreement for clients to sign.">
         <Button size="sm" variant="outline" asChild><Link href="/settings?tab=waiver">Set up</Link></Button>
       </Row>
     )

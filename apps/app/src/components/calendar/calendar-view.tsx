@@ -233,7 +233,11 @@ function GoogleConnected() {
   return (
     <Link href="/settings?tab=connections" title="Google Calendar is connected" aria-label="Google Calendar is connected. See your connections" className="mr-1 flex rounded-full hover:opacity-80">
       <StatusBadge on>
-        <span className="flex items-center gap-1.5"><img src="/icons/googlecalendar.png" alt="" className="size-3.5" /> Connected</span>
+        <span className="flex items-center gap-1.5">
+          {/* Closer in than usual: at this size its white tile is all you'd see. */}
+          <span className="size-4 shrink-0 overflow-hidden rounded-[4px]"><img src="/icons/googlecalendar.png" alt="" className="size-full scale-[1.55]" /></span>
+          Connected
+        </span>
       </StatusBadge>
     </Link>
   )
@@ -472,7 +476,7 @@ function ConnectGoogle({ state }: { state: "ready" | "unavailable" | "owner" }) 
             </Button>
           ) : (
             <div className="self-start text-sm text-muted-foreground md:self-center">
-              {state === "owner" ? "Ask the practice owner to connect Google." : "Coming soon"}
+              {state === "owner" ? "Ask the practice owner to connect Google." : "Not available right now"}
             </div>
           )}
         </div>

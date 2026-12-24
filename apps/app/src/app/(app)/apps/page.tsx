@@ -10,26 +10,22 @@ import { PageBody, PageHeader } from "@/components/page-header"
 import { StatusBadge } from "@/components/status-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { APP_GUIDES } from "@/lib/app-guides"
-import { NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
+import { NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { getScope } from "@/lib/dal"
 import { coachesNutrition, coachesTraining, toOffers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Apps" }
 
-/**
- * How Practice supports each app. Hevy, Garmin and Macro can take plans directly once a client connects
- * (Hevy and Garmin through their APIs, Macro because it's ours). Strong, MyFitnessPal, Cronometer and
- * MacroFactor have no API open to us, so clients set them up from their plan with a guide.
- */
-const SUPPORT: Record<string, { how: "sync" | "guided"; soon?: boolean; text: string }> = {
-  hevy: { how: "sync", soon: true, text: "Programs go into clients' Hevy as routines once they connect their account. Until then, they copy them in from their plan link, under Hevy's exercise names." },
-  strong: { how: "guided", text: "Add a Strong link to each day of a plan, and clients add it to their app with one tap. Without one, they can copy the day in themselves." },
-  garmin: { how: "sync", soon: true, text: "Runs and rides go to clients' Garmin watches once they connect their account. Until then, they follow them from their plan link." },
-  myfitnesspal: { how: "guided", text: "Clients set their calorie and macro goals in MyFitnessPal, step by step from their nutrition plan." },
-  cronometer: { how: "guided", text: "Clients set their energy and macro targets in Cronometer, step by step from their nutrition plan." },
-  macro: { how: "guided", text: "Clients switch MacroFactor to manual targets and enter yours, step by step from their nutrition plan." },
-  usemacro: { how: "sync", soon: true, text: "Targets go straight into Macro from the client's nutrition plan." },
+/** What each app does with a plan, or will. */
+const ABOUT: Record<string, string> = {
+  strong: "Add a Strong link to each day of a plan, and clients add it to their app with one tap. Without one, they can copy the day in themselves.",
+  hevy: "Send training plans to clients in Hevy.",
+  garmin: "Send runs and rides to clients’ Garmin watches.",
+  myfitnesspal: "Give clients their calorie and macro targets in MyFitnessPal.",
+  macro: "Give clients their calorie and macro targets in MacroFactor.",
+  usemacro: "Give clients their calorie and macro targets in Macro.",
+  cronometer: "Give clients their calorie and macro targets in Cronometer.",
 }
 
 type Kind = "training" | "nutrition"
@@ -48,7 +44,7 @@ export default function Page({ searchParams }: PageProps<"/apps">) {
 
 const CardsSkeleton = () => <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
 
-type App = { value: string; label: string; icon: string | null }
+type App = { value: string; label: string; icon: string | null; soon?: boolean }
 
 async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) {
   const [{ supabase, wsId, workspace }, sp] = await Promise.all([getScope(), searchParams])
@@ -89,8 +85,8 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
       <PageBody className="grid max-w-5xl gap-10">
         <Section
           description={tab === "training"
-            ? "Every client can follow their program in Practice. Add the apps you'll also let clients use: their plan link then shows how to get their program into each one."
-            : "Every client can log their food in Practice. Add the apps you'll also let clients use."}
+            ? "Every client can follow their program in Practice, or in Strong. More apps are on the way."
+            : "Every client can log their food in Practice. Other apps are on the way."}
         >
           {tab === "training" ? (
             <PlayerCard />
@@ -118,24 +114,28 @@ function Section({ description, children }: { description: string; children: Rea
 }
 
 function AppCard({ app, on, owner, clients }: { app: App; on: boolean; owner: boolean; clients: { id: string; name: string }[] }) {
-  const g = APP_GUIDES[app.value]
+  const soon = isSoon(app)
+  // Clients can always use Strong: there's nothing to add.
+  const always = app.value === "strong"
+  const g = soon ? null : APP_GUIDES[app.value]
   return (
-    <li className={cn("flex flex-col rounded-xl border p-4 transition-colors", on ? "border-foreground/20 bg-background" : "border-hairline")}>
+    <li className={cn("flex flex-col rounded-xl border p-4 transition-colors", (on || always) && !soon ? "border-foreground/20 bg-background" : "border-hairline")}>
       <div className="flex items-center gap-3">
         <AppIcon src={app.icon} label={app.label} className="size-9 rounded-lg" />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
             {app.label}
-            <StatusBadge on={on}>{on ? "Added" : "Not added"}</StatusBadge>
+            {soon ? <StatusBadge on={false}>Coming soon</StatusBadge> : <StatusBadge on={always || on}>{always ? "No setup needed" : on ? "Added" : "Not added"}</StatusBadge>}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {SUPPORT[app.value] ? `${supportLabel(SUPPORT[app.value])} · ` : ""}
-            {clients.length === 1 ? "1 client uses it" : clients.length ? `${clients.length} clients use it` : "No clients use it yet"}
-          </p>
+          {soon && !clients.length ? null : (
+            <p className="text-xs text-muted-foreground">
+              {clients.length === 1 ? "1 client uses it" : clients.length ? `${clients.length} clients use it` : "No clients use it yet"}
+            </p>
+          )}
         </div>
-        {owner ? <AppButton app={app.value} label={app.label} on={on} clients={clients.length} /> : null}
+        {owner && !soon && !always ? <AppButton app={app.value} label={app.label} on={on} clients={clients.length} /> : null}
       </div>
-      {SUPPORT[app.value] ? <p className="mt-3 text-sm">{SUPPORT[app.value].text}</p> : null}
+      {ABOUT[app.value] ? <p className={cn("mt-3 text-sm", soon && "text-muted-foreground")}>{ABOUT[app.value]}</p> : null}
       {g ? (
         <details className="group mt-3">
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
@@ -159,6 +159,3 @@ function AppCard({ app, on, owner, clients }: { app: App; on: boolean; owner: bo
     </li>
   )
 }
-
-const supportLabel = ({ how, soon }: { how: "sync" | "guided"; soon?: boolean }) =>
-  how === "guided" ? "Client copies it in" : soon ? "Automatic sync coming soon" : "Syncs automatically"

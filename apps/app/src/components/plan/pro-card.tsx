@@ -2,6 +2,7 @@ import { EyeOff, Lock } from "lucide-react"
 import { PracticeLogo } from "@practice/brand/logo"
 import { ClientAvatar } from "@/components/clients/client-avatar"
 import { FREE_CLIENTS, planCost, pounds, SEAT_PENCE } from "@/lib/plan"
+import { ClimateLink } from "./climate-note"
 import { ProBadge } from "./pro-badge"
 
 /** The example price: a few clients more than they get free. */
@@ -27,6 +28,7 @@ export function ProCard({ free, action }: { free: number; action: React.ReactNod
         <Extra text="Ask Claude or ChatGPT about your practice"><Question /></Extra>
         <Extra text="Hide “Powered by Practice”, and use your own domain"><Profile /></Extra>
       </ul>
+      <div className="mt-4"><ClimateLink /></div>
     </section>
   )
 }

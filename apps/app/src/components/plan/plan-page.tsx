@@ -8,6 +8,7 @@ import { getPlan } from "@/lib/data/plan"
 import { formatDay } from "@/lib/format"
 import { CAP_PENCE, cardName, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
 import { planBills, refreshPlan } from "@/lib/practice-billing"
+import { ClimateLink } from "./climate-note"
 import { PaymentCard } from "./payment-card"
 import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
 import { ProBadge } from "./pro-badge"
@@ -61,7 +62,7 @@ export async function PlanPage() {
       <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(cost)} on ${day(plan.renewsOn)}` : null} />
       </div>
 
-      {plan.live ? <ProBenefits plan={plan} /> : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
+      {plan.live ? <div className="grid gap-4"><ProBenefits plan={plan} /><ClimateLink /></div> : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
 
       {bills ? <Invoices bills={bills} day={day} action={plan.owner ? <PortalButton /> : null} /> : null}
 

@@ -17,13 +17,13 @@ export function ClimateNote() {
   )
 }
 
-/** On Settings → Subscription, with what Pro includes. */
+/** On Settings → Subscription, under what they pay. */
 export function ClimateLink() {
   return (
-    <a href={PAGE} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+    <a href={PAGE} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
       <img src="/icons/climate.svg" alt="" className="size-5 shrink-0" />
-      <span>1% of what you pay goes to removing {CO2} from the atmosphere</span>
-      <ArrowUpRight aria-hidden className="size-3.5 shrink-0" />
+      {/* The arrow stays with the last word when this wraps. */}
+      <span>1% of what you pay goes to removing {CO2} from the <span className="whitespace-nowrap">atmosphere <ArrowUpRight aria-hidden className="ml-0.5 inline size-3.5 align-[-.15em]" /></span></span>
     </a>
   )
 }

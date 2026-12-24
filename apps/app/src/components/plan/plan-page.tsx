@@ -33,7 +33,7 @@ export async function PlanPage() {
   return (
     <div className="grid gap-8">
       <div className="grid gap-3 md:grid-cols-[1.5fr_1fr]">
-      <section className="rounded-xl border border-hairline">
+      <section className="flex flex-col rounded-xl border border-hairline">
         <div className="grid gap-5 p-4 sm:p-5">
           <h2 className="font-semibold">{plan.live ? <ProBadge className="flex" /> : "Free"}</h2>
           {problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null}
@@ -58,11 +58,12 @@ export async function PlanPage() {
             ) : null}
           </div>
         </div>
+        {plan.live ? <div className="mt-auto border-t border-hairline px-4 py-3 sm:px-5"><ClimateLink /></div> : null}
       </section>
       <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(cost)} on ${day(plan.renewsOn)}` : null} />
       </div>
 
-      {plan.live ? <div className="grid gap-4"><ProBenefits plan={plan} /><ClimateLink /></div> : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
+      {plan.live ? <ProBenefits plan={plan} /> : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
 
       {bills ? <Invoices bills={bills} day={day} action={plan.owner ? <PortalButton /> : null} /> : null}
 

@@ -2032,12 +2032,15 @@ export type Database = {
         Args: never
         Returns: {
           email: string
+          name: string | null
           source: string
           joined_at: string
           invited_at: string | null
           signed_up_at: string | null
+          has_practice: boolean
         }[]
       }
+      has_access: { Args: never; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
       create_workspace: {
         Args: { p_handle: string; p_name: string }
@@ -2079,7 +2082,6 @@ export type Database = {
           title: string
         }[]
       }
-      join_waitlist: { Args: { p_email: string }; Returns: undefined }
       submit_intake: {
         Args: { p_answers: Json; p_handle: string }
         Returns: boolean

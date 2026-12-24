@@ -518,13 +518,6 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .start h2 { font-size: clamp(30px, 3.4vw, 42px); max-width: 14ch; }
 .start h3 { font-size: clamp(26px, 2.8vw, 34px); line-height: 1.12; letter-spacing: -.035em; }
 .start__p { color: var(--body); font-size: 16.5px; margin-top: 12px; }
-.signup { display: flex; gap: 8px; margin-top: 28px; width: 100%; max-width: 440px; }
-.signup input { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 400 15px var(--sans); box-shadow: 0 1px 2px rgba(17, 17, 17, .04); }
-.signup input::placeholder { color: var(--grey-2); }
-.signup input:focus { outline: none; border-color: var(--ink); }
-.signup .btn--light { background: var(--ink); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 2px rgba(17, 17, 17, .2); height: 42px; }
-.signup .btn--light:hover { background: #2B2A28; }
-.signup__msg { min-height: 1.5em; margin-top: 10px; font-size: 14px; color: var(--grey); }
 .works { margin-top: auto; padding-top: 32px; display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--grey); }
 .works__icons { display: flex; }
 .works__icons img { width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--paper); }
@@ -558,8 +551,6 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
   .start__cell--switch::before { left: 24px; top: -19px; }
 }
 @media (max-width: 460px) {
-  .signup { flex-direction: column; }
-  .signup input { flex: none; }
   .migrate__lines { width: 48px; }
   .migrate__from span { padding-right: 9px; font-size: 12px; }
   .migrate__to { width: 128px; padding: 14px 10px; }
@@ -638,9 +629,6 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 }
 
 /* the waitlist form's hidden bot trap */
-.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.signup__note { margin-top: 10px; font-size: 12.5px; opacity: .7; }
-.signup__note a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* the mockup's moving parts get their own layers up front, so moving them never repaints the window */
 .drawer, .cursor, .toast { will-change: transform; }
@@ -1039,6 +1027,11 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .hnote span { grid-column: 2 / 4; color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* waitlist pop-up */
+.signup__msg { min-height: 1.5em; margin-top: 10px; font-size: 14px; color: var(--grey); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.signup__note { margin-top: 10px; font-size: 12.5px; opacity: .7; }
+.signup__note a { text-decoration: underline; text-underline-offset: 2px; }
+.wl .signup__msg:empty { display: none; }
 .wl { width: min(440px, calc(100% - 32px)); padding: 0; border: 0; border-radius: 18px; background: var(--paper); color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 40px 80px -30px rgba(17, 17, 17, .45); }
 .wl::backdrop { background: rgba(17, 17, 17, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .wl__in { position: relative; padding: 36px 32px 28px; }
@@ -1047,14 +1040,11 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .wl__logo { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 12px; background: var(--ink); color: var(--paper); }
 .wl h2 { font-size: 26px; line-height: 1.15; letter-spacing: -.03em; }
 .wl .start__p { font-size: 15px; }
-.wl .signup { margin-top: 22px; max-width: none; }
-.wl .signup__msg:empty { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .wl[open] { animation: wlIn .35s cubic-bezier(.2, .8, .2, 1); }
   .wl[open]::backdrop { animation: fade .3s ease; }
 }
 @keyframes wlIn { from { opacity: 0; transform: translateY(12px) scale(.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@media (max-width: 460px) { .wl .signup { flex-direction: column; } .wl .signup input { flex: none; } }
 
 /* hero notifications: as wide as the phone, stacked right above it; app.js brings them in and out.
    The container is a line just above the phone (bottom = stage height − phone top + gap); cards sit
@@ -1166,6 +1156,7 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 }
 
 /* switching: a way to start, under the import graphic */
+.start__cta { margin-top: 28px; }
 .switch-cta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 28px; }
 .switch-cta p { flex: 1; min-width: 200px; font-size: 14px; color: var(--grey); }
 
@@ -1680,10 +1671,10 @@ img.migrate__logo { display: block; width: 48px; height: 48px; padding: 0; backg
 .apps__grid .apps__row[data-hub] { row-gap: 64px; }
 @media (max-width: 900px) { .apps__grid .apps__row[data-hub] { row-gap: 48px; } }
 /* nav waitlist button: hidden over the hero, slides in from the right after it */
-.nav--cta-ready .nav__cta .btn[data-waitlist] { overflow: hidden; white-space: nowrap; max-width: 220px;
+.nav--cta-ready .nav__cta .btn[data-nav-cta] { overflow: hidden; white-space: nowrap; max-width: 220px;
   transition: max-width .45s cubic-bezier(.2, .8, .2, 1), padding .45s cubic-bezier(.2, .8, .2, 1), margin .45s cubic-bezier(.2, .8, .2, 1), opacity .3s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
-.nav--cta-ready:not(.nav--cta) .nav__cta .btn[data-waitlist] { max-width: 0; padding-inline: 0; margin-left: -8px; border-width: 0; opacity: 0; transform: translateX(24px); pointer-events: none; visibility: hidden; transition-property: max-width, padding, margin, opacity, transform, visibility; transition-delay: 0s, 0s, 0s, 0s, 0s, .45s; }
-@media (prefers-reduced-motion: reduce) { .nav--cta-ready .nav__cta .btn[data-waitlist] { transition: none; } }
+.nav--cta-ready:not(.nav--cta) .nav__cta .btn[data-nav-cta] { max-width: 0; padding-inline: 0; margin-left: -8px; border-width: 0; opacity: 0; transform: translateX(24px); pointer-events: none; visibility: hidden; transition-property: max-width, padding, margin, opacity, transform, visibility; transition-delay: 0s, 0s, 0s, 0s, 0s, .45s; }
+@media (prefers-reduced-motion: reduce) { .nav--cta-ready .nav__cta .btn[data-nav-cta] { transition: none; } }
 /* paper panels run flush to their card's edges instead of sitting inset with a white gap */
 .plans, .start__grid { padding: 0; overflow: hidden; }
 .plan--main, .start__cell--switch { border-radius: 0; margin: 0; }
@@ -1723,8 +1714,8 @@ img.migrate__logo { display: block; width: 48px; height: 48px; padding: 0; backg
 /* the site's own buttons: the notification orange, so they read differently from the app's black buttons in the mockups.
    Oat is the quiet accent: the pro badge, highlighted words and Jess's cursor. */
 :root { --accent: #ECE3D4; --accent-edge: #CDBFA8; --acc-hover: #D95C20; }
-.btn:not(.btn--line):not(.btn--light), .signup .btn--light { background: var(--acc); color: #fff; box-shadow: 0 1px 2px rgba(17, 17, 17, .08); }
-.btn:not(.btn--line):not(.btn--light):hover, .signup .btn--light:hover { background: var(--acc-hover); }
+.btn:not(.btn--line):not(.btn--light) { background: var(--acc); color: #fff; box-shadow: 0 1px 2px rgba(17, 17, 17, .08); }
+.btn:not(.btn--line):not(.btn--light):hover { background: var(--acc-hover); }
 /* AI panel fits a laptop screen in one go: a little less padding, and a chat window that sizes to the window height */
 @media (min-width: 901px) {
   .ai__frame { padding-top: 64px; padding-bottom: 64px; }

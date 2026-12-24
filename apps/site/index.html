@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=202612212022">
 <link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += ' js';</script>
-<link rel="stylesheet" href="styles.css?v=202612250010">
+<link rel="stylesheet" href="styles.css?v=202612250910">
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -100,8 +100,8 @@
       <a href="#pricing">Pricing</a>
     </nav>
     <div class="nav__cta">
-      <a class="btn btn--line btn--sm" href="https://app.ourpractice.co/login">Sign in<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-      <a class="btn btn--sm" href="#start" data-waitlist>Join the waitlist</a>
+      <a class="btn btn--line btn--sm" href="https://app.ourpractice.co/login">Sign in</a>
+      <a class="btn btn--sm" href="https://app.ourpractice.co/signup" data-nav-cta>Sign up<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
     </div>
   </div>
 </header>
@@ -115,7 +115,7 @@
     <p class="lead">For personal trainers, online coaches and nutritionists.<span class="lead__line"> Your clients, plans, bookings and payments in one place.</span></p>
     <div class="ctas">
       <a class="btn btn--line" href="#why">How it works</a>
-      <a class="btn" href="#start" data-waitlist>Join the waitlist<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      <a class="btn" href="https://app.ourpractice.co/signup">Sign up<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
     </div>
   </div>
 
@@ -677,7 +677,7 @@
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>Your public profile</li>
         <li><svg width="14" height="14" aria-hidden="true"><use href="#i-check"/></svg>No transaction fees</li>
       </ul>
-      <a class="btn" href="#start">Join the waitlist</a>
+      <a class="btn" href="https://app.ourpractice.co/signup">Sign up</a>
     </div>
     <div class="plan plan--pay">
       <p class="plan__name"><span class="pro-badge"><svg width="12" height="9" aria-hidden="true"><use href="#logo"/></svg>Pro</span></p>
@@ -780,16 +780,8 @@
     <div class="start__cell">
       <p class="start__kicker">Early access</p>
       <h2 id="start-h">Be one of the first on Practice</h2>
-      <p class="start__p">We’re letting people in a few at a time. Join the waitlist and we’ll email you when it’s your turn. Free for your first two clients.</p>
-      <form class="signup" novalidate>
-        <label class="sr" for="email">Your email</label>
-        <input id="email" name="email" type="email" autocomplete="email" placeholder="Your email" required>
-        <!-- left empty by people; bots that fill it in are thanked and ignored -->
-        <input class="hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn btn--light" type="submit">Join the waitlist</button>
-      </form>
-      <p class="signup__note">We’ll only use your email to tell you when it’s your turn. <a href="privacy.html#s2">Privacy policy</a></p>
-      <p class="signup__msg" role="status" aria-live="polite"></p>
+      <p class="start__p">We’re letting coaches in one at a time at the moment. Sign up and we’ll email you when it’s your turn. Free for your first two clients.</p>
+      <div class="start__cta"><a class="btn" href="https://app.ourpractice.co/signup">Sign up<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></div>
     </div>
 
     <div class="start__cell start__cell--switch">
@@ -817,7 +809,7 @@
         </div>
       </div>
       <div class="switch-cta">
-        <a class="btn btn--line" href="#start" data-waitlist>Start switching<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn--line" href="https://app.ourpractice.co/signup">Start switching<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       </div>
     </div>
   </div>
@@ -848,23 +840,6 @@
 
 <!-- Support chat: the Intercom messenger loads from app.js once CONFIG.intercomAppId is set. -->
 
-<dialog class="wl" aria-labelledby="wl-h">
-  <div class="wl__in">
-    <button class="wl__close" type="button" data-wl-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-    <span class="wl__logo"><svg width="24" height="18" aria-hidden="true"><use href="#logo"/></svg></span>
-    <h2 id="wl-h">Be one of the first on Practice</h2>
-    <p class="start__p">We’re letting people in a few at a time. Join the waitlist and we’ll email you when it’s your turn. Free for your first two clients.</p>
-    <form class="signup" novalidate>
-      <label class="sr" for="wl-email">Your email</label>
-      <input id="wl-email" name="email" type="email" autocomplete="email" placeholder="Your email" required>
-      <input class="hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn" type="submit">Join the waitlist<svg class="btn__arrow" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
-    </form>
-    <p class="signup__msg" role="status" aria-live="polite"></p>
-    <p class="signup__note">We’ll only use your email to tell you when it’s your turn. <a href="privacy.html#s2">Privacy policy</a></p>
-  </div>
-</dialog>
-
 <dialog class="wl ct" aria-labelledby="ct-h">
   <div class="wl__in">
     <button class="wl__close" type="button" data-ct-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
@@ -884,6 +859,6 @@
   </div>
 </dialog>
 
-<script src="app.js?v=202612250010"></script>
+<script src="app.js?v=202612250910"></script>
 </body>
 </html>

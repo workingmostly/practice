@@ -184,7 +184,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
             </svg>
             Practice
           </a>
-          {/* For coaches who like the page: the website's waitlist, tagged so visits from profiles can be counted. */}
+          {/* For coaches who like the page: the website's sign-up section, tagged so visits from profiles can be counted. */}
           <span aria-hidden className="mx-1.5">·</span>
           <a href="https://www.ourpractice.co/?ref=profile#start" className="inline-flex items-center gap-0.5 align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
             Start your own <ArrowRight className="size-3 shrink-0" aria-hidden />

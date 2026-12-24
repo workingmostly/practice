@@ -37,6 +37,7 @@ export async function createPractice(form: FormData): Promise<{ error?: string }
 
   const supabase = await createClient()
   const { data: id, error } = await supabase.rpc("create_workspace", { p_name: name, p_handle: handle })
+  if (error?.code === "PT403") return { error: "You’re still on the waitlist. We’ll email you when it’s your turn." }
   if (error || !id) return { error: error?.code === "23505" ? "That address is taken. Try another." : "Something went wrong. Please try again." }
 
   // The practice exists now, so nothing below may stop them: all of it can be changed in Settings.

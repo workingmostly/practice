@@ -44,6 +44,14 @@ export const getWorkspace = cache(async (): Promise<CurrentWorkspace> => {
   return { ...ws, role: data.role }
 })
 
+/** Whether they've been let in. While Practice opens up gradually, new accounts wait to be approved in Admin. */
+export const hasAccess = cache(async () => {
+  await getUser()
+  const { data, error } = await (await createClient()).rpc("has_access")
+  if (error) throw error
+  return data
+})
+
 /** Supabase client plus the current workspace id: the usual starting point for a page's queries. */
 export async function getScope() {
   const [supabase, workspace] = await Promise.all([createClient(), getWorkspace()])

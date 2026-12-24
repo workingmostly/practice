@@ -5,7 +5,7 @@ import { CircleCheck, MessageSquareHeart, Reply } from "lucide-react"
 import { Accounts } from "@/components/admin/accounts"
 import { DoneIdentity, PendingIdentity } from "@/components/admin/identity"
 import { DoneQualification, PendingQualification } from "@/components/admin/qualifications"
-import { InviteCoach, Invites } from "@/components/admin/waitlist"
+import { InviteCoach, Waitlist } from "@/components/admin/waitlist"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Admin" }
 
-/** Practice's own admin area, admins only: every account and what it's given, invites, things to verify, and messages. */
+/** Practice's own admin area, admins only: every account and what it's given, the waitlist, things to verify, and messages. */
 const TABS = [
   { v: "accounts", l: "Accounts", href: "/admin" },
-  { v: "invites", l: "Invites", href: "/admin?tab=invites" },
+  { v: "waitlist", l: "Waitlist", href: "/admin?tab=waitlist" },
   { v: "verify", l: "Verify", href: "/admin?tab=verify" },
   { v: "messages", l: "Messages", href: "/admin?tab=messages" },
 ] as const
@@ -37,12 +37,12 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
   const sp = await searchParams
   const tab: Tab = TABS.find((t) => t.v === sp.tab)?.v ?? "accounts"
   const [{ waitlist, accounts, activeThisWeek }, qualifications, identities, feedback] = await Promise.all([getAdmin(), getQualificationReviews(), getIdentityReviews(), getFeedback()])
-  const waiting = waitlist.filter((w) => !w.invitedAt && !w.signedUpAt)
-  const invited = waitlist.filter((w) => w.invitedAt && !w.signedUpAt)
+  const waiting = waitlist.filter((w) => !w.invitedAt)
+  const invited = waitlist.filter((w) => w.invitedAt)
   const practices = { todo: identities.filter((c) => c.status === "pending"), done: identities.filter((c) => c.status !== "pending") }
   const quals = { todo: qualifications.filter((q) => q.status === "pending"), done: qualifications.filter((q) => q.status !== "pending") }
   // Only what's waiting on an admin.
-  const counts: Partial<Record<Tab, number>> = { invites: waiting.length, verify: practices.todo.length + quals.todo.length }
+  const counts: Partial<Record<Tab, number>> = { waitlist: waiting.length, verify: practices.todo.length + quals.todo.length }
 
   return (
     <>
@@ -57,7 +57,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
         </nav>
       </PageHeader>
 
-      {tab === "invites" ? <Invites entries={[...waiting, ...invited]} />
+      {tab === "waitlist" ? <Waitlist entries={[...waiting, ...invited]} />
         : tab === "verify" ? <Verify practices={practices} quals={quals} />
         : tab === "messages" ? <Messages items={feedback} accounts={accounts} />
         : <Accounts accounts={accounts} activeThisWeek={activeThisWeek} />}

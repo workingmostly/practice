@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Copy, Loader2, MoreHorizontal, Plus, Send, Trash2, Undo2, Users } from "lucide-react"
+import { Check, Copy, Loader2, MoreHorizontal, Plus, Send, Trash2, Undo2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { invite, removeFromWaitlist, uninvite } from "@/app/(app)/admin/actions"
 import { Button } from "@/components/ui/button"
@@ -25,8 +25,8 @@ const copyInvite = () => navigator.clipboard.writeText(message()).then(() => toa
 async function sendInvite(email: string) {
   const res = await invite(email)
   if (res.error) return res.error
-  if (res.emailed) toast.success(`Invite sent to ${email}`)
-  else toast.warning("They can sign up, but the email didn’t send", {
+  if (res.emailed) toast.success(`We’ve emailed ${email}`)
+  else toast.warning("They’ve been let in, but the email didn’t send", {
     description: "Try again, or send them the invite message yourself.",
     action: { label: "Copy invite", onClick: () => void copyInvite() },
   })
@@ -75,20 +75,21 @@ export function InviteCoach() {
 
 const STATUS = {
   waiting: { label: "Waiting", className: "bg-muted text-muted-foreground" },
+  approved: { label: "Approved", className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
   invited: { label: "Invited", className: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300" },
 } as const
 
-/** People still waiting, then those invited who haven't signed up. Once they do, they're in Accounts instead. */
-export function Invites({ entries }: { entries: WaitlistEntry[] }) {
+/** People waiting to be approved, then those who have been and haven't set up yet. Once they do, they're in Accounts instead. */
+export function Waitlist({ entries }: { entries: WaitlistEntry[] }) {
   if (!entries.length) {
-    return <EmptyState icon={Users} title="Nobody waiting">People who join the waitlist on the website show up here, and anyone you’ve invited until they sign up.</EmptyState>
+    return <EmptyState icon={Users} title="Nobody waiting">People who sign up wait here until you approve them. Anyone you’ve let in stays until they’ve set up their practice.</EmptyState>
   }
   return <ul className="divide-y divide-hairline border-b border-hairline">{entries.map((e) => <Row key={e.email} entry={e} />)}</ul>
 }
 
 function Row({ entry: e }: { entry: WaitlistEntry }) {
   const [pending, start] = useTransition()
-  const status = e.invitedAt ? "invited" : "waiting"
+  const status = !e.invitedAt ? "waiting" : e.signedUpAt ? "approved" : "invited"
   const act = (fn: (email: string) => Promise<{ error?: string }>, done: string) =>
     start(async () => {
       const res = await fn(e.email)
@@ -103,15 +104,15 @@ function Row({ entry: e }: { entry: WaitlistEntry }) {
     })
 
   const when =
-    status === "invited" ? `Invited ${formatDay(e.invitedAt!)}`
+    e.invitedAt ? `${STATUS[status].label} ${formatDay(e.invitedAt)}`
     : `Joined ${formatDay(e.joinedAt)}`
 
   return (
     <li className={cn("flex items-center gap-3 px-4 py-2.5 sm:px-6", pending && "opacity-60")}>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{e.email}</div>
+        <div className="truncate text-sm font-medium">{e.name ?? e.email}</div>
         <div className="truncate text-xs text-muted-foreground">
-          {when}{e.source === "invite" ? " · Added by you" : ""}
+          {e.name ? `${e.email} · ` : ""}{when}{e.source === "invite" ? " · Added by you" : ""}
         </div>
       </div>
       <span className={cn("hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-medium sm:inline", STATUS[status].className)}>
@@ -119,7 +120,7 @@ function Row({ entry: e }: { entry: WaitlistEntry }) {
       </span>
       {status === "waiting" ? (
         <Button size="sm" variant="outline" disabled={pending} onClick={send}>
-          <Send /> Invite
+          <Check /> Approve
         </Button>
       ) : (
         <Button size="sm" variant="outline" disabled={pending} onClick={send}>
@@ -133,10 +134,10 @@ function Row({ entry: e }: { entry: WaitlistEntry }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          {status === "invited" ? (
+          {status !== "waiting" ? (
             <>
-              <DropdownMenuItem onSelect={() => void copyInvite()}><Copy /> Copy invite</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => act(uninvite, "Invite taken back")}><Undo2 /> Take invite back</DropdownMenuItem>
+              {status === "invited" ? <DropdownMenuItem onSelect={() => void copyInvite()}><Copy /> Copy invite</DropdownMenuItem> : null}
+              <DropdownMenuItem onSelect={() => act(uninvite, "Back on the waitlist")}><Undo2 /> Back to the waitlist</DropdownMenuItem>
               <DropdownMenuSeparator />
             </>
           ) : null}

@@ -29,7 +29,6 @@ const FILTERS: Record<string, { label: string; has: (a: Account) => boolean }> =
   founder: { label: "Founding coaches", has: (a) => a.founder },
   unlimited: { label: "Unlimited", has: (a) => a.unlimited },
   paying: { label: "Paying", has: (a) => a.paidSeats !== null },
-  unset: { label: "Not set up yet", has: (a) => !a.workspaceId },
 }
 
 /** Every account, laid out like Clients. A row opens the coach, with everything that can be given to them. */

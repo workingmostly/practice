@@ -12,7 +12,7 @@ export const isPlatformAdmin = cache(async () => {
   return data === true
 })
 
-export type WaitlistEntry = { email: string; source: string; joinedAt: string; invitedAt: string | null; signedUpAt: string | null }
+export type WaitlistEntry = { email: string; name: string | null; source: string; joinedAt: string; invitedAt: string | null; signedUpAt: string | null }
 export type Account = {
   id: string; email: string | null; name: string | null; practice: string | null; handle: string | null
   workspaceId: string | null; activeClients: number; extraSeats: number; /** Null when they aren't paying. */ paidSeats: number | null
@@ -28,12 +28,14 @@ export async function getAdmin() {
   if (waitlist.error) throw waitlist.error
   if (accounts.error) throw accounts.error
   const weekAgo = Date.now() - 7 * 86_400_000
+  // Until they've set up a practice, someone is on the waitlist rather than an account.
+  const coaches = accounts.data.filter((a) => a.workspace_id)
   return {
-    activeThisWeek: accounts.data.filter((a) => a.last_sign_in_at && new Date(a.last_sign_in_at).getTime() > weekAgo).length,
-    waitlist: waitlist.data.map((w): WaitlistEntry => ({
-      email: w.email, source: w.source, joinedAt: w.joined_at, invitedAt: w.invited_at, signedUpAt: w.signed_up_at,
+    activeThisWeek: coaches.filter((a) => a.last_sign_in_at && new Date(a.last_sign_in_at).getTime() > weekAgo).length,
+    waitlist: waitlist.data.filter((w) => !w.has_practice).map((w): WaitlistEntry => ({
+      email: w.email, name: w.name, source: w.source, joinedAt: w.joined_at, invitedAt: w.invited_at, signedUpAt: w.signed_up_at,
     })),
-    accounts: accounts.data.map((a): Account => ({
+    accounts: coaches.map((a): Account => ({
       id: a.user_id, email: a.email, name: a.name, practice: a.practice, handle: a.handle,
       workspaceId: a.workspace_id, activeClients: Number(a.active_clients), extraSeats: a.extra_seats ?? 0, paidSeats: a.paid_seats,
       founder: Boolean(a.founder), unlimited: Boolean(a.unlimited),

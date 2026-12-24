@@ -21,6 +21,7 @@ const SUPABASE_STUB = `
     email text,
     raw_user_meta_data jsonb not null default '{}'::jsonb,
     created_at timestamptz not null default now(),
+    email_confirmed_at timestamptz,
     last_sign_in_at timestamptz
   );
   create function auth.uid() returns uuid language sql stable as $$
@@ -58,13 +59,13 @@ export async function createTestDb() {
 export type TestDb = Awaited<ReturnType<typeof createTestDb>>
 
 /**
- * Create an auth user (the profile row comes from the trigger). Practice is invite-only, so the
- * address is let in from the waitlist first, as it would be for a real coach.
+ * Create an auth user (the profile row comes from the trigger) who has been let in from the waitlist,
+ * so they can set up a practice.
  */
 export async function createUser(db: TestDb, id: string, name = "Test Coach") {
   const email = `${id.slice(0, 8)}@example.com`
   await db.query(`insert into public.waitlist (email, invited_at) values ($1, now())`, [email])
-  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ($1, $2, $3, now())`, [
     id,
     email,
     JSON.stringify({ full_name: name }),

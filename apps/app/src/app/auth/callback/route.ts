@@ -12,7 +12,5 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) return NextResponse.redirect(`${origin}${next}`)
   }
-  // Practice is invite-only: a Google or Apple account that's new to Practice is refused by the database.
-  const refused = /saving new user/i.test(searchParams.get("error_description") ?? "")
-  return NextResponse.redirect(`${origin}/login?error=${refused ? "invite" : "oauth"}`)
+  return NextResponse.redirect(`${origin}/login?error=oauth`)
 }

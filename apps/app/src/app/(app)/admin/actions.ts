@@ -7,7 +7,7 @@ import { isPlatformAdmin } from "@/lib/data/admin"
 import { profileTag } from "@/lib/data/public-profile"
 import { sendEmail } from "@/lib/email"
 import { env } from "@/lib/env"
-import { inviteEmail } from "@/lib/invite"
+import { approvedEmail, inviteEmail } from "@/lib/invite"
 import { endPlanNow, refreshPlan, syncSeats } from "@/lib/practice-billing"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 
@@ -26,8 +26,8 @@ async function run(fn: "admin_invite" | "admin_uninvite" | "admin_remove_from_wa
 }
 
 /**
- * Let an address in, adding it to the waitlist if it isn't there, and email them where to sign up. Doing it
- * again sends another email. `emailed` is false if they were let in but the email couldn't be sent.
+ * Let an address in, adding it to the waitlist if it isn't there, and email them where to go: to set up their
+ * practice if they've already signed up, or to create an account if not. Doing it again sends another email. `emailed` is false if they were let in but the email couldn't be sent.
  */
 export async function invite(email: string): Promise<{ error?: string; emailed?: boolean }> {
   const parsed = Email.safeParse(email)
@@ -36,11 +36,12 @@ export async function invite(email: string): Promise<{ error?: string; emailed?:
   const to = parsed.data
   const { data: accounts, error } = await (await createClient()).rpc("admin_accounts")
   if (error) return { error: "Couldn't check that address. Please try again." }
-  if (accounts.some((a) => a.email?.toLowerCase() === to)) return { error: "They already have a Practice account." }
+  const account = accounts.find((a) => a.email?.toLowerCase() === to)
+  if (account?.workspace_id) return { error: "They already have a practice." }
   const res = await run("admin_invite", to)
   if (res.error) return res
   try {
-    await sendEmail({ to, ...inviteEmail(env.siteUrl) })
+    await sendEmail({ to, ...(account ? approvedEmail(env.siteUrl) : inviteEmail(env.siteUrl)) })
     return { emailed: true }
   } catch (e) {
     console.error("Invite email failed", e instanceof Error ? e.message : e)
@@ -53,7 +54,7 @@ export async function uninvite(email: string) {
   return run("admin_uninvite", email)
 }
 
-/** Take an address off the waitlist. */
+/** Take an address off the waitlist, along with the account they made to join it. */
 export async function removeFromWaitlist(email: string) {
   return run("admin_remove_from_waitlist", email)
 }

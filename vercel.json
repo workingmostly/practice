@@ -5,10 +5,6 @@
   "outputDirectory": "apps/site",
   "rewrites": [
     {
-      "source": "/api/waitlist",
-      "destination": "https://app.ourpractice.co/api/waitlist"
-    },
-    {
       "source": "/api/contact",
       "destination": "https://app.ourpractice.co/api/contact"
     },

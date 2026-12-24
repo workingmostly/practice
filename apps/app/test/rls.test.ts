@@ -25,22 +25,43 @@ beforeAll(async () => {
   )
 })
 
-describe("invite-only sign-up", () => {
-  const signUp = (id: string, email: string) =>
-    db.query(`insert into auth.users (id, email) values ($1, $2)`, [id, email])
+describe("signing up while there's a waitlist", () => {
+  const ANNA = "44444444-4444-4444-8444-444444444444"
+  const signUp = (id: string, email: string, confirmed = true) =>
+    db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, $2, case when $3 then now() end)`, [id, email, confirmed])
+  const listed = async (email: string) => (await db.query(`select 1 from public.waitlist where email = $1`, [email])).rows.length
+  const access = async (id: string) => (await asUser(db, id, () => db.query<{ ok: boolean }>(`select public.has_access() as ok`))).rows[0].ok
+  const setUp = (id: string, handle: string) => asUser(db, id, () => db.query(`select public.create_workspace('Test', $1)`, [handle]))
 
-  it("refuses a new account that isn't on the waitlist", async () => {
-    await expect(signUp("33333333-3333-4333-8333-333333333333", "stranger@example.com")).rejects.toThrow(/invite-only/)
+  it("puts a new account on the waitlist, and doesn't let it set up a practice", async () => {
+    await signUp(ANNA, "Anna@Example.com")
+    expect(await listed("anna@example.com")).toBe(1)
+    expect(await access(ANNA)).toBe(false)
+    await expect(setUp(ANNA, "anna")).rejects.toThrow(/waitlist/)
   })
 
-  it("refuses an address on the waitlist that hasn't been let in yet", async () => {
-    await db.query(`select public.join_waitlist('waiting@example.com')`)
-    await expect(signUp("44444444-4444-4444-8444-444444444444", "waiting@example.com")).rejects.toThrow(/invite-only/)
+  it("waits for an emailed code to be used before listing the address", async () => {
+    const id = "33333333-3333-4333-8333-333333333333"
+    await signUp(id, "typo@example.com", false)
+    expect(await listed("typo@example.com")).toBe(0)
+    await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [id])
+    expect(await listed("typo@example.com")).toBe(1)
   })
 
-  it("lets in an address once it's been invited, whatever its case", async () => {
-    await db.query(`update public.waitlist set invited_at = now() where email = 'waiting@example.com'`)
-    await expect(signUp("44444444-4444-4444-8444-444444444444", "Waiting@Example.com")).resolves.toBeTruthy()
+  it("lets them set up once they're approved", async () => {
+    await db.query(`update public.waitlist set invited_at = now() where email = 'anna@example.com'`)
+    expect(await access(ANNA)).toBe(true)
+    await expect(setUp(ANNA, "anna")).resolves.toBeTruthy()
+  })
+
+  it("doesn't let anyone read the list or add to it themselves", async () => {
+    for (const who of [null, MARK]) {
+      expect((await asUser(db, who, () => db.query(`select email from public.waitlist`))).rows).toHaveLength(0)
+      await expect(asUser(db, who, () => db.query(`insert into public.waitlist (email) values ('x@example.com')`))).rejects.toThrow()
+    }
+    for (const who of [null, MARK]) await expect(asUser(db, who, () => db.query(`select public.join_waitlist('x@example.com')`))).rejects.toThrow(/permission denied/)
+    await asUser(db, MARK, () => db.query(`update public.waitlist set invited_at = now()`))
+    expect(await access("33333333-3333-4333-8333-333333333333")).toBe(false)
   })
 })
 
@@ -66,14 +87,16 @@ describe("admin", () => {
     await expect(asUser(db, MARK, () => db.query(`insert into public.platform_admins (user_id) values ($1)`, [MARK]))).rejects.toThrow()
   })
 
-  it("lets an admin invite someone new, who can then sign up", async () => {
+  it("lets an admin invite someone new, who goes straight in", async () => {
     await asUser(db, JESS, () => db.query(`select public.admin_invite(' Friend@Example.com ')`))
-    await db.query(`insert into auth.users (id, email) values ('55555555-5555-4555-8555-555555555555', 'friend@example.com')`)
+    await db.query(`insert into auth.users (id, email, email_confirmed_at) values ('55555555-5555-4555-8555-555555555555', 'friend@example.com', now())`)
     const { rows } = await asUser(db, JESS, () =>
       db.query<{ email: string; invited_at: string | null; signed_up_at: string | null }>(`select * from public.admin_waitlist() where email = 'friend@example.com'`),
     )
     expect(rows[0].invited_at).not.toBeNull()
     expect(rows[0].signed_up_at).not.toBeNull()
+    const { rows: [mine] } = await asUser(db, "55555555-5555-4555-8555-555555555555", () => db.query<{ ok: boolean }>(`select public.has_access() as ok`))
+    expect(mine.ok).toBe(true)
   })
 
   it("lists every account with its practice", async () => {
@@ -85,9 +108,15 @@ describe("admin", () => {
   it("can take an invite back or remove an address", async () => {
     await asUser(db, JESS, () => db.query(`select public.admin_invite('later@example.com')`))
     await asUser(db, JESS, () => db.query(`select public.admin_uninvite('later@example.com')`))
-    await expect(db.query(`insert into auth.users (id, email) values ('66666666-6666-4666-8666-666666666666', 'later@example.com')`)).rejects.toThrow(/invite-only/)
+    await db.query(`insert into auth.users (id, email, email_confirmed_at) values ('66666666-6666-4666-8666-666666666666', 'later@example.com', now())`)
+    const { rows: [later] } = await asUser(db, "66666666-6666-4666-8666-666666666666", () => db.query<{ ok: boolean }>(`select public.has_access() as ok`))
+    expect(later.ok).toBe(false)
+    // Removing them takes the account they made to join, but never one with a practice.
+    await db.query(`insert into public.waitlist (email) select email from auth.users where id = $1 on conflict do nothing`, [MARK])
     await asUser(db, JESS, () => db.query(`select public.admin_remove_from_waitlist('later@example.com')`))
-    const { rows } = await db.query(`select 1 from public.waitlist where email = 'later@example.com'`)
+    await asUser(db, JESS, () => db.query(`select public.admin_remove_from_waitlist('22222222@example.com')`))
+    expect((await db.query(`select 1 from auth.users where id = $1`, [MARK])).rows).toHaveLength(1)
+    const { rows } = await db.query(`select 1 from public.waitlist where email = 'later@example.com' union all select 1 from auth.users where email = 'later@example.com'`)
     expect(rows).toHaveLength(0)
   })
 })
@@ -341,22 +370,5 @@ describe("client goals", () => {
     await expect(
       asUser(db, JESS, () => db.query(`update public.clients set goals = array[null::text] where name = 'Dan Walsh'`)),
     ).rejects.toThrow()
-  })
-})
-
-describe("waitlist", () => {
-  it("lets anyone join, once, without letting anyone read the list", async () => {
-    await asUser(db, null, () => db.query(`select public.join_waitlist(' New.Coach@Example.com ')`))
-    await asUser(db, null, () => db.query(`select public.join_waitlist('new.coach@example.com')`))
-    await asUser(db, JESS, () => db.query(`select public.join_waitlist('other@example.com')`))
-    const { rows } = await db.query<{ email: string }>(`select email from public.waitlist where email in ('new.coach@example.com', 'other@example.com') order by email`)
-    expect(rows.map((r) => r.email)).toEqual(["new.coach@example.com", "other@example.com"])
-
-    await expect(asUser(db, null, () => db.query(`select public.join_waitlist('not-an-email')`))).rejects.toThrow()
-    const anon = await asUser(db, null, () => db.query(`select email from public.waitlist`))
-    const coach = await asUser(db, JESS, () => db.query(`select email from public.waitlist`))
-    expect(anon.rows).toHaveLength(0)
-    expect(coach.rows).toHaveLength(0)
-    await expect(asUser(db, null, () => db.query(`insert into public.waitlist (email) values ('x@example.com')`))).rejects.toThrow()
   })
 })

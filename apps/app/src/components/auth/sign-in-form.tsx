@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, Loader2, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,20 +11,17 @@ import { createClient } from "@/lib/supabase/client"
 import { safeNext } from "@/lib/safe-next"
 import { AppleIcon, GoogleIcon } from "./provider-icons"
 
-export const WAITLIST_URL = "https://www.ourpractice.co/#start"
-const INVITE_ONLY = "There's no Practice account for that address yet. Practice is invite-only for now: join the waitlist and we'll email you when it's your turn."
-
 const ERRORS: Record<string, string> = {
   oauth: "That sign-in didn't go through. Please try again.",
   link: "That link has expired, was already used, or was opened in a different browser. Enter your email to get a new one.",
-  invite: INVITE_ONLY,
 }
 
 // Apple sign-in needs an Apple Developer account and keys; the button stays hidden until
 // NEXT_PUBLIC_APPLE_SIGN_IN=1 is set (in .env.local and on Vercel) after Supabase is configured.
 const APPLE_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "1"
 
-export function SignInForm() {
+/** Signing in and signing up are the same steps, so this is both, worded for each. */
+export function SignInForm({ signUp = false }: { signUp?: boolean }) {
   const params = useSearchParams()
   const router = useRouter()
   const next = safeNext(params.get("next"))
@@ -83,7 +81,7 @@ export function SignInForm() {
         </div>
         <h1 className="text-xl font-semibold">Check your email</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          We sent a sign-in email to <span className="font-medium text-foreground">{email}</span>. Open its link on this device, or enter the code if it has one.
+          We sent an email to <span className="font-medium text-foreground">{email}</span>. Open its link on this device, or enter the code.
         </p>
         <form onSubmit={verify} className="mt-6 grid gap-3">
           <Label htmlFor="code" className="sr-only">Sign-in code</Label>
@@ -117,8 +115,8 @@ export function SignInForm() {
 
   return (
     <div className="rounded-2xl bg-card p-7 shadow-pane sm:p-8">
-      <h1 className="text-xl font-semibold">{invited ? "Welcome to Practice" : "Sign in to Practice"}</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">{invited ? "Create your account with the email address we invited." : "Pick how you’d like to sign in."}</p>
+      <h1 className="text-xl font-semibold">{invited ? "Welcome to Practice" : signUp ? "Create your account" : "Sign in to Practice"}</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">{invited ? "Create your account with the email address we invited." : signUp ? "Free for your first two clients. No card needed." : "Pick how you’d like to sign in."}</p>
 
       <div className="mt-6 grid gap-2.5">
         <Button variant="outline" size="lg" className="h-11 gap-2.5" onClick={() => withProvider("google")} disabled={!!oauthPending}>
@@ -156,9 +154,14 @@ export function SignInForm() {
         </Button>
       </form>
 
+      {invited || signUp ? (
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          By signing up, you agree to our <a href="https://www.ourpractice.co/terms.html" className="underline hover:text-foreground">terms</a> and <a href="https://www.ourpractice.co/privacy.html" className="underline hover:text-foreground">privacy policy</a>.
+        </p>
+      ) : null}
       {invited ? null : (
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          New to Practice? <a href={WAITLIST_URL} className="font-medium text-foreground hover:underline">Join the waitlist</a>
+          {signUp ? "Already have an account?" : "New to Practice?"} <Link href={signUp ? "/login" : "/signup"} className="font-medium text-foreground hover:underline">{signUp ? "Sign in" : "Sign up"}</Link>
         </p>
       )}
     </div>
@@ -166,8 +169,6 @@ export function SignInForm() {
 }
 
 function friendly(message: string) {
-  // Practice is invite-only: the database refuses new accounts that haven't been let in.
-  if (/saving new user|signups not allowed/i.test(message)) return INVITE_ONLY
   if (/rate limit/i.test(message)) return "Too many emails just now. Please wait a minute and try again."
   return message
 }

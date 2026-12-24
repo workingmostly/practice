@@ -10,7 +10,6 @@
     freeClients: 2,      // clients a coach can have for free
     pricePerClient: 2,   // per active client, per month, after the free ones
     monthlyCap: 100,     // the most a coach ever pays in a month. 0 = no cap
-    formEndpoint: '/api/waitlist', // where the waitlist form posts { email, company }; forwarded to the app (see vercel.json). Empty = preview mode: nothing is sent.
     intercomAppId: ''    // your Intercom workspace ID (Settings > Installation). Empty = no chat widget
   };
 
@@ -699,39 +698,6 @@
     });
   }
 
-  /* ---------- sign-up: the form at the foot of the page and the one in the pop-up ---------- */
-  $$('.signup').forEach(function (form) {
-    var msg = $('.signup__msg', form.parentNode);
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var input = $('input[type=email]', form);
-      var email = input.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        msg.textContent = 'Please enter a valid email address.';
-        input.focus();
-        return;
-      }
-      var button = $('button', form);
-      if (!CONFIG.formEndpoint) {
-        msg.textContent = 'Thanks! (Preview: the waitlist isn’t connected yet, so nothing was sent.)';
-        form.reset();
-        return;
-      }
-      button.disabled = true;
-      fetch(CONFIG.formEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, company: ($('input[name=company]', form) || {}).value || '' })
-      }).then(function (r) {
-        if (!r.ok) throw new Error(r.status);
-        msg.textContent = 'You’re on the list. We’ll email you when it’s your turn.';
-        form.reset();
-      }).catch(function () {
-        msg.textContent = 'Something went wrong. Please try again.';
-      }).then(function () { button.disabled = false; });
-    });
-  });
-
   /* ---------- hero: notifications arrive on Jess's phone, stay a moment, then go ---------- */
   var heroNotes = $('.hnotes');
   if (heroNotes && !reduceMotion) {
@@ -803,22 +769,6 @@
       }).observe(heroNotes);
     }, 1000);
     doc.addEventListener('visibilitychange', function () { if (doc.hidden) hnStop(); });
-  }
-
-  /* ---------- the waitlist pop-up, opened from the buttons at the top ---------- */
-  var wl = $('.wl');
-  if (wl && typeof wl.showModal === 'function') {
-    $$('[data-waitlist]').forEach(function (b) {
-      b.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        $('.signup__msg', wl).textContent = '';
-        wl.showModal();
-        $('input[type=email]', wl).focus();
-      });
-    });
-    $('[data-wl-close]', wl).addEventListener('click', function () { wl.close(); });
-    // a click on the dimmed backdrop closes it
-    wl.addEventListener('click', function (ev) { if (ev.target === wl) wl.close(); });
   }
 
   /* ---------- Gyms: "Get in touch" opens a contact form that emails us (see /api/contact) ---------- */
@@ -910,14 +860,14 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 })();
 
-/* Nav: the waitlist button stays hidden while the hero's own one is on screen, and slides in once you scroll past the hero */
+/* Nav: the sign-up button stays hidden while the hero's own one is on screen, and slides in once you scroll past the hero */
 (function () {
   var nav = document.querySelector('.nav'), hero = document.querySelector('.hero');
   var busy = [].slice.call(document.querySelectorAll('.start, .foot'));
   if (!nav || !hero) return;
   var on = null, check = function () {
     var nh = nav.offsetHeight, past = hero.getBoundingClientRect().bottom <= nh;
-    // also step aside at the foot of the page, where the sign-up form and footer are
+    // also step aside at the foot of the page, where the last sign-up button and footer are
     if (past) busy.forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > nh) past = false; });
     if (past !== on) { on = past; nav.classList.toggle('nav--cta', past); }
   };

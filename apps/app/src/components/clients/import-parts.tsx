@@ -18,10 +18,10 @@ export function withinSeats(clients: FoundClient[], open: number): FoundClient[]
 }
 
 export function SourceIcon({ source, className }: { source: Source; className?: string }) {
-  if (source.icon) return <img src={source.icon} alt="" className={cn("size-8 shrink-0 rounded-lg", source.key === "sheet" && "border border-black/10 bg-white p-1", className)} />
+  if (source.icon) return <img src={source.icon} alt="" className={cn("size-8 shrink-0 rounded-lg", source.key === "sheet" && "border border-black/10 bg-white p-1", source.key === "ptdistinction" && "border border-black/10", className)} />
   return (
-    <span aria-hidden className={cn("grid size-8 shrink-0 place-items-center rounded-lg bg-foreground/8 text-[13px] font-semibold tracking-tight text-foreground/70", className)}>
-      {source.letters ?? <UserRoundPlus className="size-4" />}
+    <span aria-hidden className={cn("grid size-8 shrink-0 place-items-center rounded-lg bg-foreground/8 text-foreground/70", className)}>
+      <UserRoundPlus className="size-4" />
     </span>
   )
 }

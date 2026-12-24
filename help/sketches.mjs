@@ -6,7 +6,7 @@
 const APPS = {
   truecoach: { name: "TrueCoach", icon: "truecoach.png" }, everfit: { name: "Everfit", icon: "everfit.png" }, mypthub: { name: "My PT Hub", icon: "mypthub.png" },
   hevycoach: { name: "Hevy Coach", icon: "hevy.png" }, sheets: { name: "Google Sheets", icon: "googlesheets.svg" }, strong: { name: "Strong", icon: "strong.png" }, notion: { name: "Notion", icon: "notion.png" },
-  trainerize: { name: "Trainerize", letters: "Tz" }, ptdistinction: { name: "PT Distinction", letters: "PT" }, coachrx: { name: "CoachRx", letters: "Rx" }, kahunas: { name: "Kahunas", letters: "K" },
+  trainerize: { name: "Trainerize", icon: "trainerize.png" }, ptdistinction: { name: "PT Distinction", icon: "ptdistinction.png" }, coachrx: { name: "CoachRx", icon: "coachrx.png" }, kahunas: { name: "Kahunas", icon: "kahunas.png" },
   excel: { name: "Excel", letters: "X" }, numbers: { name: "Numbers", letters: "N" }, contacts: { name: "Google Contacts", letters: "C" }, email: { name: "Your email", letters: "@" },
 }
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")

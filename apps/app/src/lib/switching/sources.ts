@@ -5,7 +5,7 @@ import { helpUrl } from "@/lib/nav"
  * download, or a page to copy from, for tools with no download. The help centre has the full guide for each.
  * Checked against each tool's own help pages in December 2026. Keep in step with help/articles.
  */
-export type Source = { key: string; name: string; icon: string | null; /** Stands in for a logo we don't have. */ letters?: string; list: "file" | "paste"; steps: string[]; guide: string }
+export type Source = { key: string; name: string; icon: string | null; list: "file" | "paste"; steps: string[]; guide: string }
 
 const guide = (slug: string) => helpUrl(`switch-from-${slug}`)
 
@@ -15,7 +15,7 @@ export const SOURCES: Source[] = [
     steps: ["In TrueCoach, open your client list and choose Export.", "They’ll email you a CSV file. Download it.", "Add it here."],
   },
   {
-    key: "trainerize", name: "Trainerize", icon: null, letters: "Tz", list: "file", guide: guide("trainerize"),
+    key: "trainerize", name: "Trainerize", icon: "/icons/trainerize.png", list: "file", guide: guide("trainerize"),
     steps: ["In Trainerize on a computer, open Clients and tick the clients you want.", "Choose the export icon at the top right, then Export.", "Add the CSV file here."],
   },
   {
@@ -27,7 +27,7 @@ export const SOURCES: Source[] = [
     steps: ["Open your client list in My PT Hub, select the names and copy them.", "Paste them here. Add an email or phone number beside each one if you have it."],
   },
   {
-    key: "ptdistinction", name: "PT Distinction", icon: null, letters: "PT", list: "paste", guide: guide("pt-distinction"),
+    key: "ptdistinction", name: "PT Distinction", icon: "/icons/ptdistinction.png", list: "paste", guide: guide("pt-distinction"),
     steps: ["Open your client list in PT Distinction, select the names and copy them.", "Paste them here. Add an email or phone number beside each one if you have it."],
   },
   {
@@ -35,11 +35,11 @@ export const SOURCES: Source[] = [
     steps: ["Open Clients in Hevy Coach, select the names and copy them.", "Paste them here. Add an email or phone number beside each one if you have it."],
   },
   {
-    key: "coachrx", name: "CoachRx", icon: null, letters: "Rx", list: "file", guide: guide("coachrx"),
+    key: "coachrx", name: "CoachRx", icon: "/icons/coachrx.png", list: "file", guide: guide("coachrx"),
     steps: ["In CoachRx, open Clients.", "Choose Export All (CSV) at the top right, then Export.", "Add the file here."],
   },
   {
-    key: "kahunas", name: "Kahunas", icon: null, letters: "K", list: "paste", guide: guide("kahunas"),
+    key: "kahunas", name: "Kahunas", icon: "/icons/kahunas.png", list: "paste", guide: guide("kahunas"),
     steps: ["Open your client list in Kahunas, select the names and emails, and copy them.", "Paste them here. You can tidy up before anything’s saved."],
   },
   {

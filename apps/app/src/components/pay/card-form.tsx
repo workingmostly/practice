@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import type { CardStart } from "@/lib/checkout"
 import { cn } from "@/lib/utils"
@@ -66,6 +67,7 @@ export function CardForm({ open, note, inApp = false, onDone }: {
   inApp?: boolean
   onDone: (d: "paid" | "processing" | "closed") => void
 }) {
+  const router = useRouter()
   const card = useRef<HTMLDivElement>(null)
   const wallet = useRef<HTMLDivElement>(null)
   const actions = useRef<Actions | null>(null)
@@ -88,9 +90,13 @@ export function CardForm({ open, note, inApp = false, onDone }: {
     try {
       const res = await actions.current.confirm({ redirect: "if_required", ...extra })
       if (res.type === "error") return setError(res.error.message)
-      // Ask our server, which asks Stripe, rather than taking the browser's word for it.
-      const now = await latest.current.open()
-      latest.current.onDone(now.state === "paid" ? "paid" : "processing")
+      // Ask our server, which asks Stripe and saves it, rather than taking the browser's word for it.
+      const now = await latest.current.open().catch((e) => { console.error("Checking the payment", e); return null })
+      if (now) return latest.current.onDone(now.state === "paid" ? "paid" : "processing")
+      // Stripe has taken the payment, but we couldn't check (a dropped connection, say). Go by what Stripe
+      // told this page, never an error that invites paying twice. Stripe tells our server separately.
+      latest.current.onDone(res.session.status.paymentStatus === "paid" ? "paid" : "processing")
+      if (latest.current.inApp) router.refresh()
     } catch {
       setError("Something went wrong. Before trying again, reload this page to see if your payment went through.")
     } finally {

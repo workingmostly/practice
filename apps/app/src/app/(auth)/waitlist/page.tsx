@@ -30,9 +30,8 @@ async function Waiting() {
       </div>
       <h1 className="text-xl font-semibold">You’re on the list{first ? `, ${first}` : ""}</h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        We’re letting coaches in one at a time at the moment. We’ll email <span className="font-medium break-words text-foreground">{user.email}</span> when it’s your turn.
+        We’re letting coaches in one at a time at the moment. We’ll email <span className="font-medium break-words text-foreground">{user.email}</span> when you can sign in and set up your practice.
       </p>
-      <p className="mt-3 text-sm text-muted-foreground">Your account’s ready, so you’ll just need to sign in and set up your practice.</p>
       <form action={signOut} className="mt-6 border-t border-hairline pt-5 text-sm text-muted-foreground">
         Wrong email address? <button type="submit" className="font-medium text-foreground hover:underline">Sign out</button>
       </form>

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { Check, ChevronsUpDown, Copy, ExternalLink, LifeBuoy, LogOut, Mail, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
+import { Check, ChevronsUpDown, Copy, ExternalLink, LogOut, Mail, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -12,7 +12,6 @@ import {
 import { ProBadge } from "@/components/plan/pro-badge"
 import { InstallMenuItem } from "@/components/install/install-guide"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
-import { HELP_URL } from "@/lib/nav"
 import { PROFILE_HOST } from "@/lib/profile"
 import { toast } from "sonner"
 import { initials } from "@/lib/format"
@@ -20,6 +19,7 @@ import { cn } from "@/lib/utils"
 import { turnOff } from "@/lib/push-device"
 import { signOut } from "./actions"
 import { sidebarFade, useSidebar } from "./sidebar-frame"
+import { SidebarTip } from "./sidebar-tip"
 
 export type WorkspaceSummary = { name: string; handle: string; logoUrl: string | null; published: boolean }
 export type UserSummary = { email: string | null; name: string | null }
@@ -41,18 +41,20 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
   const collapsed = useSidebar().collapsed || compact
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          "flex w-full items-center gap-2.5 overflow-hidden rounded-lg p-1 text-left whitespace-nowrap outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50",
-        )}
-        aria-label={`${ws.name}: practice menu`}
-      >
-        <WorkspaceMark ws={ws} />
-        <span className={cn("flex min-w-0 flex-1 items-center gap-2", sidebarFade(collapsed))}>
-          <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">{ws.name}</span>
-          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
-        </span>
-      </DropdownMenuTrigger>
+      <SidebarTip collapsed={collapsed} label={ws.name}>
+        <DropdownMenuTrigger
+          className={cn(
+            "flex w-full items-center gap-2.5 overflow-hidden rounded-lg p-1 text-left whitespace-nowrap outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+          )}
+          aria-label={`${ws.name}: practice menu`}
+        >
+          <WorkspaceMark ws={ws} />
+          <span className={cn("flex min-w-0 flex-1 items-center gap-2", sidebarFade(collapsed))}>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-tight">{ws.name}</span>
+            <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+          </span>
+        </DropdownMenuTrigger>
+      </SidebarTip>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="flex items-center gap-2 font-normal">
           <span className="min-w-0 flex-1">
@@ -62,7 +64,7 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
           {pro ? <ProBadge /> : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {/* Grouped: your page as clients see it; the app and how it looks; help; then staff-only, then out. */}
+        {/* Grouped: your page as clients see it; the app and how it looks; getting in touch; then staff-only, then out. */}
         {ws.published ? (
           <>
             <ProfileLink handle={ws.handle} />
@@ -87,9 +89,6 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
           <Link href="/settings?tab=ai"><Sparkles /> AI assistants</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <a href={HELP_URL} target="_blank" rel="noreferrer"><LifeBuoy /> Help centre</a>
-        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openFeedback("support")}><Mail /> Contact support</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => openFeedback("feedback")}><MessageSquareHeart /> Feedback</DropdownMenuItem>
         {admin ? (

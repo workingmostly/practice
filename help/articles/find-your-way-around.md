@@ -23,7 +23,10 @@ related: set-up-your-practice, add-to-your-phone
 On a phone, Home, Inbox, Clients and Calendar are along the bottom. Everything else is under **More**.
 
 ## Your practice menu
-Choose your practice’s name at the top left for Settings, Theme, AI assistants, help and signing out. **Theme** switches between light and dark, or follows your device.
+Choose your practice’s name at the top left for Settings, Theme, AI assistants, contacting us and signing out. **Theme** switches between light and dark, or follows your device.
+
+## Help
+**Help centre**, at the bottom of the menu on the left, opens these guides in a new tab. On a phone, it’s under **More**.
 
 ## Search
 Choose **Search**, or press **Cmd + K** on a Mac or **Ctrl + K** on Windows. It finds clients, plans, content and pages, and can start new things, like adding a client.

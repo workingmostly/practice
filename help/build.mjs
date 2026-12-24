@@ -96,6 +96,7 @@ function render(md, from) {
 const svg = (paths, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
 const SEARCH = '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>'
 const CHEVRON = '<path d="m9 18 6-6-6-6"/>'
+const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
 const searchBox = (big) => `<form class="hs${big ? " hs--big" : ""}" role="search" data-help-search><label class="sr" for="q">Search the help centre</label>${svg(SEARCH, 18)}<input id="q" type="search" placeholder="Search for help" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="q-list" aria-autocomplete="list"><div class="hs__list" id="q-list" role="listbox" aria-label="Results" hidden></div></form>`
 
 const page = ({ title, summary, url, cls, main }) => `<!DOCTYPE html>
@@ -142,7 +143,11 @@ write("index.html", page({
   title: "Help centre", summary: "How to use Practice: guides to clients, plans, bookings and payments, and to moving over from another app.", url: "/help/", cls: "help--home",
   main: `<main id="main">
   <section class="hero-help"><h1>How can we help?</h1>${searchBox(true)}<p class="hero-help__try">Popular: ${POPULAR.slice(0, 3).map((s) => `<a href="/help/${s}/">${esc(articles[s].short ?? articles[s].title)}</a>`).join("")}</p></section>
-  <a class="moving" href="/help/switch-to-practice/"><span class="moving__icons">${["truecoach.png", "everfit.png", "mypthub.png", "googlesheets.svg"].map((i) => `<img src="/icons/${i}" alt="">`).join("")}<img src="/icons/practice-dark.svg" alt=""></span><span><strong>Moving from another app?</strong><small>Step-by-step guides for TrueCoach, Trainerize, Everfit, My PT Hub, spreadsheets and more.</small></span>${svg(CHEVRON, 18)}</a>
+  <a class="moving" href="/help/switch-to-practice/">
+    <span class="moving__art" aria-hidden="true"><span class="moving__from">${["truecoach.png", "everfit.png", "mypthub.png", "googlesheets.svg"].map((i) => `<img src="/icons/${i}" alt="">`).join("")}</span>${svg(ARROW, 20)}<img src="/icons/practice-dark.svg" alt=""></span>
+    <span class="moving__text"><strong>Moving from another app?</strong><small>Step-by-step guides for TrueCoach, Trainerize, Everfit, My PT Hub, spreadsheets and more.</small></span>
+    <span class="btn btn--line btn--sm">See the guides${svg(ARROW, 14).replace("<svg", '<svg class="btn__arrow"')}</span>
+  </a>
   <div class="topics">${TOPICS.map((t) => `<section class="topic" id="${idOf(t.name)}"><h2>${svg(t.icon)}${esc(t.name)}</h2><p>${esc(t.about)}</p><ul>${t.articles.map((s) => row(articles[s])).join("")}</ul></section>`).join("")}</div>
   ${stuck}
 </main>`,

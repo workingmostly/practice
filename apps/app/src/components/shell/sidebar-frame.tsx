@@ -1,8 +1,10 @@
 "use client"
 
 import { createContext, use, useSyncExternalStore } from "react"
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { ArrowUpRight, LifeBuoy, PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { HELP_URL } from "@/lib/nav"
 import { cn } from "@/lib/utils"
+import { SidebarTip } from "./sidebar-tip"
 
 const SidebarContext = createContext({ collapsed: false })
 export const useSidebar = () => use(SidebarContext)
@@ -35,6 +37,8 @@ const subscribe = (cb: () => void) => {
 }
 const read = () => localStorage.getItem(KEY) === "1"
 
+const FOOT_ROW = "group flex h-9 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-[11px] text-sm font-medium whitespace-nowrap text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
+
 /** The desktop sidebar. Collapses to icons; the choice is remembered on this device. */
 export function SidebarFrame({ menu, search, nav, feature }: { menu: React.ReactNode; search: React.ReactNode; nav: React.ReactNode; feature?: React.ReactNode }) {
   const collapsed = useSyncExternalStore(subscribe, read, () => false)
@@ -65,20 +69,37 @@ export function SidebarFrame({ menu, search, nav, feature }: { menu: React.React
           <div className="flex-1 shrink-0 basis-auto pb-4">{nav}</div>
           <div data-floating className="sticky bottom-0 z-10 shrink-0 pb-3 before:absolute before:inset-x-0 before:bottom-0 before:-z-10 before:h-1/2 before:bg-sidebar empty:hidden">{feature}</div>
         </div>
-        {/* The toggle is the last row, so it sits in one fixed place in both states. Help is in the menu at the top. */}
-        <div className="relative grid grid-cols-[minmax(0,1fr)]">
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : undefined}
-            className="flex h-9 items-center gap-2.5 overflow-hidden rounded-lg pr-2.5 pl-[11px] text-sm font-medium whitespace-nowrap text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
-          >
-            {collapsed ? <PanelLeftOpen className="size-[18px] shrink-0 text-muted-foreground" /> : <PanelLeftClose className="size-[18px] shrink-0 text-muted-foreground" />}
-            <span className={sidebarFade(collapsed)}>Collapse</span>
-          </button>
+        {/* The toggle is the last row, so it sits in one fixed place in both states, with the help centre above it. */}
+        <div className="relative grid grid-cols-[minmax(0,1fr)] gap-0.5">
+          <HelpLink collapsed={collapsed} />
+          <SidebarTip collapsed={collapsed} label="Expand">
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={FOOT_ROW}
+            >
+              {collapsed ? <PanelLeftOpen className="size-[18px] shrink-0 text-muted-foreground group-hover:text-foreground" /> : <PanelLeftClose className="size-[18px] shrink-0 text-muted-foreground group-hover:text-foreground" />}
+              <span className={sidebarFade(collapsed)}>Collapse</span>
+            </button>
+          </SidebarTip>
         </div>
       </aside>
     </SidebarContext>
+  )
+}
+
+/** The help centre is on the website, so it opens in a new tab, and the arrow says so. */
+function HelpLink({ collapsed }: { collapsed: boolean }) {
+  return (
+    <SidebarTip collapsed={collapsed} label={<>Help centre <ArrowUpRight aria-hidden className="size-3" /></>}>
+      <a href={HELP_URL} target="_blank" rel="noreferrer" className={FOOT_ROW}>
+        <LifeBuoy className="size-[18px] shrink-0 text-muted-foreground group-hover:text-foreground" />
+        <span className={cn("flex items-center gap-1", sidebarFade(collapsed))}>
+          Help centre <span className="sr-only">(opens in a new tab)</span>
+          <ArrowUpRight aria-hidden className="size-3.5 text-muted-foreground" />
+        </span>
+      </a>
+    </SidebarTip>
   )
 }

@@ -1,15 +1,15 @@
 "use client"
 
-import { Suspense, use, useState } from "react"
+import { Suspense, use } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { EVENT_KINDS } from "@/components/calendar/event-kinds"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
 import type { NavMeta } from "@/lib/nav-meta"
 import type { Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { SIDEBAR_MOTION, sidebarFade, useSidebar } from "./sidebar-frame"
+import { SidebarTip } from "./sidebar-tip"
 
 type Props = { meta: Promise<NavMeta>; offers: Promise<Offers>; onNavigate?: () => void; forceExpanded?: boolean }
 
@@ -80,10 +80,6 @@ function NavRow({
   item, active, meta, collapsed, onNavigate, accent = false,
 }: { item: NavItem; active: boolean; meta: Promise<NavMeta>; collapsed: boolean; onNavigate?: () => void; accent?: boolean }) {
   const Icon = item.icon
-  // Whether this item's tooltip is showing. Only ever true while the sidebar is collapsed: hovering an item
-  // while it's expanded must not leave it set, or every hovered item's tooltip pops up on collapsing.
-  const [tip, setTip] = useState(false)
-  if (tip && !collapsed) setTip(false)
   const link = (
     <Link
       href={item.href}
@@ -114,15 +110,9 @@ function NavRow({
   )
   return (
     <li>
-      {/* Always wrapped, and only allowed to open when collapsed: swapping the wrapper in and out
-          would rebuild the link, and a rebuilt link can't fade its label. */}
-      <Tooltip open={collapsed && tip} onOpenChange={(v) => setTip(collapsed && v)}>
-        <TooltipTrigger asChild>{link}</TooltipTrigger>
-        <TooltipContent side="right">
-          {item.label}
-          <Suspense fallback={null}><TipNote meta={meta} k={item.key} /></Suspense>
-        </TooltipContent>
-      </Tooltip>
+      <SidebarTip collapsed={collapsed} label={<>{item.label}<Suspense fallback={null}><TipNote meta={meta} k={item.key} /></Suspense></>}>
+        {link}
+      </SidebarTip>
     </li>
   )
 }

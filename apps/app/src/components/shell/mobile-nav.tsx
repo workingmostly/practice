@@ -3,7 +3,7 @@
 import { Suspense, use, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronRight, LayoutGrid, LifeBuoy, Mail, MessageSquareHeart, Search, Settings } from "lucide-react"
+import { ArrowUpRight, ChevronRight, LayoutGrid, LifeBuoy, Mail, MessageSquareHeart, Search, Settings } from "lucide-react"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { ALL_NAV, HELP_URL, MOBILE_TABS, NAV_GROUPS, showsItem, type NavItem } from "@/lib/nav"
@@ -163,7 +163,8 @@ function MoreButton({ icon, label, onClick }: { icon: React.ReactNode; label: st
 
 function MoreRow({ href, icon, label, active, external, onNavigate }: { href: string; icon: React.ReactNode; label: string; active?: boolean; external?: boolean; onNavigate: () => void }) {
   const cls = "flex h-12 items-center gap-3 px-4 text-sm font-medium [&>svg:first-child]:size-5 [&>svg:first-child]:text-muted-foreground"
-  const inner = <>{icon}<span className="flex-1">{label}</span><ChevronRight className="size-4 text-muted-foreground/60" /></>
+  const Arrow = external ? ArrowUpRight : ChevronRight
+  const inner = <>{icon}<span className="flex-1">{label}</span><Arrow className="size-4 text-muted-foreground/60" /></>
   return (
     <li className="border-b border-background/70 last:border-0">
       {external ? (

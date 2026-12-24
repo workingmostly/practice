@@ -31,15 +31,26 @@
 .hero-help h1 { font-size: clamp(36px, 5vw, 54px); margin-bottom: 28px; }
 .hero-help__try { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 18px; font-size: 14.5px; color: var(--grey); }
 .hero-help__try a { color: var(--body); text-underline-offset: 3px; }
-.moving { width: min(1152px, calc(100% - 48px)); margin: 40px auto 0; padding: 18px 22px; display: flex; align-items: center; gap: 22px; border: 1px solid var(--line); border-radius: 18px; background: #ECE3D4; text-decoration: none; color: var(--ink); }
-.moving:hover { border-color: #CFC3AE; }
-.moving > span:nth-child(2) { flex: 1; min-width: 0; }
-.moving strong { display: block; font-weight: 600; font-size: 17px; letter-spacing: -.01em; }
-.moving small { display: block; font-size: 14.5px; color: #57534D; }
-.moving__icons { display: flex; flex-shrink: 0; }
-.moving__icons img { width: 38px; height: 38px; border-radius: 10px; margin-left: -9px; box-shadow: 0 0 0 3px #ECE3D4; background: #fff; }
-.moving__icons img[src$="sheets.svg"] { padding: 7px; }
-.moving__icons img:first-child { margin-left: 0; }
+/* The same callout as at the top of Training and Nutrition in the app: a soft tint, a faint grid, and the apps fanned like cards. */
+.moving { position: relative; overflow: hidden; width: min(1152px, calc(100% - 48px)); margin: 40px auto 0; padding: 24px; display: flex; align-items: center; gap: 32px; border: 1px solid #E9E2D6; border-radius: 16px; background: linear-gradient(to bottom right, #FBF6EE, #FDFBF7, #F3F1FB); text-decoration: none; color: var(--ink); }
+.moving::before { content: ""; position: absolute; inset: 0; opacity: .05; background: linear-gradient(#a16207 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, #a16207 1px, transparent 1px) 0 0 / 28px 28px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); pointer-events: none; }
+.moving > * { position: relative; }
+.moving:hover .btn { background: var(--soft); }
+.moving:hover .btn__arrow { transform: translateX(2px); }
+.moving .btn { flex-shrink: 0; }
+.moving__text { flex: 1; min-width: 0; }
+.moving strong { display: block; font-weight: 600; font-size: 16px; letter-spacing: -.01em; }
+.moving small { display: block; margin-top: 4px; font-size: 14.5px; color: #57534D; }
+.moving__art { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.moving__art > svg { color: var(--grey); }
+.moving__from { display: flex; }
+.moving__art img { width: 46px; height: 46px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 2px #fff, 0 1px 4px 2px rgba(17, 17, 17, .08); }
+.moving__from img { margin-left: -12px; }
+.moving__from img:nth-child(1) { margin-left: 0; transform: rotate(-6deg); }
+.moving__from img:nth-child(2) { transform: rotate(2deg) translateY(-4px); }
+.moving__from img:nth-child(3) { transform: rotate(-2deg); }
+.moving__from img:nth-child(4) { transform: rotate(6deg) translateY(2px); }
+.moving__art img[src$="sheets.svg"] { padding: 9px; }
 .topics { width: min(1152px, calc(100% - 48px)); margin: 48px auto 0; columns: 3; column-gap: 32px; }
 .topic { break-inside: avoid; padding-bottom: 40px; scroll-margin-top: 90px; }
 .topic h2 { display: flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -.015em; }
@@ -171,8 +182,7 @@
   .help__side { display: none; }
   .art { padding: 28px 0 48px; }
   .hero-help { padding: 56px 20px 48px; }
-  .moving { width: calc(100% - 32px); margin-top: 24px; gap: 14px; padding: 16px; flex-wrap: wrap; }
-  .moving > span:nth-child(2) { flex-basis: 70%; }
+  .moving { width: calc(100% - 32px); margin-top: 24px; padding: 20px; flex-direction: column; align-items: flex-start; gap: 18px; }
   .topics { width: calc(100% - 40px); columns: 1; margin-top: 36px; }
   .help--home .stuck { width: calc(100% - 32px); margin-bottom: 40px; }
   .stuck { flex-direction: column; align-items: flex-start; gap: 16px; }

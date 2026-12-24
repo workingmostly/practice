@@ -23,7 +23,7 @@ export const toSettings = (row: { email: string[]; push: string[] } | null | und
 
 export type Notice = { title: string; body: string; /** Where in the app it opens. */ path: string }
 
-/** A notice as an email: plain, with one button. */
+/** A notice as an email: what happened, and one button. */
 export function noticeEmail({ title, body, path }: Notice, siteUrl: string) {
   const url = `${siteUrl}${path}`, settings = `${siteUrl}/settings?tab=notifications`
   return {
@@ -31,7 +31,7 @@ export function noticeEmail({ title, body, path }: Notice, siteUrl: string) {
     text: `${body}\n\nOpen in Practice: ${url}\n\nChoose what we email you: ${settings}`,
     html: emailHtml({
       siteUrl, title, body, url, button: "Open in Practice",
-      footer: `You’re getting this because you have a Practice account. <a href="${esc(settings)}" style="color:#87827a">Choose what we email you</a>`,
+      footer: `You’re getting this because you have a Practice account. <a href="${esc(settings)}" style="color:#6f6b65">Choose what we email you</a>`,
     }),
   }
 }

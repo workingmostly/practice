@@ -9,6 +9,7 @@ import { SendLink } from "@/components/clients/send-link"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { ClientDetail } from "@/lib/data/clients"
+import { Signature } from "./signature"
 import { waiverMessage, type Answer } from "@/lib/waivers"
 
 /** On a client's Overview: whether they've signed, anything to talk through, and their link. */
@@ -88,6 +89,12 @@ function Record({ latest, first, reviewed }: { latest: Latest; first: string; re
         <section>
           <h3 className="font-semibold">Emergency contact</h3>
           <p className="mt-1">{[latest.emergency_name, latest.emergency_phone].filter(Boolean).join(" · ")}</p>
+        </section>
+      ) : null}
+      {latest.document.signature ? (
+        <section>
+          <h3 className="font-semibold">Signature</h3>
+          <Signature path={latest.document.signature} name={latest.signer_name} className="mt-1" />
         </section>
       ) : null}
       <details>

@@ -111,6 +111,18 @@ describe("waivers", () => {
     await expect(q(null, `select public.review_waiver($1)`, [s.id])).rejects.toThrow(/permission denied/)
   })
 
+  it("keep a drawn signature with what was signed, but never give it out from the link", async () => {
+    const c = await newClient()
+    const v = (await link(c.waiver_token))!.version
+    const draw = (path: string) => q(null, `select public.sign_shared_waiver($1, $2, 'Dan Walsh', 'self', null, false, '', '', $3)`, [c.waiver_token, v, path])
+    await expect(draw('M0 0"/><script>')).rejects.toThrow(/bad signature/)
+    await draw("M10 10Q20 20 25 15L30 10")
+    expect((await signed(c.id))[0].document).toMatchObject({ signature: "M10 10Q20 20 25 15L30 10" })
+    expect(JSON.stringify(await link(c.waiver_token))).not.toContain("M10 10Q")
+    await sign(c.waiver_token)
+    expect((await signed(c.id)).filter((s) => "signature" in s.document)).toHaveLength(1)
+  })
+
   it("stop working for archived clients, and after too many in a day", async () => {
     const c = await newClient()
     for (let i = 0; i < 10; i++) await sign(c.waiver_token)

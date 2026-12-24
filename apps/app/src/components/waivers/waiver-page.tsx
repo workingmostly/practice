@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { signWaiver, withdrawConsent } from "@/app/s/[token]/actions"
 import { Button } from "@/components/ui/button"
 import type { SharedWaiver } from "@/lib/waivers"
+import { Signature } from "./signature"
 import { WaiverForm, type Signed } from "./waiver-form"
 
 const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })
@@ -64,6 +65,7 @@ function SignedView({ token, data, mine, onAgain, onChange }: { token: string; d
         </div>
       </div>
 
+      {mine?.signature ? <Signature path={mine.signature} name={signed.name} className="mt-5" /> : null}
       {signed.health === "talk" ? <Note>You chose to talk about your health with your coach. Do that before your first session.</Note> : null}
       {signed.health === "withdrawn" ? <Note>Your health answers have been deleted. Talk to your coach before you train again.</Note> : null}
 

@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { SignaturePad } from "./signature"
 import type { SharedWaiver } from "@/lib/waivers"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +18,8 @@ export type Signed = {
   consent: boolean
   emergencyName: string
   emergencyPhone: string
+  /** Drawn as well as typed, if they wanted to. */
+  signature: string | null
 }
 
 /** The questions, the agreement and the signature. Settings shows it too, as a preview, without `onSign`. */
@@ -29,6 +32,7 @@ export function WaiverForm({
   const [answers, setAnswers] = useState<Record<string, { yes: boolean; detail: string }>>({})
   const [consent, setConsent] = useState(false)
   const [v, setV] = useState({ signer: "", emergencyName: "", emergencyPhone: "" })
+  const [signature, setSignature] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
   const [pending, start] = useTransition()
   const { questions } = waiver
@@ -47,7 +51,7 @@ export function WaiverForm({
       document.getElementById(missed.length ? `${id}-${missed[0].id}` : needsConsent ? `${id}-consent` : `${id}-signer`)?.scrollIntoView({ block: "center", behavior: "smooth" })
       return
     }
-    start(() => onSign({ ...v, signedAs: guardian ? "guardian" : "self", answers: asks && !talk ? answers : null, consent: asks && !talk && consent }))
+    start(() => onSign({ ...v, signature, signedAs: guardian ? "guardian" : "self", answers: asks && !talk ? answers : null, consent: asks && !talk && consent }))
   }
 
   return (
@@ -118,6 +122,7 @@ export function WaiverForm({
         <Label htmlFor={`${id}-signer`} className="text-sm font-semibold">{guardian ? "Parent or guardian’s full name" : "Your full name"}</Label>
         <Input id={`${id}-signer`} className="mt-2.5 h-12 text-lg" autoComplete="name" maxLength={120} value={v.signer} onChange={(e) => setV({ ...v, signer: e.target.value })} aria-invalid={tried && unsigned} />
         {tried && unsigned ? <Missing>Type your full name to sign</Missing> : null}
+        <SignaturePad id={`${id}-draw`} onChange={setSignature} />
         <p className="mt-2 text-sm text-muted-foreground">Typing your name and tapping Sign counts as your signature.</p>
         <div className="mt-4 flex gap-2">
           <Button type="submit" size="lg" className="h-11 flex-1 text-base" disabled={pending || !onSign}>{pending ? <Loader2 className="animate-spin" /> : null} Sign</Button>

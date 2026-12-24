@@ -852,6 +852,7 @@ export type Database = {
           paid_at: string | null
           pay_token: string
           reference: string | null
+          reminded_at: string | null
           service_id: string | null
           status: string
           stripe_object_id: string | null
@@ -876,6 +877,7 @@ export type Database = {
           paid_at?: string | null
           pay_token?: string
           reference?: string | null
+          reminded_at?: string | null
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
@@ -899,6 +901,7 @@ export type Database = {
           paid_at?: string | null
           pay_token?: string
           reference?: string | null
+          reminded_at?: string | null
           service_id?: string | null
           status?: string
           stripe_object_id?: string | null
@@ -2044,7 +2047,7 @@ export type Database = {
       log_shared_food: { Args: { p_token: string; p_day: string; p_meal: string; p_name: string; p_calories: number; p_protein: number | null; p_carbs: number | null; p_fat: number | null }; Returns: string }
       remove_shared_food: { Args: { p_token: string; p_id: string }; Returns: boolean }
       get_shared_waiver: { Args: { p_token: string }; Returns: Json }
-      sign_shared_waiver: { Args: { p_token: string; p_version: number; p_signer: string; p_signed_as: string; p_answers: Json | null; p_consent: boolean; p_emergency_name: string | null; p_emergency_phone: string | null }; Returns: undefined }
+      sign_shared_waiver: { Args: { p_token: string; p_version: number; p_signer: string; p_signed_as: string; p_answers: Json | null; p_consent: boolean; p_emergency_name: string | null; p_emergency_phone: string | null; p_signature?: string }; Returns: undefined }
       withdraw_shared_waiver: { Args: { p_token: string }; Returns: boolean }
       review_waiver: { Args: { p_id: string }; Returns: boolean }
       get_shared_program: { Args: { p_token: string }; Returns: Json }

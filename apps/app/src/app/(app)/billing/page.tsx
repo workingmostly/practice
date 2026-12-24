@@ -16,6 +16,7 @@ import type { BankDetails } from "@/lib/banks"
 import { cardConfigured } from "@/lib/checkout"
 import { env } from "@/lib/env"
 import { payLink } from "@/lib/pay"
+import { toReminder } from "@/lib/reminders"
 import { stripeConfigured } from "@/lib/stripe"
 import { issueDuePayments } from "@/lib/subscriptions"
 import { cn } from "@/lib/utils"
@@ -105,7 +106,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
   await issueDuePayments(supabase, { workspaceId: wsId })
   const p = periodStarts(new Date(), workspace.timezone)
   const [{ data: invoices }, { data: clients }] = await Promise.all([
-    supabase.from("invoices").select("id, description, amount_pence, currency, status, kind, url, reference, subscription_id, pay_token, ways, transfer_sent_at, created_at, due_on, paid_at, clients(id, name, email, phone, preferred_contact, contact_handle)")
+    supabase.from("invoices").select("*, clients(id, name, email, phone, preferred_contact, contact_handle)")
       .eq("workspace_id", wsId).order("created_at", { ascending: false }).limit(300),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
   ])
@@ -118,6 +119,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
     id: i.id, description: i.description, amount_pence: i.amount_pence, currency: i.currency, status: i.status, kind: i.kind, url: i.url, link: i.ways.length ? payLink(env.siteUrl, i.pay_token) : null, ways: i.ways, transferSent: Boolean(i.transfer_sent_at), reference: i.reference, repeats: Boolean(i.subscription_id),
     created: formatDay(i.created_at, workspace.timezone), due: i.due_on ? formatDay(i.due_on) : null,
     client: i.clients as Invoice["client"],
+    reminder: toReminder(i, i.clients as Invoice["client"], { timeZone: workspace.timezone, siteUrl: env.siteUrl }),
   }))
 
   // Ways to get paid that aren't set up yet. Once they are, they only live under Payment methods.

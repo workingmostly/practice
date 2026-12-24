@@ -29,6 +29,8 @@ import { SendLink } from "./send-link"
 import { WorkoutHistory } from "./workout-history"
 import { ClientWaiver } from "@/components/waivers/client-waiver"
 import { FoodLog } from "@/components/nutrition/food-log"
+import { RemindButton, RemindDialog } from "@/components/billing/remind-dialog"
+import type { Reminder } from "@/lib/reminders"
 import { PhotoButton } from "./client-photo"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -663,6 +665,7 @@ function planSummary(p: { weeks: number | null; program_days: { id: string }[] }
 const SUBSCRIPTION_STATUS: Record<string, string> = { pending: "Waiting to start", active: "Active", paused: "Paused", past_due: "Payment failed" }
 
 function BillingTab({ detail }: { detail: ClientDetail }) {
+  const [reminding, setReminding] = useState<Reminder | null>(null)
   return (
     <>
     {detail.subscriptions.length ? (
@@ -695,22 +698,24 @@ function BillingTab({ detail }: { detail: ClientDetail }) {
       {detail.invoices.length ? (
         <ul className="divide-y divide-hairline rounded-lg border border-hairline text-sm">
           {detail.invoices.map((i) => (
-            <li key={i.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-              <div className="min-w-0">
+            <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
+              <div className="min-w-40 flex-1">
                 <div className="truncate font-medium">{i.description}</div>
-                <div className="text-xs text-muted-foreground">{formatDay(i.created_at, detail.timezone)}</div>
+                <div className="text-xs text-muted-foreground">{[formatDay(i.created_at, detail.timezone), i.transferSent && i.reminder ? "Transfer sent" : null, i.reminder?.last].filter(Boolean).join(" · ")}</div>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
+              <div className="ml-auto flex shrink-0 items-center gap-3">
                 <span className="font-medium">{formatMoney(i.amount_pence, i.currency)}</span>
                 <span className={i.status === "paid" ? "text-xs text-emerald-700 dark:text-emerald-400" : i.status === "failed" ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
                   {INVOICE_STATUS[i.status] ?? i.status}
                 </span>
+                {i.reminder ? <RemindButton reminder={i.reminder} onClick={() => setReminding(i.reminder)} /> : null}
               </div>
             </li>
           ))}
         </ul>
       ) : <Empty icon={Receipt}>No payments yet</Empty>}
     </Section>
+    {reminding ? <RemindDialog reminder={reminding} onClose={() => setReminding(null)} /> : null}
     </>
   )
 }

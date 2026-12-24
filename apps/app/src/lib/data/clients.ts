@@ -4,6 +4,7 @@ import { getScope } from "@/lib/dal"
 import { env } from "@/lib/env"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
+import { toReminder } from "@/lib/reminders"
 import type { Tables } from "@/lib/supabase/types"
 import { waiverState, type Answer, type Health, type WaiverState } from "@/lib/waivers"
 import { toPastWorkout } from "@/lib/workout-history"
@@ -110,7 +111,7 @@ export async function getClientDetail(id: string) {
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
     supabase.from("check_ins").select("id, scheduled_at, status, notes, transcript_source")
       .eq("client_id", id).order("scheduled_at", { ascending: false, nullsFirst: false }).limit(20),
-    supabase.from("invoices").select("id, description, amount_pence, currency, status, url, created_at, paid_at")
+    supabase.from("invoices").select("*")
       .eq("client_id", id).order("created_at", { ascending: false }).limit(20),
     supabase.from("subscriptions").select("id, description, amount_pence, currency, billing_interval, method, status, next_due_on")
       .eq("client_id", id).neq("status", "cancelled").order("created_at", { ascending: false }),
@@ -152,11 +153,15 @@ export async function getClientDetail(id: string) {
         ...signed.data,
         health: signed.data.health as Health,
         answers: signed.data.answers as unknown as Answer[] | null,
-        document: signed.data.document as unknown as { agreement: string; rights: string; party: string; consent: string | null },
+        document: signed.data.document as unknown as { agreement: string; rights: string; party: string; consent: string | null; signature?: string },
       } : null,
     },
     checkIns: (checkIns.data ?? []).map((c) => ({ ...c, status: checkInStatus(c.status, c.scheduled_at) })),
-    invoices: invoices.data ?? [],
+    invoices: (invoices.data ?? []).map((i) => ({
+      id: i.id, description: i.description, amount_pence: i.amount_pence, currency: i.currency, status: i.status, created_at: i.created_at,
+      transferSent: Boolean(i.transfer_sent_at),
+      reminder: toReminder(i, client, { timeZone: workspace.timezone, siteUrl: env.siteUrl, now }),
+    })),
     subscriptions: subscriptions.data ?? [],
     events: (events.data ?? []).map((e) => ({ ...e, when: formatWhen(e.starts_at, workspace.timezone, now) })),
     shares: shares.data ?? [],

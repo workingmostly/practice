@@ -5,6 +5,7 @@ import { z } from "zod"
 import { env } from "@/lib/env"
 import type { Notice } from "@/lib/notifications"
 import { tell } from "@/lib/notify"
+import { isSignature } from "@/lib/signature"
 import type { Database } from "@/lib/supabase/types"
 import type { SharedWaiver } from "@/lib/waivers"
 
@@ -21,6 +22,7 @@ const Signing = z.object({
   consent: z.boolean(),
   emergencyName: z.string().max(120),
   emergencyPhone: z.string().max(40),
+  signature: z.string().refine(isSignature, "Couldn't read your drawn signature. Clear it and try again.").nullable(),
 })
 
 const db = () => createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { auth: { persistSession: false } })
@@ -47,6 +49,7 @@ export async function signWaiver(token: string, input: z.input<typeof Signing>):
   const { error } = await db().rpc("sign_shared_waiver", {
     p_token: token, p_version: s.version, p_signer: s.signer, p_signed_as: s.signedAs, p_answers: s.answers, p_consent: s.consent,
     p_emergency_name: s.emergencyName, p_emergency_phone: s.emergencyPhone,
+    ...(s.signature ? { p_signature: s.signature } : {}),
   })
   if (error?.message.includes("wording changed")) {
     return { ...(await getWaiver(token)), changed: true, error: "Your coach has just updated this. Please read it again before you sign." }

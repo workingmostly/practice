@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Check, Copy, ExternalLink, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Trash2 } from "lucide-react"
+import { Check, Copy, ExternalLink, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -16,6 +16,8 @@ import { messageHref } from "@/lib/clients"
 import { ContactIcon } from "@/components/clients/contact-icon"
 import type { BankDetails } from "@/lib/banks"
 import { payMessage, wayLabel } from "@/lib/pay"
+import type { Reminder } from "@/lib/reminders"
+import { RemindButton, RemindDialog } from "./remind-dialog"
 import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/components/empty-state"
@@ -28,6 +30,8 @@ export type Invoice = {
   /** One payment of a subscription. */
   repeats: boolean
   client: { id: string; name: string; email: string | null; phone: string | null; preferred_contact: string | null; contact_handle: string | null } | null
+  /** The nudge to send while it's unpaid. */
+  reminder: Reminder | null
 }
 export type Client = { id: string; name: string }
 export type Service = { id: string; name: string; price_pence: number; billing_interval: string }
@@ -42,7 +46,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
 }
 /** The client says they've sent it: time to check the bank, then mark it paid. */
-const TRANSFER_SENT = { label: "Transfer sent, check your bank", className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" }
+const TRANSFER_SENT = { label: "Transfer sent", className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" }
 
 export function BillingView({ invoices, clients, services, currency, stripeReady, bank, notice }: {
   invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null
@@ -54,6 +58,7 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
   const params = useSearchParams()
   const [filter, setFilter] = useState("all")
   const [creating, setCreating] = useState(params.get("new") === "1")
+  const [reminding, setReminding] = useState<Reminder | null>(null)
   const [, start] = useTransition()
   const shown = invoices.filter((i) => filter === "all" || (filter === "unpaid" ? ["open", "failed"].includes(i.status) : i.status === filter))
 
@@ -82,28 +87,28 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
             // Its own page to pay on, or for a renewal that failed, the one Stripe made.
             const link = owed ? i.link ?? i.url : null
             const send = link && i.client ? messageHref(i.client, i.description, payMessage(i.client.name.split(" ")[0], i.description, link)) : null
+            // They say the transfer is on its way: check the bank first. Chasing it is in the menu.
+            const remind = i.reminder && !i.transferSent
             return (
               <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-6">
                 <div className="min-w-48 flex-1">
                   <div className="font-medium">{i.description}</div>
                   <div className="text-sm text-muted-foreground">
-                    {[i.client?.name ?? "No client", i.created, i.due ? `due ${i.due}` : null, wayLabel(i.ways) ?? (i.kind === "payment_link" ? "Card" : "Manual"), i.repeats ? "Subscription" : null, i.reference ? `ref ${i.reference}` : null].filter(Boolean).join(" · ")}
+                    {[i.client?.name ?? "No client", i.created, i.due ? `due ${i.due}` : null, wayLabel(i.ways) ?? (i.kind === "payment_link" ? "Card" : "Manual"), i.repeats ? "Subscription" : null, i.reference ? `ref ${i.reference}` : null, i.reminder?.last].filter(Boolean).join(" · ")}
                   </div>
                 </div>
                 <span className="font-medium tabular-nums">{formatMoney(i.amount_pence, i.currency)}</span>
                 <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", s.className)}>{s.label}</span>
                 <div className="flex items-center gap-1">
-                  {send ? (
-                    <Button size="sm" variant="outline" asChild>
-                      <a href={send.href} target={send.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" title={`Write to ${i.client!.name.split(" ")[0]} by ${send.label}`}><ContactIcon method={send.method} /> Send</a>
-                    </Button>
-                  ) : null}
+                  {remind ? <RemindButton reminder={i.reminder!} onClick={() => setReminding(i.reminder)} /> : null}
                   {link ? (
-                    <Button size={send ? "icon-sm" : "sm"} variant={send ? "ghost" : "outline"} aria-label="Copy link" title="Copy link" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied") }}><Copy />{send ? null : " Copy link"}</Button>
+                    <Button size={remind ? "icon-sm" : "sm"} variant={remind ? "ghost" : "outline"} aria-label="Copy link" title="Copy link" onClick={() => { navigator.clipboard.writeText(link); toast.success("Link copied") }}><Copy />{remind ? null : " Copy link"}</Button>
                   ) : null}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label="Options"><MoreHorizontal /></Button></DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      {send ? <DropdownMenuItem asChild><a href={send.href} target={send.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer"><Send /> Send the link by {send.label}</a></DropdownMenuItem> : null}
+                      {i.reminder && !remind ? <DropdownMenuItem onSelect={() => setReminding(i.reminder)}><ContactIcon method={send?.method} /> Send reminder</DropdownMenuItem> : null}
                       {link ? <DropdownMenuItem asChild><a href={link} target="_blank" rel="noreferrer"><ExternalLink /> See what they see</a></DropdownMenuItem> : null}
                       {i.status !== "paid" ? <DropdownMenuItem onSelect={() => start(async () => { await setInvoiceStatus(i.id, "paid"); toast.success("Marked as paid") })}><Check /> Mark as paid</DropdownMenuItem> : null}
                       {i.status === "paid" ? <DropdownMenuItem onSelect={() => start(async () => { await setInvoiceStatus(i.id, "open"); toast.success("Marked as unpaid") })}>Mark as unpaid</DropdownMenuItem> : null}
@@ -127,6 +132,7 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
         </div>
       )}
 
+      {reminding ? <RemindDialog reminder={reminding} onClose={() => setReminding(null)} /> : null}
       {creating ? <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} defaultClient={params.get("client")} onClose={close} /> : null}
     </div>
   )

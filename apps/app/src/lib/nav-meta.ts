@@ -7,20 +7,18 @@ import { PRACTICE_EVENTS } from "@/lib/practice-events"
 
 export type NavMeta = Partial<Record<NavKey, string>> & { /** How many events are still to come today, for the collapsed sidebar. */ today?: number }
 
-/** The small pills beside sidebar items: counts and the practice's next event today. */
+/** The small pills beside sidebar items: only what's waiting on the coach. Unpaid bills are waiting on clients, so they stay on Home and Billing. */
 export async function getNavMeta(): Promise<NavMeta> {
   const { supabase, wsId, workspace } = await getScope()
   const now = new Date()
   const { tomorrow } = periodStarts(now, workspace.timezone)
 
-  const [inbox, events, unpaid, health] = await Promise.all([
+  const [inbox, events, health] = await Promise.all([
     supabase.from("inbox_items").select("id", { count: "exact", head: true })
       .eq("workspace_id", wsId).is("read_at", null).is("archived_at", null),
     supabase.from("events").select("title, kind, starts_at")
       .eq("workspace_id", wsId).or(PRACTICE_EVENTS).neq("status", "cancelled").eq("all_day", false).gte("starts_at", now.toISOString())
       .lt("starts_at", tomorrow.toISOString()).order("starts_at").limit(100),
-    supabase.from("invoices").select("id", { count: "exact", head: true })
-      .eq("workspace_id", wsId).in("status", ["open", "failed"]),
     // Clients whose waiver has something to talk through. Only their latest counts: signing again replaces it.
     supabase.from("signed_waivers").select("client_id, needs_review, clients!inner(status)")
       .eq("workspace_id", wsId).eq("clients.status", "active").order("signed_at", { ascending: false }).limit(1000),
@@ -37,7 +35,6 @@ export async function getNavMeta(): Promise<NavMeta> {
     meta.calendar = `${label} ${formatTime(next.starts_at, workspace.timezone)}`
     meta.today = events.data?.length
   }
-  if (unpaid.count) meta.billing = `${unpaid.count} unpaid`
   return meta
 }
 

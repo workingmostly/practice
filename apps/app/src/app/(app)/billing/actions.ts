@@ -107,6 +107,14 @@ export async function setInvoiceStatus(id: string, status: "paid" | "void" | "op
   revalidatePath("/", "layout")
 }
 
+/** Notes that the coach has sent a reminder about an unpaid request. */
+export async function markReminded(id: string) {
+  if (!z.uuid().safeParse(id).success) return
+  const { supabase, wsId } = await getScope()
+  await supabase.from("invoices").update({ reminded_at: new Date().toISOString() }).eq("id", id).eq("workspace_id", wsId).in("status", ["open", "failed"])
+  revalidatePath("/", "layout")
+}
+
 export async function deleteInvoice(id: string) {
   await setInvoiceStatus(id, "void")
   const { supabase, wsId } = await getScope()

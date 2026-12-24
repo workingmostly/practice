@@ -188,8 +188,8 @@
     // ---- the demo, and handing over to the visitor ----
     var cursor = $('[data-cursor]');
     var table = $('.table', win), header = $('.th', table);
-    var metaBill = $('[data-meta-billing]', win), metaInbox = $('[data-meta-inbox]', win), navInbox = $('[data-nav-inbox]', win);
-    var initialBill = metaBill.textContent, initialInbox = metaInbox.textContent;
+    var metaInbox = $('[data-meta-inbox]', win), navInbox = $('[data-nav-inbox]', win);
+    var initialInbox = metaInbox.textContent;
     var demoOn = false, timers = [], resumeTimer = null, inside = false;
     var demoShift = 0;
     var at = function (ms, fn) { timers.push(setTimeout(function () { if (demoOn) fn(); }, ms + demoShift)); };
@@ -207,7 +207,7 @@
     var click = function () { cursor.classList.add('is-click'); setTimeout(function () { cursor.classList.remove('is-click'); }, 160); };
     var setMeta = function (el, text) { el.style.opacity = 0; setTimeout(function () { el.textContent = text; el.style.opacity = ''; }, 250); };
     var resetTable = function () {
-      metaBill.textContent = initialBill; metaInbox.textContent = initialInbox;
+      metaInbox.textContent = initialInbox;
       $$('.tr.is-new', table).forEach(function (r) { r.remove(); });
     };
     var stopDemo = function () {
@@ -273,7 +273,6 @@
       at(11700, click);
       at(11800, closeClient);
       at(13400, function () {
-        setMeta(metaBill, '');
         showToast('<img src="icons/stripe.png" alt="">', 'Becky Holmes paid £450', '10 sessions · payment link');
       });
       at(15400, function () { moveTo(who(1), 44, 12); });
@@ -323,11 +322,14 @@
   /* ---------- testimonial loop: duplicate the cards so the scroll is seamless ---------- */
   var track = $('.marquee__track');
   if (track && !reduceMotion) {
-    $$('li', track).forEach(function (li) {
+    // it slides by half its length, so each half has to be at least as wide as the screen
+    var cards = $$('li', track), sets = Math.max(1, Math.ceil(Math.max(innerWidth, screen.width) / track.scrollWidth));
+    for (var n = 1; n < sets * 2; n++) cards.forEach(function (li) {
       var c = li.cloneNode(true);
       c.setAttribute('aria-hidden', 'true');
       track.appendChild(c);
     });
+    track.style.setProperty('--sets', sets);
   }
 
   /* ---------- Why Practice: the sticky list follows the chapter you're reading ---------- */
@@ -432,16 +434,17 @@
     cycle();
   });
 
-  // Waivers: the client types their name and signs, and the coach sees what to talk through
+  // Waivers: the client types their name, draws their signature and signs, and the coach sees what to talk through
   var signCtl = loopScene('waiver', function (s, later, still) {
     var name = $('[data-wv-name]', s), btn = $('[data-wv-sign]', s), full = 'Becky Holmes';
     if (still) { s.classList.add('is-signed'); return; }
     var cycle = function () {
-      s.classList.remove('is-signed'); name.textContent = '';
+      s.classList.remove('is-signed', 'is-drawn'); name.textContent = '';
       full.split('').forEach(function (_, i) { later(1200 + i * 80, function () { name.textContent = full.slice(0, i + 1); }); });
-      later(2700, function () { btn.classList.add('is-press'); });
-      later(2900, function () { btn.classList.remove('is-press'); s.classList.add('is-signed'); });
-      later(10000, cycle);
+      later(2500, function () { s.classList.add('is-drawn'); });
+      later(3900, function () { btn.classList.add('is-press'); });
+      later(4100, function () { btn.classList.remove('is-press'); s.classList.add('is-signed'); });
+      later(11000, cycle);
     };
     cycle();
   });
@@ -522,11 +525,11 @@
     var hours = $$('.hr', calDay).map(function (h) { return h.outerHTML; }).join('');
     var calEv = function (c, t, h, b, sm) { return '<span class="ev ev--' + c + '" style="--t:' + t + ';--h:' + h + '"><b>' + b + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</span>'; };
     var CAL = {
-      14: [calEv('green', .1, .9, 'PT session · Dan', '09:00 · Gym'), calEv('lilac', 2, .5, 'Check-in · Tom'), calEv('green', 4.1, .9, 'PT session · Hannah', '13:00 · Park')],
-      15: [calEv('green', 1.1, .9, 'PT session · Ella', '10:00 · Gym'), calEv('blue', 3, .5, 'Consult · Lee'), calEv('lilac', 6, .5, 'Check-in · Becky')],
-      16: [calEv('green', .6, .9, 'PT session · Hannah', '09:30 · Park'), calEv('lilac', 5, .5, 'Check-in · Dan'), calEv('green', 6.1, .9, 'PT session · Tom', '15:00 · Gym')],
-      17: [calEv('green', 1.1, .9, 'PT session · Becky', '10:00 · Gym'), calEv('blue', 2.5, .5, 'Consult · Gemma'), calEv('green', 4.1, .9, 'PT session · Tom', '13:00 · Gym')],
-      19: [calEv('green', 1.1, .9, 'PT session · Sophie', '10:00 · Gym')],
+      14: [calEv('session', .1, .9, 'PT session · Dan', '09:00 · Gym'), calEv('checkin', 2, .5, 'Check-in · Tom'), calEv('session', 4.1, .9, 'PT session · Hannah', '13:00 · Park')],
+      15: [calEv('session', 1.1, .9, 'PT session · Ella', '10:00 · Gym'), calEv('consult', 3, .5, 'Consult · Lee'), calEv('checkin', 6, .5, 'Check-in · Becky')],
+      16: [calEv('session', .6, .9, 'PT session · Hannah', '09:30 · Park'), calEv('checkin', 5, .5, 'Check-in · Dan'), calEv('session', 6.1, .9, 'PT session · Tom', '15:00 · Gym')],
+      17: [calEv('session', 1.1, .9, 'PT session · Becky', '10:00 · Gym'), calEv('consult', 2.5, .5, 'Consult · Gemma'), calEv('session', 4.1, .9, 'PT session · Tom', '13:00 · Gym')],
+      19: [calEv('session', 1.1, .9, 'PT session · Sophie', '10:00 · Gym')],
       20: []
     };
     var calTabs = $$('.mcal__week span', calS);
@@ -652,7 +655,7 @@
 
   /* ---------- reveal sections as they scroll in ---------- */
   if (hasIO && !reduceMotion) {
-    var targets = $$('.sec-head, .apps__row, .plans, .start__grid, .ai__head, .ai__demo, .foot__top');
+    var targets = $$('.sec-head, .apps__row, .plans, .start__grid, .ai__head, .ai__demo');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
@@ -924,15 +927,27 @@
   window.addEventListener('resize', check);
 })();
 
-/* Hero: on desktop the mockup runs to the bottom of the window, so the testimonials start just below the fold
-   (between 400px and 640px tall, so it never gets squashed or silly on very short or tall windows) */
+/* Hero: on desktop the hero and testimonials fill the window exactly, the testimonials along its bottom edge.
+   Where there isn't the height for both, the mockup fills the window and the testimonials start just below.
+   In very tall windows the mockup stops growing and the headline gets the extra room. */
 (function () {
-  var stage = document.querySelector('.hero__stage');
-  if (!stage) return;
+  var hero = document.querySelector('.hero'), stage = document.querySelector('.hero__stage'), quotes = document.querySelector('.quotes');
+  if (!stage || !quotes) return;
+  var MIN = 400, MAX = 640, AIR = 360;
   var fit = function () {
+    ['--hero-air', '--phone-top', '--stage'].forEach(function (v) { hero.style.removeProperty(v); });
     if (window.innerWidth <= 900) { stage.style.height = ''; return; }
-    var top = stage.getBoundingClientRect().top + window.scrollY;
-    stage.style.height = Math.round(Math.max(400, Math.min(640, window.innerHeight - top))) + 'px';
+    var room = window.innerHeight - (stage.getBoundingClientRect().top + window.scrollY), air = 0;
+    var both = room - quotes.getBoundingClientRect().height, h;
+    if (both >= MIN) {
+      air = Math.max(0, Math.min(AIR, both - MAX));
+      h = both - air;
+    } else h = Math.max(MIN, Math.min(MAX, room));
+    hero.style.setProperty('--hero-air', air / 2 + 'px');
+    // the phone is 513px tall: keep its last part below the edge
+    hero.style.setProperty('--phone-top', Math.max(110, Math.round(h - 470)) + 'px');
+    hero.style.setProperty('--stage', Math.ceil(h) + 'px');
+    stage.style.height = h + 'px';
   };
   fit();
   window.addEventListener('resize', fit);

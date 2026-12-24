@@ -2003,12 +2003,15 @@ button.mp__cta:hover { background: #2B2A28; }
 .ab > #roles { max-width: 860px; margin: 88px auto 0; }
 @media (max-width: 900px) { .ab > #roles { margin-top: 64px; } }
 
-/* ---------- Stripe Climate: under pricing, and in the footer ---------- */
+/* ---------- Stripe Climate, under pricing: close to the plans it belongs to ---------- */
 .pricing .plans { margin-bottom: 0; }
-.climate { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; max-width: calc(100% - 48px); margin: 28px auto 120px; color: var(--grey); font-size: 15px; line-height: 1.4; text-decoration: none; transition: color .15s; }
-.climate:hover { color: var(--ink); }
-.climate img, .climate svg { flex: none; }
+.climate { display: flex; align-items: center; justify-content: center; gap: 10px; width: fit-content; max-width: calc(100% - 48px); margin: 24px auto 120px; color: var(--grey); font-size: 15px; line-height: 1.4; text-decoration: none; }
+.climate img { flex: none; }
+.climate u { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 5px; transition: color .15s, text-decoration-color .15s; }
+.climate:hover u { color: var(--ink); text-decoration-color: currentColor; }
 .climate sub { font-size: .72em; line-height: 0; vertical-align: -.25em; }
-.foot__climate { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; color: var(--grey); font-size: 14px; text-decoration: none; }
-.foot__climate:hover { color: var(--ink); }
-@media (max-width: 900px) { .climate { margin: 24px auto 72px; } }
+@media (max-width: 900px) { .climate { margin: 20px auto 72px; } }
+@media (max-width: 560px) { .climate { flex-direction: column; text-align: center; text-wrap: balance; } }
+.climate:hover { color: var(--ink); }
+/* a link that opens another site in a new tab */
+.ext { display: inline-block; margin-left: 6px; vertical-align: .08em; }

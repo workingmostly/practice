@@ -14,7 +14,6 @@ export default function Page() {
       <PageHeader crumbs={[{ label: "Inbox", href: "/inbox" }]} title="Sources" />
       <PageBody className="max-w-2xl">
         <h2 className="text-lg font-semibold">Where your Inbox collects from</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Each source is off until you turn it on.</p>
         <Suspense fallback={<Skeleton className="mt-6 h-72 rounded-xl" />}>
           <Sources />
         </Suspense>
@@ -25,12 +24,7 @@ export default function Page() {
 
 async function Sources() {
   const { supabase, wsId, workspace } = await getScope()
-  const [{ data: form }, { data: integrations }] = await Promise.all([
-    supabase.from("intake_forms").select("published").eq("workspace_id", wsId).maybeSingle(),
-    supabase.from("integrations").select("provider, status, settings").eq("workspace_id", wsId),
-  ])
-  const google = integrations?.find((i) => i.provider === "google" && i.status === "connected")
-  const typeform = integrations?.find((i) => i.provider === "typeform" && i.status === "connected")
+  const { data: form } = await supabase.from("intake_forms").select("published").eq("workspace_id", wsId).maybeSingle()
   const rows = [
     {
       name: "Your enquiry form",
@@ -38,24 +32,10 @@ async function Sources() {
       detail: workspace.profile_published ? "The form on your public profile." : "Publish your profile to switch it on.",
       action: <Button size="sm" variant="outline" asChild><Link href="/profile?tab=form">Edit form</Link></Button>,
     },
-    {
-      name: "Gmail",
-      status: google ? "Available" : "Not connected",
-      detail: "Messages from your clients' email addresses, read-only.",
-      action: <Button size="sm" variant="outline" asChild><Link href="/settings?tab=connections">{google ? "Settings" : "Connect Google"}</Link></Button>,
-    },
-    {
-      name: "Google Forms",
-      status: google ? "Available" : "Not connected",
-      detail: "Responses to forms you choose.",
-      action: <Button size="sm" variant="outline" asChild><Link href="/settings?tab=connections">{google ? "Settings" : "Connect Google"}</Link></Button>,
-    },
-    {
-      name: "Typeform",
-      status: typeform ? "On" : "Not connected",
-      detail: "Responses arrive as soon as someone submits.",
-      action: <Button size="sm" variant="outline" asChild><Link href="/settings?tab=connections">{typeform ? "Settings" : "Connect"}</Link></Button>,
-    },
+    // Not built yet, so there's nothing to connect.
+    { name: "Gmail", status: "Coming soon", detail: "Messages from your clients' email addresses.", action: null },
+    { name: "Google Forms", status: "Coming soon", detail: "Responses to forms you choose.", action: null },
+    { name: "Typeform", status: "Coming soon", detail: "Responses to your Typeforms.", action: null },
   ]
   return (
     <ul className="mt-6 divide-y divide-hairline rounded-xl border border-hairline">

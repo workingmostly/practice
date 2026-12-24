@@ -105,8 +105,8 @@ export function CheckInEditor({ id, notes, transcript, transcriptSource, status 
           />
         ) : (
           <div className="rounded-xl border border-dashed border-hairline px-4 py-5 text-sm text-muted-foreground">
-            When Google is connected, Practice attaches the Meet transcript here after the call.{" "}
-            <button className="underline" onClick={() => setShowTranscript(true)}>Paste one yourself</button>
+            Keep the call’s transcript with your notes.{" "}
+            <button className="underline" onClick={() => setShowTranscript(true)}>Paste it in</button>
           </div>
         )}
       </section>

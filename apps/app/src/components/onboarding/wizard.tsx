@@ -5,8 +5,9 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ArrowRight, CalendarDays, Camera, Check, Dumbbell, IdCard, Loader2, Salad } from "lucide-react"
 import { PracticeLogo } from "@practice/brand/logo"
-import { addClient } from "@/app/(app)/clients/actions"
+import { addClient, importClients } from "@/app/(app)/clients/actions"
 import { checkHandle, createPractice, saveApps, saveOffers, type HandleCheck } from "@/app/(onboarding)/onboarding/actions"
+import { clientsOf, GetList, ReviewList, SourceIcon, SourcePicker, withinSeats } from "@/components/clients/import-parts"
 import { OffersPicker } from "@/components/offers-picker"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,8 @@ import { toHandle } from "@/lib/handle"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { readContact, stepHref, STEPS, type StepKey } from "@/lib/onboarding"
 import { FREE_CLIENTS } from "@/lib/plan"
+import type { FoundClient } from "@/lib/switching/read-clients"
+import type { Source } from "@/lib/switching/sources"
 import { IMAGE_TYPES, squareImage } from "@/lib/square-image"
 import { cn } from "@/lib/utils"
 import { Preview } from "./preview"
@@ -29,7 +32,7 @@ const FAILED = "Something went wrong. Please try again."
  * The first-run steps: a question on the left, and on the right the practice taking shape from the answers.
  * What they've typed lives here, above the steps, so the picture carries on from one to the next.
  */
-export function Wizard({ step, userName, practice }: { step: StepKey; userName: string | null; practice: Practice | null }) {
+export function Wizard({ step, userName, practice, seats }: { step: StepKey; userName: string | null; practice: Practice | null; /** Clients they can make active for free. */ seats: number }) {
   const router = useRouter()
   const [fullName, setFullName] = useState(userName ?? "")
   const [name, setName] = useState(practice?.name ?? userName ?? "")
@@ -38,6 +41,10 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
   const [offers, setOffers] = useState<Offers>(practice?.offers ?? "both")
   const [apps, setApps] = useState<string[]>(practice?.apps ?? [])
   const [client, setClient] = useState("")
+  // Coming from another app: which one, everyone we found in it, and how many we brought over.
+  const [source, setSource] = useState<Source | null>(null)
+  const [found, setFound] = useState<FoundClient[] | null>(null)
+  const [moved, setMoved] = useState(0)
 
   const at = STEPS.indexOf(step)
   const go = (s: StepKey) => router.push(stepHref(s))
@@ -71,7 +78,7 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
                 onDone={() => go("coaching")}
               />
             ) : step === "coaching" ? (
-              <Step title="What do you coach?" intro="We’ll only show you the parts of Practice you need." save={() => saveOffers(offers)} onDone={() => go(coachesTraining(offers) ? "apps" : "client")}>
+              <Step title="What do you coach?" intro="We’ll only show you the parts of Practice you need." save={() => saveOffers(offers)} onDone={() => go(coachesTraining(offers) ? "apps" : "switch")}>
                 <OffersPicker value={offers} onChange={setOffers} />
               </Step>
             ) : step === "apps" ? (
@@ -80,7 +87,7 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
                 intro="It’s optional. You can just use Practice, and more apps are on the way."
                 back="coaching"
                 save={() => saveApps(chosen.map((a) => a.value))}
-                onDone={() => go("client")}
+                onDone={() => go("switch")}
                 skip={chosen.length ? undefined : "Just use Practice"}
               >
                 <div className="grid gap-5">
@@ -98,23 +105,30 @@ export function Wizard({ step, userName, practice }: { step: StepKey; userName: 
                   </div>
                 </div>
               </Step>
+            ) : step === "switch" ? (
+              <SwitchStep
+                {...{ source, setSource, found, setFound, seats }}
+                back={coachesTraining(offers) ? "apps" : "coaching"}
+                onFresh={() => go("client")}
+                onDone={(n) => { setMoved(n); go("done") }}
+              />
             ) : step === "client" ? (
               <ClientStep
                 name={client}
                 setName={setClient}
                 apps={{ training_app: training?.value ?? "", nutrition_app: nutrition?.value ?? "" }}
-                back={coachesTraining(offers) ? "apps" : "coaching"}
+                back="switch"
                 onDone={() => go("done")}
                 onSkip={() => { setClient(""); go("done") }}
               />
             ) : (
-              <Done firstName={firstName} offers={offers} />
+              <Done firstName={firstName} offers={offers} moved={moved} />
             )}
           </div>
         </main>
       </div>
       <div className="hidden w-[52%] max-w-[900px] shrink-0 p-2 pl-0 lg:block">
-        <Preview step={step} name={name} handle={handle} photo={photo?.url ?? null} offers={offers} apps={step === "apps" ? chosen : [training, nutrition].filter((a) => a !== null)} client={client} />
+        <Preview step={step} name={name} handle={handle} photo={photo?.url ?? null} offers={offers} apps={step === "apps" ? chosen : [training, nutrition].filter((a) => a !== null)} client={client} from={source} clients={found} />
       </div>
     </div>
   )
@@ -167,12 +181,12 @@ function Step({ title, intro, back, save, onDone, skip, children }: {
   )
 }
 
-function Foot({ back, error, pending, label, quiet, disabled, extra }: { back?: StepKey; error: string | null; pending: boolean; label: string; quiet?: boolean; disabled?: boolean; extra?: React.ReactNode }) {
+function Foot({ back, error, pending, label, quiet, disabled, extra }: { /** A step, or something to do. */ back?: StepKey | (() => void); error: string | null; pending: boolean; label: string; quiet?: boolean; disabled?: boolean; extra?: React.ReactNode }) {
   return (
     <>
       {error ? <p role="alert" className="mt-4 text-sm text-destructive">{error}</p> : null}
       <div className="mt-7 flex items-center gap-2">
-        {back ? <Button variant="ghost" size="lg" className="-ml-3 h-11 text-muted-foreground" asChild><Link href={stepHref(back)}><ArrowLeft /> Back</Link></Button> : null}
+        {typeof back === "function" ? <BackButton disabled={pending} onClick={back} /> : back ? <Button variant="ghost" size="lg" className="-ml-3 h-11 text-muted-foreground" asChild><Link href={stepHref(back)}><ArrowLeft /> Back</Link></Button> : null}
         {back || extra ? <span className="flex-1" /> : null}
         {extra}
         <Button type="submit" size="lg" variant={quiet ? "outline" : "default"} className={cn("h-11 min-w-28", !back && !extra && "w-full")} disabled={pending || disabled}>
@@ -315,6 +329,57 @@ function AppChoice({ app, on, onToggle }: { app: { value: string; label: string;
   )
 }
 
+/** For coaches moving from another app or a spreadsheet. Most people aren't, so carrying on is one tap. */
+function SwitchStep({ source, setSource, found, setFound, seats, back, onFresh, onDone }: {
+  source: Source | null; setSource: (s: Source | null) => void; found: FoundClient[] | null; setFound: (c: FoundClient[] | null) => void
+  seats: number; back: StepKey; onFresh: () => void; onDone: (added: number) => void
+}) {
+  const added = useRef(0)
+  const { pending, error, run } = useSave(() => onDone(added.current))
+
+  if (found) {
+    const submit = async () => {
+      const res = await importClients(found)
+      // Only if their seats changed while this was open: the choices here never go past the free ones.
+      if (res.gate) return `Only ${FREE_CLIENTS} clients can be active for free. Set the rest to paused.`
+      if (res.error) return res.error
+      added.current = res.added
+      return {}
+    }
+    return (
+      <form onSubmit={(e) => { e.preventDefault(); run(submit) }}>
+        <Heading title={`${clientsOf(found.length)} found`} intro="Check them over. We won’t message anyone." />
+        <ReviewList className="mt-6" clients={found} onChange={(c) => setFound(c.length ? c : null)} open={seats} strict />
+        <Foot back={() => setFound(null)} error={error} pending={pending} label={`Add ${clientsOf(found.length)}`} />
+      </form>
+    )
+  }
+  if (source) {
+    return (
+      <div>
+        <SourceIcon source={source} className="mb-4 size-11 rounded-xl" />
+        <Heading title={source.key === "other" ? "Bring your clients over" : `Moving from ${source.name}`} intro="Get your list out, and we’ll do the rest." />
+        <div className="mt-6"><GetList key={source.key} source={source} onFound={(f) => setFound(withinSeats(f.clients, seats))} /></div>
+        <div className="mt-7 flex items-center justify-between">
+          <BackButton onClick={() => setSource(null)} />
+          <Button type="button" variant="ghost" size="lg" className="h-11 text-muted-foreground" onClick={onFresh}>Do this later</Button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onFresh() }}>
+      <Heading title="Moving from another app?" intro="Bring your clients with you. If you’re starting fresh, just skip this." />
+      <SourcePicker className="mt-7" onPick={setSource} />
+      <Foot back={back} error={null} pending={false} label="I’m starting fresh" quiet />
+    </form>
+  )
+}
+
+const BackButton = (p: { onClick: () => void; disabled?: boolean }) => (
+  <Button type="button" variant="ghost" size="lg" className="-ml-3 h-11 text-muted-foreground" {...p}><ArrowLeft /> Back</Button>
+)
+
 function ClientStep({ back, name, setName, apps, onDone, onSkip }: { back: StepKey; name: string; setName: (v: string) => void; apps: Record<string, string>; onDone: () => void; onSkip: () => void }) {
   const { pending, error, run } = useSave(onDone)
   const [contact, setContact] = useState("")
@@ -346,7 +411,7 @@ function ClientStep({ back, name, setName, apps, onDone, onSkip }: { back: StepK
   )
 }
 
-function Done({ firstName, offers }: { firstName: string; offers: Offers }) {
+function Done({ firstName, offers, moved }: { firstName: string; offers: Offers; moved: number }) {
   const next = [
     coachesTraining(offers)
       ? { icon: Dumbbell, label: "Build a training plan", text: "Start from a template and make it yours", href: "/training" }
@@ -357,7 +422,7 @@ function Done({ firstName, offers }: { firstName: string; offers: Offers }) {
   return (
     <div>
       <span className="grid size-11 animate-in place-items-center rounded-full bg-success text-white duration-500 zoom-in-50 motion-reduce:animate-none"><Check className="size-5" strokeWidth={3} /></span>
-      <div className="mt-5"><Heading title={firstName ? `You’re all set, ${firstName}` : "You’re all set"} intro="Your practice is ready. Here’s a good place to start." /></div>
+      <div className="mt-5"><Heading title={firstName ? `You’re all set, ${firstName}` : "You’re all set"} intro={`Your practice is ready${moved ? `, and ${clientsOf(moved)} moved with you` : ""}. Here’s a good place to start.`} /></div>
       <ul className="mt-7 grid gap-2">
         {next.map((n) => (
           <li key={n.href}>

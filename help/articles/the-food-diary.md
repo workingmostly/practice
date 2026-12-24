@@ -1,0 +1,25 @@
+---
+title: The food diary
+summary: Clients log what they eat from a link, and you see it on their profile.
+keywords: log food client nutrition tracking myfitnesspal macrofactor cronometer barcode calories
+related: nutrition-plans, client-links, check-ins
+---
+## Send it to a client
+1. Give them a [nutrition plan](nutrition-plans).
+2. Open their **Nutrition** tab and choose **Copy link** beside Food diary.
+3. Send it to them. The link stays the same if you change their plan.
+
+![The food diary on a phone](diary.webp|phone)
+
+## What clients do
+They choose **Add** under Breakfast, Lunch, Dinner or Snacks, say what they ate and type the calories and macros. If they leave calories blank, Practice works them out. **Add again** repeats something they’ve had before.
+
+They can go back up to 6 days to fill in anything they missed.
+
+> There’s no food search or barcode scanner, so the diary suits clients who read the numbers off a packet or already know them.
+
+## What you see
+The last 14 days are on the client’s **Nutrition** tab, next to their targets. You won’t get a notification each time, so it’s good to look before a check-in.
+
+## Other nutrition apps
+Connections to MyFitnessPal, MacroFactor, Macro and Cronometer are coming soon. Until then, clients who use one can send you a screenshot of their week.

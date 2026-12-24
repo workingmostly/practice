@@ -23,6 +23,9 @@ export const planCost = (active: number, reserved = 0, free = FREE_CLIENTS) => p
 /** Clients there's room for: those they have, or the seats they hold if that's more. */
 export const roomFor = (active: number, reserved = 0, free = FREE_CLIENTS) => Math.max(active, free + reserved)
 
+/** Seats they can fill now without paying first. A running plan adds seats as it goes, so there's no end to them. */
+export const openSeats = (plan: Pick<Plan, "active" | "free" | "live">) => (plan.live ? Infinity : Math.max(plan.free - plan.active, 0))
+
 /** "£6", or "£6.40" when there are pennies. */
 export const pounds = (pence: number) =>
   new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: pence % 100 ? 2 : 0 }).format(pence / 100)

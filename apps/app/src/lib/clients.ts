@@ -73,7 +73,8 @@ export function appOf(list: readonly { value: string; label: string; icon: strin
 export function contactHref(method: string | null, handle: string | null, email?: string | null, phone?: string | null) {
   const value = (handle || (method === "email" ? email : phone) || "").trim()
   if (!method || !value) return email ? `mailto:${email}` : null
-  const digits = value.replace(/[^\d+]/g, "").replace(/^\+/, "")
+  // WhatsApp needs the country code: 07700 900123 is how a UK mobile gets written down.
+  const digits = value.replace(/[^\d+]/g, "").replace(/^\+|^00/, "").replace(/^0(7\d{9})$/, "44$1")
   switch (method) {
     case "whatsapp": return digits ? `https://wa.me/${digits}` : null
     case "email": return `mailto:${value}`

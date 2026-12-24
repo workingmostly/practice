@@ -3,6 +3,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Wizard } from "@/components/onboarding/wizard"
 import { STEPS, type StepKey } from "@/lib/onboarding"
+import { openSeats } from "@/lib/plan"
+import { getPlan } from "@/lib/data/plan"
 import { getUser } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
 import { createClient } from "@/lib/supabase/server"
@@ -34,6 +36,7 @@ async function Onboarding({ searchParams }: Pick<PageProps<"/onboarding">, "sear
     <Wizard
       step={step}
       userName={user.name}
+      seats={ws && step === "switch" ? openSeats(await getPlan()) : 0}
       practice={ws ? { name: ws.name, handle: ws.handle, photo: ws.logo_url, offers: toOffers(ws.offers), apps: ws.apps ?? [] } : null}
     />
   )

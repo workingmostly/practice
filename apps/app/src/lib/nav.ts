@@ -50,4 +50,6 @@ export const showsItem = (item: NavItem, offers: Offers) =>
 /** Bottom tab bar on phones; everything else lives under "More". */
 export const MOBILE_TABS: NavKey[] = ["home", "inbox", "clients", "calendar"]
 
-export const HELP_URL = process.env.NEXT_PUBLIC_HELP_URL ?? "https://ourpractice.co/help"
+/** The help centre is part of the website (built from /help). */
+export const HELP_URL = process.env.NEXT_PUBLIC_HELP_URL ?? (process.env.NODE_ENV === "development" ? "http://localhost:8000/help/" : "https://ourpractice.co/help/")
+export const helpUrl = (article: string) => `${HELP_URL}${article}/`

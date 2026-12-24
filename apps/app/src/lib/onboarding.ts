@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 /** The first-run steps, in order. "practice" creates it, so there's no going back to that one. */
-export const STEPS = ["practice", "coaching", "apps", "client", "done"] as const
+export const STEPS = ["practice", "coaching", "apps", "switch", "client", "done"] as const
 export type StepKey = (typeof STEPS)[number]
 
 export const stepHref = (s: StepKey) => `/onboarding?step=${s}`

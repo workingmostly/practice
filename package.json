@@ -11,6 +11,7 @@
     "lint": "npm run lint -w @practice/app",
     "typecheck": "npm run typecheck -w @practice/app",
     "test": "npm run test -w @practice/app",
+    "help": "node help/build.mjs",
     "site": "python3 -m http.server 8000 --directory apps/site"
   }
 }

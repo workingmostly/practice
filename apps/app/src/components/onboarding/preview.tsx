@@ -1,14 +1,18 @@
-import { CreditCard, House, IdCard, Inbox, CalendarDays, Blocks, Dumbbell, LibraryBig, Salad, Users, Plus } from "lucide-react"
+import { StatusPill } from "@/components/clients/status-pill"
+import { ArrowRight, CreditCard, House, IdCard, Inbox, CalendarDays, Blocks, Dumbbell, LibraryBig, Salad, Users, Plus } from "lucide-react"
 import { PracticeLogo } from "@practice/brand/logo"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
 import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { TINTED, initials, tint } from "@/lib/format"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import type { StepKey } from "@/lib/onboarding"
+import { SourceIcon } from "@/components/clients/import-parts"
+import type { FoundClient } from "@/lib/switching/read-clients"
+import type { Source } from "@/lib/switching/sources"
 import { cn } from "@/lib/utils"
 
 type App = { value: string; label: string; icon: string | null }
-type Props = { step: StepKey; name: string; handle: string; photo: string | null; offers: Offers; apps: App[]; client: string }
+type Props = { step: StepKey; name: string; handle: string; photo: string | null; offers: Offers; apps: App[]; client: string; /** The app they're moving from, and who we found in it. */ from: Source | null; clients: FoundClient[] | null }
 
 /** The practice taking shape from their answers. Only a picture: everything in it is said in the form too. */
 export function Preview(p: Props) {
@@ -93,7 +97,7 @@ function Apps({ offers, apps }: Props) {
 }
 
 /** Every other step: the app itself, with their name, the menu they'll have and their first client. */
-function Window({ step, name: n, photo, offers, apps, client }: Props) {
+function Window({ step, name: n, photo, offers, apps, client, from, clients }: Props) {
   const nav = [
     { icon: House, label: "Home" }, { icon: Inbox, label: "Inbox" }, { icon: CalendarDays, label: "Calendar" }, { icon: Users, label: "Clients" },
     { icon: Dumbbell, label: "Training", off: !coachesTraining(offers), hot: true }, { icon: Salad, label: "Nutrition", off: !coachesNutrition(offers), hot: true },
@@ -119,12 +123,33 @@ function Window({ step, name: n, photo, offers, apps, client }: Props) {
         </ul>
       </div>
       <div className="min-w-0 flex-1 rounded-xl bg-background shadow-pane">
-        <div className="border-b border-hairline px-5 py-3.5 text-sm font-semibold">{active}</div>
+        <div className="flex h-[49px] items-center justify-between border-b border-hairline px-5 text-sm font-semibold">
+          {active}
+          {step === "switch" && from ? (
+            <span key={from.key} className="flex animate-in items-center gap-2 text-xs font-normal text-muted-foreground duration-300 fade-in motion-reduce:animate-none">
+              <SourceIcon source={from} className="size-6 rounded-md text-[10px]" />
+              <ArrowRight className="size-3.5" />
+              <img src="/icons/practice-dark.svg" alt="" className="size-6 rounded-md dark:ring-1 dark:ring-white/10" />
+            </span>
+          ) : null}
+        </div>
         {step === "coaching" ? (
           <div className="p-5">
             <div className="grid grid-cols-2 gap-3">{[0, 1].map((i) => <div key={i} className="rounded-xl border border-hairline p-4"><Bar className="w-16" /><Bar className="mt-3 h-4 w-10" /></div>)}</div>
             <div className="mt-3 rounded-xl border border-hairline p-4"><Bar className="w-20" />{[0, 1, 2].map((i) => <div key={i} className="mt-4 flex items-center gap-3"><span className="size-7 rounded-lg bg-foreground/6" /><Bar className="w-1/2" /></div>)}</div>
           </div>
+        ) : clients ? (
+          // Everyone they're bringing, arriving one after another.
+          <ul className="divide-y divide-hairline px-5">
+            {clients.slice(0, clients.length > 6 ? 5 : 6).map((c, i) => (
+              <li key={`${c.name}-${i}`} style={{ animationDelay: `${i * 70}ms` }} className="flex h-[62px] animate-in items-center gap-3 fill-mode-backwards duration-300 fade-in slide-in-from-bottom-1 motion-reduce:animate-none">
+                <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold", TINTED)} style={tint(c.name)}>{initials(c.name)}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span>
+                <StatusPill status={c.status} />
+              </li>
+            ))}
+            {clients.length > 6 ? <li className="flex h-[62px] items-center text-sm text-muted-foreground">and {clients.length - 5} more</li> : null}
+          </ul>
         ) : (
           <ul className="divide-y divide-hairline px-5">
             <li className="flex h-16 items-center gap-3">

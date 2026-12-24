@@ -8,6 +8,7 @@ import { getScope } from "@/lib/dal"
 import { MAX_GOAL_LENGTH, MAX_GOALS } from "@/lib/clients"
 import type { PlanGate } from "@/lib/plan"
 import { checkPlan, clientsChanged, isPlanLimit } from "@/lib/practice-billing"
+import { MAX_IMPORT, sameAs, type FoundClient } from "@/lib/switching/read-clients"
 
 /** `gate`: the plan needs a card, or a yes, first. `monthly`: what the plan now costs, when this changed it. */
 export type FormState = { error?: string; ok?: boolean; id?: string; gate?: PlanGate; monthly?: number | null } | null
@@ -180,73 +181,49 @@ export async function assignNutrition(clientId: string, planId: string | null) {
   revalidatePath("/", "layout")
 }
 
-/**
- * Adds clients from a CSV with a header row. Recognises name, email, phone, goals, status and notes columns.
- * `confirmed`: they've agreed to the new price. `asLeads`: bring in active clients as leads, which are free.
- */
-export async function importClients(csv: string, opts: { confirmed?: boolean; asLeads?: boolean } = {}): Promise<{ added: number; skipped: number; error?: string; gate?: PlanGate; monthly?: number | null }> {
-  const rows = parseCsv(csv.replace(/^\uFEFF/, "")) // spreadsheet exports often start with a byte-order mark
-  if (rows.length < 2) return { added: 0, skipped: 0, error: "The file needs a header row and at least one client." }
-  const header = rows[0].map((h) => h.trim().toLowerCase())
-  const col = (...names: string[]) => header.findIndex((h) => names.includes(h))
-  const nameCol = col("name", "full name", "client", "client name")
-  const firstCol = col("first name", "first")
-  const lastCol = col("last name", "last", "surname")
-  const emailCol = col("email", "email address", "e-mail", "client email")
-  const phoneCol = col("phone", "mobile", "phone number", "mobile phone", "mobile number", "cell", "telephone")
-  const goalCol = col("goals", "goal")
-  const statusCol = col("status")
-  const notesCol = col("notes", "note", "comments")
-  if (nameCol < 0 && firstCol < 0) return { added: 0, skipped: 0, error: "Couldn't find a name column. Add a column called name." }
+const Imported = z.array(z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.email().nullable().catch(null),
+  phone: z.string().max(40).nullable(),
+  goals: z.array(z.string().trim().min(1).max(MAX_GOAL_LENGTH)).max(MAX_GOALS),
+  status: z.enum(["active", "paused", "lead", "archived"]),
+  started_on: z.iso.date().nullable(),
+  notes: z.string().max(20000).nullable(),
+})).min(1).max(MAX_IMPORT)
 
-  const records = []
-  let skipped = 0
-  for (const r of rows.slice(1).slice(0, 2000)) {
-    const name = (nameCol >= 0 ? r[nameCol] : [r[firstCol], lastCol >= 0 ? r[lastCol] : ""].join(" "))?.trim()
-    if (!name) { skipped++; continue }
-    const email = emailCol >= 0 ? r[emailCol]?.trim() || null : null
-    const status = statusCol >= 0 ? r[statusCol]?.trim().toLowerCase() : ""
-    records.push({
-      name: name.slice(0, 120),
-      email: email && z.email().safeParse(email).success ? email : null,
-      phone: phoneCol >= 0 ? r[phoneCol]?.trim() || null : null,
-      goals: goalCol >= 0 ? [...new Set((r[goalCol] ?? "").split(/[;,|]/).map((g) => g.trim().slice(0, MAX_GOAL_LENGTH)).filter(Boolean))].slice(0, MAX_GOALS) : [],
-      status: ["paused", "lead", "archived"].includes(status) ? status : opts.asLeads ? "lead" : "active",
-      notes: notesCol >= 0 ? r[notesCol]?.trim().slice(0, 20000) || null : null,
-    })
-  }
-  if (!records.length) return { added: 0, skipped, error: "No rows had a name." }
+/**
+ * Adds the clients a coach has checked over (see lib/switching for how they're read). Anyone they already
+ * have, by email or by name, is left alone. `confirmed`: they've agreed to the new price.
+ */
+export async function importClients(list: FoundClient[], confirmed = false): Promise<{ added: number; already: number; error?: string; gate?: PlanGate; monthly?: number | null }> {
+  const parsed = Imported.safeParse(list)
+  if (!parsed.success) return { added: 0, already: 0, error: "Couldn't import those. Please check them and try again." }
   const { supabase, wsId } = await getScope()
-  const gate = await checkPlan(supabase, wsId, records.filter((r) => r.status === "active").length, opts.confirmed === true)
-  if (gate) return { added: 0, skipped, gate }
-  const { error } = await supabase.from("clients").insert(records.map((c) => ({ ...c, workspace_id: wsId })))
-  if (error) return { added: 0, skipped, error: "Couldn't import the file. Please check it and try again." }
+  const have = new Set<string>(), names = new Set<string>()
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from("clients").select("name, email").eq("workspace_id", wsId).order("id").range(from, from + 999)
+    if (error) return { added: 0, already: 0, error: "Couldn't import those. Please try again." }
+    for (const c of data) { have.add(sameAs(c)); names.add(sameAs({ name: c.name, email: null })) }
+    if (data.length < 1000) break
+  }
+  // By name too when only one of the two has an email: it's probably the same person.
+  const fresh = parsed.data.filter((c) => {
+    const byName = sameAs({ name: c.name, email: null })
+    return !have.has(sameAs(c)) && !have.has(byName) && (c.email || !names.has(byName))
+  })
+  const already = parsed.data.length - fresh.length
+  if (!fresh.length) return { added: 0, already }
+  const adding = fresh.filter((c) => c.status === "active").length
+  const gate = await checkPlan(supabase, wsId, adding, confirmed)
+  if (gate) return { added: 0, already, gate }
+  // The way we'd best reach them, from what came across.
+  const rows = fresh.map((c) => ({ ...c, workspace_id: wsId, preferred_contact: c.phone ? "whatsapp" : c.email ? "email" : null }))
+  const { error } = await supabase.from("clients").insert(rows)
+  if (isPlanLimit(error)) return { added: 0, already, gate: (await checkPlan(supabase, wsId, adding)) ?? undefined, error: "Please try again." }
+  if (error) return { added: 0, already, error: "Couldn't import those. Please try again." }
   const monthly = await clientsChanged(supabase, wsId)
   revalidatePath("/", "layout")
-  return { added: records.length, skipped, monthly }
-}
-
-function parseCsv(text: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = [], cell = "", quoted = false
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i]
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
-      else if (c === '"') quoted = false
-      else cell += c
-    } else if (c === '"') quoted = true
-    else if (c === ",") { row.push(cell); cell = "" }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++
-      row.push(cell); cell = ""
-      if (row.some((x) => x.trim())) rows.push(row)
-      row = []
-    } else cell += c
-  }
-  row.push(cell)
-  if (row.some((x) => x.trim())) rows.push(row)
-  return rows
+  return { added: fresh.length, already, monthly }
 }
 
 /** Today's date (YYYY-MM-DD) in the practice's time zone. */

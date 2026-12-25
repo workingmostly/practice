@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
+import { Extras, trimExtras } from "@/lib/plan-extras"
 
 export type FormState = { error?: string; ok?: boolean } | null
 
@@ -26,7 +27,14 @@ const Plan = z.object({
   link_url: z.url({ protocol: /^https?$/, error: "The link should start with https://" }).nullable(),
   notes: z.string().max(5000).nullable(),
   is_template: z.boolean(),
+  // Only sent when the coach has added something, or changed what they had.
+  extras: Extras.transform(trimExtras).optional(),
 })
+
+function readExtras(v: FormDataEntryValue | null) {
+  if (typeof v !== "string" || !v) return undefined
+  try { return JSON.parse(v) } catch { return null }
+}
 
 function readPlan(form: FormData) {
   return Plan.safeParse({
@@ -38,6 +46,7 @@ function readPlan(form: FormData) {
     link_url: blank(form.get("link_url")),
     notes: blank(form.get("notes")),
     is_template: form.get("is_template") === "on",
+    extras: readExtras(form.get("extras")),
   })
 }
 
@@ -67,7 +76,7 @@ export async function duplicatePlan(id: string) {
   if (!src) throw new Error("Plan not found")
   const { data } = await supabase.from("nutrition_plans").insert({
     workspace_id: src.workspace_id, calories: src.calories, protein_g: src.protein_g, carbs_g: src.carbs_g,
-    fat_g: src.fat_g, link_url: src.link_url, notes: src.notes, name: `${src.name} (copy)`.slice(0, 120), is_template: false }).select("id").single()
+    fat_g: src.fat_g, link_url: src.link_url, notes: src.notes, extras: src.extras, name: `${src.name} (copy)`.slice(0, 120), is_template: false }).select("id").single()
   revalidatePath("/nutrition")
   redirect(`/nutrition/${data?.id ?? ""}`)
 }

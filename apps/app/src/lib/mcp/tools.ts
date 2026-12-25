@@ -81,7 +81,7 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("list_nutrition_plans", {
     title: "List nutrition plans",
-    description: "The coach's nutrition plans and templates: calories, macros, notes and which clients are on each.",
+    description: "The coach's nutrition plans and templates: calories, macros, notes, anything extra (more targets, foods to eat more or less of, meals) and which clients are on each.",
     inputSchema: z.object({}),
     annotations: READ_ONLY,
   }, (_args, ctx) => answer(ctx, (s) => data.listNutritionPlans(s)))

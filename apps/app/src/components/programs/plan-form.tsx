@@ -9,18 +9,23 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { fromDraft, PlanExtras, toDraft, type ExtrasDraft } from "@/components/nutrition/plan-extras"
 import { deletePlan, duplicatePlan, type FormState } from "@/app/(app)/nutrition/actions"
 import { gramsFor, type NutritionTemplate } from "@/lib/nutrition-templates"
+import type { Reading } from "@/lib/data/content"
+import { toExtras } from "@/lib/plan-extras"
 import type { Tables } from "@/lib/supabase/types"
 
 /** Create or edit a nutrition plan. Shows how the macros add up against the calorie target. */
 export function PlanForm({
-  action, plan, template, submitLabel,
+  action, plan, template, library, submitLabel,
 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>
   plan?: Tables<"nutrition_plans">
   /** One of ours that a new plan starts from. */
   template?: NutritionTemplate
+  /** What a plan can point clients to read. */
+  library: Reading
   submitLabel: string
 }) {
   const [state, formAction, pending] = useActionState(action, null)
@@ -32,6 +37,8 @@ export function PlanForm({
   })
   // From a template, the grams follow the calories until the coach sets one themselves.
   const [split, setSplit] = useState(template?.split)
+  const [extras, setExtras] = useState<ExtrasDraft>(() => toDraft(plan ? toExtras(plan.extras) : template?.extras ?? {}))
+  const [touched, setTouched] = useState(Boolean(template?.extras))
   const [busy, start] = useTransition()
   const n = (s: string) => Number.parseInt(s, 10) || 0
   const fromMacros = n(m.protein_g) * 4 + n(m.carbs_g) * 4 + n(m.fat_g) * 9
@@ -88,6 +95,9 @@ export function PlanForm({
           ) : null}
         </p>
       ) : null}
+
+      <PlanExtras value={extras} onChange={(v) => { setExtras(v); setTouched(true) }} library={library} />
+      {touched ? <input type="hidden" name="extras" value={JSON.stringify(fromDraft(extras))} /> : null}
 
       <div className="grid gap-1.5">
         <Label htmlFor="link_url">Link to a full plan (optional)</Label>

@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { addToFolder, saveFolder } from "@/app/(app)/content/actions"
 
-/** Names a new folder, or changes one. A new one opens, unless it's being made to put `contentId` in. */
-export function FolderDialog({ folder, contentId, onClose }: { folder?: { id: string; name: string; description: string | null }; contentId?: string; onClose: () => void }) {
+/** Names a new folder, or changes one. `contentIds` go in a new one, which then opens, unless `stay`. */
+export function FolderDialog({ folder, contentIds, stay, onClose }: { folder?: { id: string; name: string; description: string | null }; contentIds?: string[]; stay?: boolean; onClose: () => void }) {
   const router = useRouter()
   const [name, setName] = useState(folder?.name ?? "")
   const [description, setDescription] = useState(folder?.description ?? "")
@@ -21,11 +21,12 @@ export function FolderDialog({ folder, contentId, onClose }: { folder?: { id: st
   const save = () => start(async () => {
     const res = await saveFolder({ id: folder?.id, name, description })
     if (res.error || !res.id) { toast.error(res.error); return }
-    if (contentId) {
-      const added = await addToFolder(res.id, [contentId])
+    if (contentIds?.length) {
+      const added = await addToFolder(res.id, contentIds)
       if (added.error) toast.error(added.error)
-      else toast.success(`Added to ${name.trim()}`)
-    } else if (!folder) router.push(`/content/folders/${res.id}`)
+      else toast.success(stay ? `Added to ${name.trim()}` : "Folder made. Now share it with your clients.")
+    }
+    if (!folder && !stay) router.push(`/content/folders/${res.id}`)
     onClose()
   })
 
@@ -34,7 +35,7 @@ export function FolderDialog({ folder, contentId, onClose }: { folder?: { id: st
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{folder ? "Edit folder" : "New folder"}</DialogTitle>
-          <DialogDescription>Clients you share it with see the name and description.</DialogDescription>
+          <DialogDescription>{contentIds && contentIds.length > 1 ? `With the ${contentIds.length} things you picked. ` : ""}Clients you share it with see the name and description.</DialogDescription>
         </DialogHeader>
         <form id="folder" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
           <div className="grid gap-1.5">

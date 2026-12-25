@@ -85,7 +85,6 @@ export function ContentDetail({ item, sharedWith, inFolders, folders, clients, a
             <h2 className="mt-4 text-lg font-semibold">{item.title}</h2>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
               <span>{PROVIDER_LABEL[item.provider ?? "link"] ?? item.provider}</span>
-              {item.tags.map((t) => <span key={t} className="rounded bg-muted px-1.5 text-xs leading-5">{t}</span>)}
             </div>
             {item.description ? <p className="mt-3 text-sm whitespace-pre-line text-muted-foreground">{item.description}</p> : null}
           </div>}
@@ -121,7 +120,7 @@ export function ContentDetail({ item, sharedWith, inFolders, folders, clients, a
         </div>
       </PageBody>
       {editing ? <ContentDialog item={item} onClose={() => setEditing(false)} /> : null}
-      {newFolder ? <FolderDialog contentId={item.id} onClose={() => setNewFolder(false)} /> : null}
+      {newFolder ? <FolderDialog contentIds={[item.id]} stay onClose={() => setNewFolder(false)} /> : null}
     </>
   )
 }

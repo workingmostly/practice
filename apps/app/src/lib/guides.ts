@@ -16,16 +16,35 @@ export type PracticeGuide = {
   minutes: number
 }
 
-export const GUIDE_TOPICS = { sleep: "Sleep and stress", food: "Food", supplements: "Supplements", training: "Training" } as const
+export const GUIDE_TOPICS = { sleep: "Sleep and habits", mind: "Mind and mood", food: "Food", diets: "Diets", supplements: "Supplements", training: "Training" } as const
 export type GuideTopic = keyof typeof GUIDE_TOPICS
 
 export const GUIDES: PracticeGuide[] = [
   { slug: "sleep-better", topic: "sleep", title: "How to sleep better", summary: "What to fix first, when to go to bed, and what to do when you can’t drop off.", minutes: 3 },
-  { slug: "managing-stress", topic: "sleep", title: "Managing stress", summary: "Calm down in five minutes, and train well through a hard week.", minutes: 3 },
   { slug: "habits-that-stick", topic: "sleep", title: "Habits that stick", summary: "How long habits really take, and how to come back after a bad week.", minutes: 3 },
+  { slug: "managing-stress", topic: "mind", title: "Managing stress", summary: "Calm down in five minutes, and train well through a hard week.", minutes: 3 },
+  { slug: "exercise-and-mood", topic: "mind", title: "Exercise and your mood", summary: "Why moving helps, how little you need, and what to do on days you can’t face it.", minutes: 3 },
+  { slug: "feeling-anxious", topic: "mind", title: "When you feel anxious", summary: "A breathing circle for right now, and small steps for the long run.", minutes: 3 },
+  { slug: "low-days", topic: "mind", title: "Getting through low days", summary: "Small things that help, and how to tell when it’s time to get support.", minutes: 3 },
+  { slug: "body-image", topic: "mind", title: "Feeling better about your body", summary: "Clear out your feed, and find reasons to train that aren’t about looks.", minutes: 3 },
+  { slug: "kinder-to-yourself", topic: "mind", title: "Being kinder to yourself", summary: "How to be fairer to yourself, and why it can help you do better.", minutes: 3 },
+  { slug: "staying-connected", topic: "mind", title: "Staying connected", summary: "Why people matter for your health, and easy ways to see more of them.", minutes: 3 },
   { slug: "balanced-plate", topic: "food", title: "Build a balanced plate", summary: "Build any meal without counting, and change it to suit your goal.", minutes: 3 },
   { slug: "getting-enough-protein", topic: "food", title: "Getting enough protein", summary: "Work out how much you need, and see what it looks like in food.", minutes: 2 },
   { slug: "fibre-and-water", topic: "food", title: "Fibre and water", summary: "What 30g of fibre looks like, and how much you really need to drink.", minutes: 3 },
+  { slug: "mediterranean-eating", topic: "diets", title: "Mediterranean eating", summary: "What to eat, what to swap, and why it’s good for your heart.", minutes: 3 },
+  { slug: "plant-based-eating", topic: "diets", title: "Plant-based and vegan", summary: "How to get everything you need without meat, fish, eggs or dairy.", minutes: 3 },
+  { slug: "vegetarian-eating", topic: "diets", title: "Eating vegetarian", summary: "Where your protein comes from, and what can run low.", minutes: 2 },
+  { slug: "low-carb-eating", topic: "diets", title: "Low carb, explained", summary: "What counts as low carb, what to keep, and who should ask first.", minutes: 3 },
+  { slug: "keto", topic: "diets", title: "Keto: what to know first", summary: "What it does, what it doesn’t, and who shouldn’t do it.", minutes: 3 },
+  { slug: "intermittent-fasting", topic: "diets", title: "Intermittent fasting", summary: "How 16:8 and 5:2 work, how to train on them, and who should skip them.", minutes: 3 },
+  { slug: "lower-cholesterol", topic: "diets", title: "Lowering your cholesterol", summary: "The swaps that matter most, and foods that bring it down.", minutes: 2 },
+  { slug: "lower-blood-pressure", topic: "diets", title: "Lowering your blood pressure", summary: "Where the salt is hiding, and what to eat more of.", minutes: 2 },
+  { slug: "more-iron", topic: "diets", title: "Getting more iron", summary: "Where to find it, and how to get more from what you eat.", minutes: 2 },
+  { slug: "more-calcium", topic: "diets", title: "Getting more calcium", summary: "What 700mg looks like, with or without dairy.", minutes: 2 },
+  { slug: "steadier-blood-sugar", topic: "diets", title: "Steadier blood sugar", summary: "Small changes that lower your risk of type 2 diabetes.", minutes: 3 },
+  { slug: "low-fodmap", topic: "diets", title: "Low FODMAP for IBS", summary: "The three steps, and why to do them with a dietitian.", minutes: 3 },
+  { slug: "gluten-free", topic: "diets", title: "Gluten-free and coeliac disease", summary: "Why to get tested first, and how to eat well without gluten.", minutes: 2 },
   { slug: "supplements-where-to-start", topic: "supplements", title: "Supplements: where to start", summary: "Which ones work, which don’t, and how to buy safely.", minutes: 3 },
   { slug: "creatine", topic: "supplements", title: "Creatine, explained", summary: "What to expect, how to take it, and the truth about hair and kidneys.", minutes: 3 },
   { slug: "caffeine", topic: "supplements", title: "Caffeine and training", summary: "How much to have, when to have it, and when to stop.", minutes: 3 },

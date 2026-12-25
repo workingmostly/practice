@@ -1070,6 +1070,7 @@ export type Database = {
           calories: number | null
           carbs_g: number | null
           created_at: string
+          extras: Json
           fat_g: number | null
           id: string
           is_template: boolean
@@ -1086,6 +1087,7 @@ export type Database = {
           calories?: number | null
           carbs_g?: number | null
           created_at?: string
+          extras?: Json
           fat_g?: number | null
           id?: string
           is_template?: boolean
@@ -1101,6 +1103,7 @@ export type Database = {
           calories?: number | null
           carbs_g?: number | null
           created_at?: string
+          extras?: Json
           fat_g?: number | null
           id?: string
           is_template?: boolean
@@ -1884,42 +1887,51 @@ export type Database = {
       }
       nutrition_logs: {
         Row: {
-          calories: number
+          calories: number | null
           carbs_g: number | null
           client_id: string
           created_at: string
           day: string
           fat_g: number | null
+          food_code: string | null
+          grams: number | null
           id: string
           meal: string
           name: string
+          nutrients: Json | null
           protein_g: number | null
           workspace_id: string
         }
         ComputedFields: never
         Insert: {
-          calories: number
+          calories?: number | null
           carbs_g?: number | null
           client_id: string
           created_at?: string
           day: string
           fat_g?: number | null
+          food_code?: string | null
+          grams?: number | null
           id?: string
           meal: string
           name: string
+          nutrients?: Json | null
           protein_g?: number | null
           workspace_id: string
         }
         Update: {
-          calories?: number
+          calories?: number | null
           carbs_g?: number | null
           client_id?: string
           created_at?: string
           day?: string
           fat_g?: number | null
+          food_code?: string | null
+          grams?: number | null
           id?: string
           meal?: string
           name?: string
+          nutrients?: Json | null
           protein_g?: number | null
           workspace_id?: string
         }
@@ -1932,6 +1944,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nutrition_notes: {
+        Row: {
+          client_id: string
+          day: string
+          hunger: string | null
+          meal: string
+          mood: string | null
+          note: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          day: string
+          hunger?: string | null
+          meal: string
+          mood?: string | null
+          note?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          client_id?: string
+          day?: string
+          hunger?: string | null
+          meal?: string
+          mood?: string | null
+          note?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: []
       }
       workspace_members: {
         Row: {
@@ -2195,7 +2241,8 @@ export type Database = {
       get_public_profile: { Args: { p_handle: string }; Returns: Json }
       get_shared_folder: { Args: { p_token: string }; Returns: Json }
       get_shared_nutrition: { Args: { p_token: string; p_day: string }; Returns: Json }
-      log_shared_food: { Args: { p_token: string; p_day: string; p_meal: string; p_name: string; p_calories: number; p_protein: number | null; p_carbs: number | null; p_fat: number | null }; Returns: string }
+      log_shared_food: { Args: { p_token: string; p_day: string; p_meal: string; p_name: string; p_calories: number | null; p_protein: number | null; p_carbs: number | null; p_fat: number | null; p_code?: string; p_grams?: number; p_nutrients?: Json }; Returns: string }
+      note_shared_meal: { Args: { p_token: string; p_day: string; p_meal: string; p_hunger: string | null; p_mood: string | null; p_note: string | null }; Returns: boolean }
       answer_shared_supplements: { Args: { p_token: string; p_answer: string; p_note: string }; Returns: boolean }
       remove_shared_food: { Args: { p_token: string; p_id: string }; Returns: boolean }
       get_shared_waiver: { Args: { p_token: string }; Returns: Json }

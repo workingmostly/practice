@@ -2,6 +2,7 @@ import "server-only"
 import { checkInStatus } from "@/lib/data/check-ins"
 import { getScope } from "@/lib/dal"
 import { freshGuide } from "@/lib/guides"
+import type { Nutrients } from "@/lib/nutrients"
 import { env } from "@/lib/env"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
@@ -105,11 +106,11 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, workouts, supplements, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, feelings, waiver, signed, workouts, supplements, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, share_token, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
-    supabase.from("client_nutrition").select("id, starts_on, ends_on, is_current, nutrition_plans(id, name, calories, protein_g, carbs_g, fat_g, link_url)")
+    supabase.from("client_nutrition").select("id, starts_on, ends_on, is_current, nutrition_plans(*)")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
     supabase.from("check_ins").select("id, scheduled_at, status, notes, transcript_source")
       .eq("client_id", id).order("scheduled_at", { ascending: false, nullsFirst: false }).limit(20),
@@ -124,8 +125,10 @@ export async function getClientDetail(id: string) {
     supabase.from("content_folder_shares").select("shared_at, content_folders(id, name)")
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
     // Two weeks of what they've logged from their nutrition link.
-    supabase.from("nutrition_logs").select("id, day, meal, name, calories, protein_g, carbs_g, fat_g")
+    supabase.from("nutrition_logs").select("*")
       .eq("client_id", id).gte("day", new Date(now.getTime() - 14 * 86400_000).toISOString().slice(0, 10)).order("created_at").limit(1000),
+    supabase.from("nutrition_notes").select("day, meal, hunger, mood, note")
+      .eq("client_id", id).gte("day", new Date(now.getTime() - 14 * 86400_000).toISOString().slice(0, 10)),
     supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("signed_waivers").select("id, signed_at, signer_name, signed_as, document, health, answers, emergency_name, emergency_phone, needs_review, reviewed_at")
       .eq("client_id", id).order("signed_at", { ascending: false }).limit(1).maybeSingle(),
@@ -140,13 +143,15 @@ export async function getClientDetail(id: string) {
   return {
     client,
     timezone: workspace.timezone,
+    today: now.toLocaleDateString("en-CA", { timeZone: workspace.timezone }),
     currency: workspace.currency,
     offers: toOffers(workspace.offers),
     programHistory: programs.data ?? [],
     nutritionHistory: nutrition.data ?? [],
     planLink: current ? `${env.siteUrl}/w/${current.share_token}` : null,
     nutritionLink: `${env.siteUrl}/n/${client.nutrition_token}`,
-    foods: foods.data ?? [],
+    foods: (foods.data ?? []).map((f) => ({ ...f, nutrients: f.nutrients as Nutrients | null })),
+    feelings: feelings.data ?? [],
     supplements: {
       items: toItems(supplements.data?.items), notes: supplements.data?.notes ?? null,
       answer: supplements.data?.answer ?? null, answerNote: supplements.data?.answer_note ?? null, answeredAt: supplements.data?.answered_at ?? null,

@@ -5,7 +5,7 @@ import type { ContactDetails } from "@/lib/clients"
 import { env } from "@/lib/env"
 import { freshGuide, GUIDES, guideBySlug, guideId, guideOf, guidePath, PRACTICE } from "@/lib/guides"
 
-const ITEM = "id, url, title, description, thumbnail_url, provider, kind, tags" as const
+const ITEM = "id, url, title, description, thumbnail_url, provider, kind" as const
 const PERSON = "id, name, avatar_url, preferred_contact, contact_handle, email, phone" as const
 
 /** Someone content is shared with, and the link to send them. */
@@ -21,7 +21,7 @@ function asItem<T extends Omit<ContentLink, "kind"> & { kind: string }>(i: T) {
   return { ...freshGuide(i, env.siteUrl), kind: i.kind as ContentLink["kind"], id: guide ? guideId(guide.slug) : i.id }
 }
 const guideAsItem = (slug: string) => asItem({
-  id: guideId(slug), url: guidePath(slug), title: "", description: null, thumbnail_url: null, provider: PRACTICE, kind: "document", tags: [] as string[],
+  id: guideId(slug), url: guidePath(slug), title: "", description: null, thumbnail_url: null, provider: PRACTICE, kind: "document",
 })
 
 export async function getLibrary() {
@@ -100,3 +100,11 @@ export async function getFolder(id: string) {
     clients: clients ?? [],
   }
 }
+
+/** What a nutrition plan can point clients to: the coach's own content, then Practice's guides. */
+export async function listReading() {
+  const { supabase, wsId } = await getScope()
+  const { data } = await supabase.from("content_items").select("id, title").eq("workspace_id", wsId).or(`provider.is.null,provider.neq.${PRACTICE}`).order("created_at", { ascending: false })
+  return [...(data ?? []).map((i) => ({ ...i, practice: false })), ...GUIDES.map((g) => ({ id: guideId(g.slug), title: g.title, practice: true }))]
+}
+export type Reading = Awaited<ReturnType<typeof listReading>>

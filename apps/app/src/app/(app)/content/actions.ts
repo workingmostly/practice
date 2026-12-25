@@ -42,7 +42,7 @@ export async function fetchPreview(url: string): Promise<{ preview?: LinkPreview
   }
 }
 
-export async function saveContent(input: { id?: string; url: string; title: string; description: string | null; thumbnail_url: string | null; provider: string; kind: "video" | "document" | "link"; tags: string[]; folderId?: string }): Promise<{ error?: string }> {
+export async function saveContent(input: { id?: string; url: string; title: string; description: string | null; thumbnail_url: string | null; provider: string; kind: "video" | "document" | "link"; folderId?: string }): Promise<{ error?: string }> {
   const title = input.title.trim().slice(0, 200)
   if (!title) return { error: "Give it a title." }
   if (!/^https?:\/\//i.test(input.url)) return { error: "The link should start with https://" }
@@ -54,7 +54,6 @@ export async function saveContent(input: { id?: string; url: string; title: stri
     // Only Practice's own guides are marked as Practice's.
     provider: input.provider === PRACTICE ? "link" : input.provider.slice(0, 40),
     kind: input.kind,
-    tags: [...new Set(input.tags.map((t) => t.trim().toLowerCase().slice(0, 30)).filter(Boolean))].slice(0, 10),
   }
   const { supabase, wsId } = await getScope()
   const { data, error } = await (input.id

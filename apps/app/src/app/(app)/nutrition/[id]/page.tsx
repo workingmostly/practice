@@ -5,6 +5,7 @@ import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
 import { PlanClients } from "@/components/programs/plan-clients"
 import { PlanForm } from "@/components/programs/plan-form"
 import { Skeleton } from "@/components/ui/skeleton"
+import { listReading } from "@/lib/data/content"
 import { getPlan } from "@/lib/data/programs"
 import { updatePlan } from "../actions"
 
@@ -23,7 +24,7 @@ export default function Page({ params }: PageProps<"/nutrition/[id]">) {
 async function Plan({ params }: { params: PageProps<"/nutrition/[id]">["params"] }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const data = await getPlan(id)
+  const [data, library] = await Promise.all([getPlan(id), listReading()])
   if (!data) notFound()
   return (
     <>
@@ -31,7 +32,7 @@ async function Plan({ params }: { params: PageProps<"/nutrition/[id]">["params"]
       <PageBody>
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="max-w-2xl">
-            <PlanForm key={data.plan.updated_at} action={updatePlan.bind(null, id)} plan={data.plan} submitLabel="Save" />
+            <PlanForm key={data.plan.updated_at} action={updatePlan.bind(null, id)} plan={data.plan} library={library} submitLabel="Save" />
           </div>
           <aside>
             <PlanClients planId={id} onPlan={data.onPlan} clients={data.clients} />

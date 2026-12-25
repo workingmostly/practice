@@ -8,7 +8,7 @@ import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Sparkline } from "@/components/home/sparkline"
 import { ClientsTable } from "@/components/clients/clients-table"
 import { OptionalSetup } from "@/components/home/optional-setup"
-import { SETUP_PAPER } from "@/components/home/setup-paper"
+import { DOTTED_PAPER } from "@/lib/paper"
 import { CopyProfileLink } from "@/components/home/copy-profile-link"
 import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -234,7 +234,7 @@ function Setup({ items }: { items: HomeData["setup"] }) {
   const done = items.filter((i) => i.done).length
   const pct = Math.round((done / items.length) * 100)
   return (
-    <section className={cn("rounded-xl border border-hairline p-4", SETUP_PAPER)}>
+    <section className={cn("rounded-xl border border-hairline p-4", DOTTED_PAPER)}>
       <div className="flex items-center gap-4">
         <ProgressRing value={pct} />
         <div className="min-w-0 flex-1">

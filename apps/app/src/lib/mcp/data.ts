@@ -99,7 +99,7 @@ export async function getClient(s: McpScope, query: string) {
   const [{ data: c }, program, plan, supplements, events, checkIns, invoices] = await Promise.all([
     s.supabase.from("clients").select("*").eq("workspace_id", s.wsId).eq("id", id).single(),
     s.supabase.from("client_programs").select("starts_on, ends_on, programs(id, name, weeks)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
-    s.supabase.from("client_nutrition").select("starts_on, nutrition_plans(name, calories, protein_g, carbs_g, fat_g, notes)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
+    s.supabase.from("client_nutrition").select("starts_on, nutrition_plans(name, calories, protein_g, carbs_g, fat_g, notes, extras)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
     // Not the client's own note: it can be about their health.
     s.supabase.from("client_supplements").select("items, answer").eq("workspace_id", s.wsId).eq("client_id", id).maybeSingle(),
     s.supabase.from("events").select("title, kind, starts_at, location").eq("workspace_id", s.wsId).eq("client_id", id).neq("status", "cancelled")
@@ -111,7 +111,7 @@ export async function getClient(s: McpScope, query: string) {
   ])
   if (!c) return { error: "Client not found." }
   const p = program.data?.programs as { id: string; name: string; weeks: number | null } | null | undefined
-  const n = plan.data?.nutrition_plans as { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; notes: string | null } | null | undefined
+  const n = plan.data?.nutrition_plans as { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; notes: string | null; extras: unknown } | null | undefined
   return {
     id: c.id,
     name: c.name,
@@ -299,7 +299,7 @@ export async function getProgram(s: McpScope, args: { program?: string; client?:
 
 export async function listNutritionPlans(s: McpScope) {
   const [{ data: plans }, { data: assigned }] = await Promise.all([
-    s.supabase.from("nutrition_plans").select("id, name, calories, protein_g, carbs_g, fat_g, notes, is_template")
+    s.supabase.from("nutrition_plans").select("id, name, calories, protein_g, carbs_g, fat_g, notes, extras, is_template")
       .eq("workspace_id", s.wsId).is("archived_at", null).order("name").limit(300),
     s.supabase.from("client_nutrition").select("nutrition_plan_id, clients(name)").eq("workspace_id", s.wsId).eq("is_current", true),
   ])

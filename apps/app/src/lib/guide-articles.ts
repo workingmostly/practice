@@ -1,3 +1,5 @@
+import { DIET_ARTICLES } from "./guide-articles-diets"
+
 /**
  * The words of Practice's guides (see guides.ts for the list of them). Kept apart so the content library, which only
  * needs their names, doesn't send them all to the browser.
@@ -6,7 +8,7 @@
  * counting from 1. Nothing here should diagnose, treat or promise anything. In text, **bold** and {n} are the only markup.
  */
 export type Sureness = "Strong" | "Good" | "Mixed" | "Weak"
-export type GuideTool = "protein" | "bedtime" | "caffeine" | "warm-up"
+export type GuideTool = "protein" | "bedtime" | "caffeine" | "warm-up" | "breathe"
 export type GuideBlock =
   /** The whole guide in a few lines, first. */
   | { short: string[] }
@@ -27,7 +29,12 @@ export type GuideBlock =
 
 export type GuideArticleText = { blocks: GuideBlock[]; sources: { label: string; url: string }[] }
 
+/** Where to get help in the UK, in the NHS's own order. The same words at the end of every mental health guide. */
+const URGENT = "If you’re finding it hard to cope, speak to your GP. In England you can also refer yourself to NHS talking therapies. If you need urgent help, call **111** and choose the mental health option. In Northern Ireland, call **Lifeline** free on **0808 808 8000**. You can talk to **Samaritans** free, any time, on **116 123**. Call **999** or go to A&E if someone’s life is at risk, or you can’t keep yourself or someone else safe. Outside the UK, use your local services."
+const URGENT_SOURCE = { label: "NHS: Where to get urgent help for mental health", url: "https://www.nhs.uk/nhs-services/mental-health-services/where-to-get-urgent-help-for-mental-health/" }
+
 export const ARTICLES: Record<string, GuideArticleText> = {
+  ...DIET_ARTICLES,
   "sleep-better": {
     blocks: [
       { short: ["Aim for **7 to 9 hours**, and keep the **same wake-up time** every day. Regular beats perfect.", "Stop big doses of caffeine by late morning, and keep the hour before bed dim and dull.", "Can’t sleep? Get up, do something quiet, and go back when you’re sleepy."] },
@@ -475,6 +482,234 @@ export const ARTICLES: Record<string, GuideArticleText> = {
       { label: "RPE and reps in reserve for weight training: a review (2016)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4961270/" },
       { label: "NHS: Physical activity guidelines for adults", url: "https://www.nhs.uk/live-well/exercise/physical-activity-guidelines-for-adults-aged-19-to-64/" },
       { label: "NHS: Chest pain", url: "https://www.nhs.uk/symptoms/chest-pain/" },
+    ],
+  },
+  // ---- Mind and mood. None of these stand in for treatment, and every one says where to get help, early on or at the end. ----
+
+  "exercise-and-mood": {
+    blocks: [
+      { short: ["Moving more helps most people feel better, and **a little goes a long way**.", "Walking, lifting and yoga all help. **The best one is the one you’ll do.**", "It works alongside treatment. Don’t swap one for the other without asking your doctor."] },
+      { h: "How much it helps" },
+      { p: "A review that followed 190,000 adults for years compared people who did nothing with people who were active. Those doing about **an hour and a quarter of brisk walking a week**, half the recommended amount, were 18% less likely to develop depression. Doing the full amount took it to 25%.{1}" },
+      { bars: { title: "Lower risk of depression, compared with doing nothing", rows: [["About 1¼ hours of brisk walking a week", 18, "18% lower"], ["About 2½ hours a week", 25, "25% lower"]], note: "This shows a link. Feeling well also makes it easier to be active, so it can’t prove one causes the other." } },
+      { p: "For people who already have depression, trials point the same way. A big review in 2026 found exercise may ease symptoms by a moderate amount. It looked about as helpful as talking therapy, though the studies comparing the two were small.{2}" },
+      { h: "What to do" },
+      { table: { head: ["If you like", "Try"], rows: [["Being outside", "A brisk walk, 20 minutes, most days"], ["Getting stronger", "Two or three short weights sessions a week"], ["Slowing down", "Yoga or stretching, at home or in a class"], ["Company", "A class, a team, or a walk with a friend"], ["None of it", "Whatever you mind least, for ten minutes"]] } },
+      { p: "Walking or jogging, yoga and strength training came out well in a comparison of 218 trials. Working a bit harder tended to help more, but only do what you can keep up.{3}" },
+      { h: "On days you don’t feel like it" },
+      { steps: ["**Make it tiny.** Put your shoes on and walk to the end of the road. You can turn back.", "**Don’t wait to want to.** The wanting often turns up after you’ve started.", "**Take it easy.** Go lighter than your plan says. Today, turning up is the whole job.", "**Notice how you feel after.** Give your mood a score out of 10 before and after. It’s good evidence for next time.", "**Tell your coach.** A quick “rough day, did ten minutes” helps them plan the rest of your week."] },
+      { h: "How sure are we?" },
+      { sure: [["Active people are less likely to get depressed", "Good", "Large studies, but only a link"], ["Exercise eases depression", "Mixed", "Many trials, but lots had flaws{2}"], ["Weight training eases anxiety", "Good", "A small effect, in a review of trials{4}"], ["One session calms you down", "Good", "A small effect{5}"], ["There’s one best type", "Weak", "Pick the one you like"]] },
+      { h: "Questions people ask" },
+      { faq: [
+        ["Is it the endorphins?", "Probably not just them. Better sleep, getting out of the house, seeing people and getting good at something are all likely to play a part."],
+        ["Can I stop my antidepressants if I exercise?", "Don’t stop or cut down without talking to your GP. Stopping suddenly can make you feel ill. Exercise works well next to treatment."],
+        ["Can you do too much?", "Yes. If missing a session makes you panic, or you train through injury and illness, or to make up for eating, it’s worth talking to someone. Start with your GP, or Beat, the eating disorder charity."],
+      ] },
+      { care: URGENT },
+    ],
+    sources: [
+      { label: "Physical activity and risk of depression: a review of 15 studies (2022)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9008579/" },
+      { label: "Cochrane: Exercise for depression (2026)", url: "https://pubmed.ncbi.nlm.nih.gov/41500513/" },
+      { label: "Which exercise helps depression? A review of 218 trials (2024)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10870815/" },
+      { label: "Weight training and anxiety: a review of trials (2017)", url: "https://pubmed.ncbi.nlm.nih.gov/28819746/" },
+      { label: "One session of exercise and anxiety: a review of trials (2015)", url: "https://pubmed.ncbi.nlm.nih.gov/25899389/" },
+      { label: "NHS: Exercise for depression", url: "https://www.nhs.uk/mental-health/self-help/guides-tools-and-activities/exercise-for-depression/" },
+      URGENT_SOURCE,
+    ],
+  },
+
+  "feeling-anxious": {
+    blocks: [
+      { short: ["Anxiety is your body’s alarm going off. It’s horrible, but **it passes**.", "Right now: **breathe out slowly**, and let the feeling be there.", "Over time: **do the thing you’re avoiding, in small steps**."] },
+      { h: "Right now" },
+      { p: "Follow the circle for a minute or two. Breathing out for longer than you breathe in is a simple way to slow everything down." },
+      { tool: "breathe" },
+      { p: "Then look around, and name a few things you can see and hear. It won’t switch the feeling off. It just gives your mind somewhere else to stand while it passes." },
+      { h: "If it’s a panic attack" },
+      { p: "Your heart races, you feel dizzy or sick, and you might think something terrible is happening. Most last **5 to 20 minutes**, though some go on longer. They’re frightening, but a panic attack itself isn’t dangerous.{1}" },
+      { care: "Call **999** for sudden chest pain that doesn’t go away, or that spreads, or comes with sweating, sickness, light-headedness or breathlessness. Not sure it’s panic? Don’t guess. Get medical help." },
+      { steps: ["Stay where you are, if it’s safe to.", "Tell yourself what it is: “This is a panic attack. It’ll pass.”", "Breathe out slowly. Don’t gulp in big breaths.", "Wait for it to drop, then carry on with what you were doing if you can."] },
+      { h: "Why avoiding it makes it bigger" },
+      { p: "Skipping the thing that scares you brings relief straight away. It also teaches you that you only coped because you got out of it, so next time feels worse. **Facing it gradually** is how you unlearn that. It’s a big part of CBT, a talking therapy with good evidence for anxiety.{2}" },
+      { p: "Say the free weights area makes you anxious. Your steps might be:" },
+      { table: { head: ["How scary, out of 10", "Step"], rows: [["2", "Walk through it on your way to somewhere else"], ["4", "Go at a quiet time and do one exercise"], ["6", "Do your warm-up there, with your coach or a friend"], ["8", "Do a full session there on your own"], ["10", "Go at the busiest time"]] } },
+      { p: "Do each one a few times, until it’s a bit boring. Then move up." },
+      { care: "This is for everyday fears about things that are safe. If your fear comes from something traumatic, you have OCD, or anxiety is running your life, don’t do this on your own. Ask your GP or NHS talking therapies for support." },
+      { h: "When you can’t stop worrying" },
+      { steps: ["**Write it down.** Get it out of your head and onto paper.", "**Ask if you can do anything about it.** If you can, write the next step and when you’ll do it.", "**If you can’t, park it.** Pick 10 to 15 minutes later on as your worry time, and tell yourself it can wait until then.{3}", "**Go back to what you were doing.** You’ll have to do this more than once. That’s normal."] },
+      { h: "How sure are we?" },
+      { sure: [["CBT", "Strong", "Dozens of trials, many against a dummy treatment{2}"], ["Facing fears in small steps", "Strong", "It’s a main part of CBT"], ["Weight training", "Good", "A small effect{4}"], ["Slow breathing", "Mixed", "A small effect, in fairly small trials{5}"], ["Worry time", "Mixed", "Some trials work, some don’t. Free to try"]] },
+      { h: "Questions people ask" },
+      { faq: [
+        ["Is it normal to feel anxious at the gym?", "Very. Most people are thinking about their own session, not yours. Go with a plan, go when it’s quiet, and wear headphones. It usually fades after a few visits."],
+        ["Does coffee make it worse?", "It can. It makes your heart beat faster and can leave you jittery, which feels a lot like anxiety. Try cutting down for a couple of weeks and see."],
+        ["What about a drink to take the edge off?", "It might feel like it helps at first, but it can leave you more anxious later. It’s an easy habit to fall into."],
+        ["When is it more than normal worry?", "When it’s there most days, it’s hard to control, or it’s stopping you doing things. That’s common, and it’s treatable. You don’t have to wait until it’s really bad."],
+      ] },
+      { care: URGENT },
+    ],
+    sources: [
+      { label: "NHS: Anxiety, fear and panic", url: "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/anxiety-fear-panic/" },
+      { label: "CBT for anxiety: a review of placebo-controlled trials (2018)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5992015/" },
+      { label: "NHS Every Mind Matters: Tackling your worries", url: "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/tackling-your-worries/" },
+      { label: "Weight training and anxiety: a review of trials (2017)", url: "https://pubmed.ncbi.nlm.nih.gov/28819746/" },
+      { label: "Breathing exercises, stress and anxiety: a review of trials (2023)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9828383/" },
+      { label: "NHS Every Mind Matters: Facing your fears", url: "https://www.nhs.uk/every-mind-matters/mental-wellbeing-tips/self-help-cbt-techniques/facing-your-fears/" },
+      URGENT_SOURCE,
+    ],
+  },
+
+  "low-days": {
+    blocks: [
+      { short: ["Low days happen to everyone. They usually lift within **a few days or weeks**.", "Don’t wait to feel better before you do things. **Do one small thing, and let the feeling catch up.**", "Low for **two weeks or more**? Speak to your GP. It’s common, and it’s treatable."] },
+      { care: "If you’re having thoughts of ending your life or hurting yourself, you don’t have to deal with them alone. Call Samaritans free on **116 123**, day or night, or call **111** and choose the mental health option (in Northern Ireland, **Lifeline** on **0808 808 8000**). If you can’t keep yourself safe, call **999** or go to A&E." },
+      { h: "Why it’s hard to shift" },
+      { p: "When you’re low, you do less. You cancel plans, skip the gym and stay in bed. That makes sense, but it also cuts out the things that would have cheered you up, so you feel lower, and do even less." },
+      { p: "You can turn it round from the other end: **do a bit more, and your mood tends to follow**. There’s a talking therapy built on this, called behavioural activation. In a review of 20 studies, people who tried it felt better than those who didn’t, whether or not they were depressed to begin with.{1}" },
+      { h: "Three small things for today" },
+      { p: "Pick one of each. Make them smaller than you think you need to." },
+      { table: { head: ["Something that", "For example"], rows: [["Needs doing", "Wash up. Reply to one message. Change the bed"], ["You used to enjoy", "One song, properly listened to. A bath. A bit of the garden"], ["Involves someone else", "Text a friend. Say hello in the shop. Sit with your family"]] } },
+      { p: "Give each one a time, like “after lunch”. Do it even if you don’t fancy it, and see how you feel afterwards rather than before." },
+      { h: "Keep the basics ticking over" },
+      { list: ["**Get up at your normal time,** and open the curtains.", "**Go outside once,** even for five minutes.", "**Eat something regularly.** Beans on toast counts.", "**Go easy on alcohol.** It tends to make the next day worse.", "**Move a little.** Ten minutes’ walk is enough for today."] },
+      { h: "What to do about training" },
+      { table: { head: ["How are you?", "Do this"], rows: [["A bit flat", "Train as normal. You’ll probably feel better for it"], ["Really low", "Half the session, or just a walk"], ["Can’t face it", "Skip it, tell your coach, and pick the next day you’ll try"]] } },
+      { p: "You don’t have to explain. “Having a tough week, can we go lighter?” is plenty, and it helps your coach help you." },
+      { h: "Low mood or depression?" },
+      { table: { head: ["More like a low mood", "Could be depression"], rows: [["Comes and goes", "There most of the day, for two weeks or more"], ["Often has a reason", "May have no obvious cause"], ["Good things still cheer you up", "You don’t enjoy anything much"], ["You can mostly get on with things", "Work, home or friendships are suffering"]] } },
+      { p: "This isn’t a test, and you don’t need to tick every box to ask for help." },
+      { h: "Questions people ask" },
+      { faq: [
+        ["Shouldn’t I just push through?", "Small steps help. Pretending you’re fine and piling more on usually doesn’t."],
+        ["What will my GP do?", "Ask how you’ve been feeling and for how long, then talk through what might help. That could be a talking therapy, medicine, an exercise group or a mix. You’ll get a say."],
+        ["How can I help a friend who’s low?", "Ask how they really are, and listen without trying to fix it. If you’re worried they might be suicidal, ask them directly. It won’t put the idea in their head. If they’re in danger, call 999 and stay with them."],
+      ] },
+      { care: URGENT },
+    ],
+    sources: [
+      { label: "Doing more of what matters, and wellbeing: a review of 20 studies (2010)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2882847/" },
+      { label: "Cochrane: Behavioural activation for depression (2020)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7390059/" },
+      { label: "NHS: Low mood, sadness and depression", url: "https://www.nhs.uk/mental-health/feelings-symptoms-behaviours/feelings-and-symptoms/low-mood-sadness-depression/" },
+      URGENT_SOURCE,
+    ],
+  },
+
+  "body-image": {
+    blocks: [
+      { short: ["You don’t have to love how you look. Aim to **think about it less**, and treat your body well anyway.", "**Notice what your body can do.** It’s linked with feeling better about it.", "**Clear out your feed.** Perfect-body posts tend to make people feel worse."] },
+      { h: "What your feed does to you" },
+      { p: "In a review of 24 experiments, looking at pictures of “ideal” bodies made people feel **worse about their own**, by a moderate amount. Time on social media in general had only a tiny link with it.{1} So what you look at may matter more than how long you spend." },
+      { p: "Fitness content isn’t an exception. A review of 26 studies found that “fitspiration” posts led to more comparing, lower mood and less healthy reasons for dieting and exercising.{2}" },
+      { steps: ["Next time you’re scrolling, notice which accounts leave you feeling worse.", "Mute or unfollow them. You don’t owe anyone a follow.", "Follow people for what they do, teach or make you laugh about.", "Remember what you’re looking at: the best of fifty photos, with good light, a pose and often a filter."] },
+      { h: "What your body can do" },
+      { p: "People who value what their body does, not just how it looks, tend to have fewer worries about it and better wellbeing.{3} Training’s a good place to practise. Each week, write down one thing your body did for you:" },
+      { list: ["Something it **lifted, carried or climbed**", "Something it **got you through**, like a long day or a bad cold", "Something it **let you enjoy**, like a swim, a dance or a hug"] },
+      { h: "Goals that aren’t about looks" },
+      { table: { head: ["Instead of", "Try"], rows: [["Toning my arms", "My first full press-up"], ["Burning it off", "Walking up the hill without stopping"], ["Getting beach ready", "Playing with the kids without getting tired"], ["Earning my dinner", "Eating enough to train well"]] } },
+      { p: "It’s fine to want to look different too. It just helps to have more than one reason to turn up." },
+      { h: "Scales, photos and measurements" },
+      { p: "They’re optional. Some people find them useful, and others find one number can wreck a whole day. If that’s you, **tell your coach**. There are plenty of other ways to track progress: how much you lift, how you sleep, how much energy you have." },
+      { h: "On a bad body day" },
+      { steps: ["Wear something comfortable that fits you now.", "Get away from the mirror, and do something that uses your hands.", "Talk to yourself like you would to a friend who said the same thing.", "Eat normally. Skipping meals makes tomorrow harder."] },
+      { h: "How sure are we?" },
+      { sure: [["Ideal-body posts make you feel worse", "Good", "Dozens of experiments{1}"], ["Valuing what your body does helps", "Mixed", "A clear link, but few trials so far{3}"], ["Exercises to improve body image", "Mixed", "They help, but only a little{4}"]] },
+      { h: "Questions people ask" },
+      { faq: [
+        ["Isn’t this just giving up?", "No. You can look after your body and work towards something without being at war with it. It’s easier to stick at things when you’re not punishing yourself."],
+        ["Does this happen to men too?", "Yes, often about being bigger or leaner. Worrying that you’re never muscular enough can take over your life, and it’s worth getting help for."],
+        ["What do I say when people comment on my body?", "“I’d rather not talk about my body, how are you?” works. You’re allowed to change the subject."],
+      ] },
+      { care: "See your GP as soon as you can if you think about food, weight or how you look most of the time, if you’re making yourself sick, bingeing or skipping meals, or if exercise feels like something you can’t stop. You don’t have to be a certain weight to get help. **Beat**, the eating disorder charity, has a free helpline, web chat and information. You can talk to **Samaritans** free, any time, on **116 123**. If you’re in crisis, call **111** and choose the mental health option, or **999** if someone’s life is at risk. In Northern Ireland, call **Lifeline** free on **0808 808 8000**. Outside the UK, use your local services." },
+    ],
+    sources: [
+      { label: "Social media and body image: a review of experiments (2021)", url: "https://pubmed.ncbi.nlm.nih.gov/34695681/" },
+      { label: "What “fitspiration” does to people: a review of 26 studies (2027)", url: "https://pubmed.ncbi.nlm.nih.gov/42071276/" },
+      { label: "Valuing what your body can do: a review of 56 studies (2023)", url: "https://pubmed.ncbi.nlm.nih.gov/36796304/" },
+      { label: "What improves body image? A review of trials (2015)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4587797/" },
+      { label: "Beat: Helpline and web chat", url: "https://www.beateatingdisorders.org.uk/get-information-and-support/get-help-for-myself/support-now/" },
+      { label: "NHS: Body dysmorphic disorder", url: "https://www.nhs.uk/mental-health/conditions/body-dysmorphia/" },
+      URGENT_SOURCE,
+    ],
+  },
+
+  "kinder-to-yourself": {
+    blocks: [
+      { short: ["You don’t have to beat yourself up to do better. **Being fair to yourself may help more.**", "Ask: **what would I say to a friend?** Then say that.", "Skip the big affirmations if they feel false. **Go for something true.**"] },
+      { h: "Doesn’t being hard on yourself work?" },
+      { p: "It feels like it should. But in a set of four experiments, people who were asked to be understanding towards themselves after a mistake were **more motivated to put it right**. In one, they’d failed a hard test, and they spent longer studying for the next.{1}" },
+      { p: "Being kind to yourself isn’t letting yourself off. It’s looking at what went wrong without the insults, so you’ve got the energy to fix it." },
+      { h: "Catch it, check it, change it" },
+      { steps: ["**Catch it.** Write down exactly what you said to yourself. “I’ve ruined everything, I’m useless.”", "**Check it.** Would you say it to a friend? What’s the evidence for it, and against it?", "**Change it.** Write a version that’s fair and true. Not glowing. Just fair."] },
+      { table: { head: ["What you said", "A fairer version"], rows: [["I’ve blown it, may as well give up", "I had one takeaway. Lunch tomorrow is a normal lunch"], ["Everyone else is better than me", "Some have been doing this for years. I’m lifting more than in March"], ["I’m so lazy", "I’m worn out. I’ll do ten minutes and see"], ["I never stick to anything", "I’ve been to six sessions this month"]] } },
+      { h: "Use your own name" },
+      { p: "It sounds odd, but try it. In a series of studies, people about to do something stressful coped better when they talked to themselves **by name or as “you”**, rather than “I”.{2} “Come on Sam, you’ve done this before” gives you a bit of distance, like advice from a friend." },
+      { h: "Be careful with affirmations" },
+      { p: "Repeating “I’m a lovable person” helped people who already felt good about themselves a little. It made people with **low self-esteem feel worse**.{3} If a phrase makes you roll your eyes, drop it. “I’m learning this” beats “I’m amazing” if you believe it." },
+      { h: "A short evening habit" },
+      { p: "Take two minutes and write down:" },
+      { list: ["One thing you did today, however small", "One thing you handled better than you used to", "One thing you’re glad about"] },
+      { p: "Writing down what you’re grateful for gives people a small lift, on average.{4} Small is fine. It’s free, and it takes two minutes." },
+      { h: "How sure are we?" },
+      { sure: [["Practising being kinder makes you less self-critical", "Good", "A medium effect in a review of trials{5}"], ["It helps with stress and low mood", "Mixed", "Promising, but many of the trials had flaws{6}"], ["It makes you try harder", "Mixed", "Four neat experiments{1}"], ["Gratitude lists", "Mixed", "A small effect{4}"]] },
+      { h: "Questions people ask" },
+      { faq: [
+        ["Won’t I get complacent?", "The evidence points the other way. People who are fair to themselves are more willing to own a mistake and try again."],
+        ["It feels fake. Is that normal?", "Yes, especially if you’ve been harsh with yourself for years. Aim for neutral first. “That didn’t go well” is a big step up from “I’m an idiot”."],
+        ["How do I stop comparing myself to others?", "You probably can’t stop altogether. When you catch it, compare with yourself three months ago instead."],
+      ] },
+      { care: URGENT },
+    ],
+    sources: [
+      { label: "Self-compassion and motivation: four experiments (2012)", url: "https://pubmed.ncbi.nlm.nih.gov/22645164/" },
+      { label: "Talking to yourself by name: seven studies (2014)", url: "https://pubmed.ncbi.nlm.nih.gov/24467424/" },
+      { label: "When positive statements backfire (2009)", url: "https://pubmed.ncbi.nlm.nih.gov/19493324/" },
+      { label: "Gratitude exercises: a review of trials (2016)", url: "https://pubmed.ncbi.nlm.nih.gov/26575348/" },
+      { label: "Self-compassion and self-criticism: a review of trials (2022)", url: "https://pubmed.ncbi.nlm.nih.gov/33749936/" },
+      { label: "Self-compassion, low mood and stress: a review of trials (2023)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10239723/" },
+      { label: "NHS: Raising low self-esteem", url: "https://www.nhs.uk/mental-health/self-help/tips-and-support/raise-low-self-esteem/" },
+      URGENT_SOURCE,
+    ],
+  },
+
+  "staying-connected": {
+    blocks: [
+      { short: ["Seeing people is part of looking after your health.", "**Send the message.** People like hearing from you more than you’d guess.", "Small chats count. So does **going to the same place at the same time each week**."] },
+      { h: "Why it matters" },
+      { p: "A review of 148 studies and 300,000 people found that those with stronger relationships were **about 50% more likely to be alive** at the end of the study.{1} That’s a link, not proof, but it held for men and women, and at every age." },
+      { p: "Being alone and being lonely aren’t the same. You can be happy on your own, or lonely in a busy house. What matters is whether you’ve got the company you want." },
+      { h: "Send one message today" },
+      { p: "In a set of experiments, people kept **underestimating how much a friend would like hearing from them**. The gap was biggest when it came as a surprise.{2} So the friend you haven’t spoken to in a year is a very good choice." },
+      { p: "It doesn’t need a reason:" },
+      { list: ["“Just walked past that café and thought of you. How are things?”", "“It’s been ages. Fancy a walk on Sunday?”", "“No need to reply. Hope this week’s going alright.”"] },
+      { h: "Small chats count too" },
+      { p: "It isn’t only close friends. Students felt happier and more like they belonged on days they spoke to more classmates than usual.{3} And commuters asked to talk to a stranger had a **better journey** than those who sat quietly, though people had predicted the opposite.{4}" },
+      { p: "So say hello at the gym. Ask how someone’s set went. Thank the bus driver." },
+      { h: "Build it into your week" },
+      { table: { head: ["How much energy?", "Try"], rows: [["Not much", "A voice note, or sitting in a café with a book"], ["Some", "A class at the same time each week. Faces become names"], ["Plenty", "Invite someone to train, walk or cook with you"], ["Want to meet new people", "A running club, a choir, a team, volunteering"]] } },
+      { tip: "Go back at least four or five times before you decide, unless it feels wrong or unsafe. The first visit to anything is awkward. It’s seeing the same people again that does the work." },
+      { h: "Put your training to use" },
+      { list: ["**Swap one solo session** for a class or a training partner.", "**Turn a coffee into a walk.** You get both.", "**Tell someone your goal.** Ask what theirs is.", "**Stay five minutes after.** That’s when people talk."] },
+      { h: "If you’ve felt lonely for a while" },
+      { p: "It’s common, and it isn’t a fault in you. Loneliness can also make you expect people not to want you around, which makes it harder to reach out. A review of 280 studies found that support can help, and that **psychological support, like talking therapy, seemed to help most**.{5}" },
+      { h: "How sure are we?" },
+      { sure: [["Good relationships go with a longer life", "Good", "Very large studies, but only a link{1}"], ["Reaching out goes down better than you expect", "Good", "Several experiments{2}"], ["Talking to strangers lifts your mood", "Mixed", "A few studies, and it isn’t for everyone"], ["Loneliness can be helped", "Mixed", "Lots of studies, but not great ones{5}"]] },
+      { h: "Questions people ask" },
+      { faq: [
+        ["I’m an introvert. Do I need this?", "Yes, just in your own way. One good chat a week may do more for you than a party. Go by how you feel afterwards."],
+        ["What if they don’t reply?", "People are busy, and it’s rarely about you. Try once more in a few weeks, and message someone else today."],
+        ["Does online count?", "It can, if you’re talking to people rather than scrolling past them. Use it to set up seeing each other, if you can."],
+      ] },
+      { care: URGENT },
+    ],
+    sources: [
+      { label: "Relationships and living longer: a review of 148 studies (2010)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2910600/" },
+      { label: "Reaching out is appreciated more than we think (2023)", url: "https://pubmed.ncbi.nlm.nih.gov/35816566/" },
+      { label: "Small chats and wellbeing (2014)", url: "https://pubmed.ncbi.nlm.nih.gov/24769739/" },
+      { label: "Talking to strangers on trains and buses (2014)", url: "https://pubmed.ncbi.nlm.nih.gov/25019381/" },
+      { label: "What helps with loneliness? A review of 280 studies (2026)", url: "https://pubmed.ncbi.nlm.nih.gov/41129341/" },
+      { label: "NHS Every Mind Matters: Loneliness", url: "https://www.nhs.uk/every-mind-matters/lifes-challenges/loneliness/" },
+      URGENT_SOURCE,
     ],
   },
 }

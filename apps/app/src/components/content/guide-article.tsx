@@ -6,7 +6,7 @@ import { guideBySlug, type GuideTopic } from "@/lib/guides"
 import { GuideTool } from "./guide-tools"
 
 /** The middle tone of each topic's covers, for the charts. */
-const TONE: Record<GuideTopic, string> = { sleep: "#8f7fbd", food: "#6f9968", supplements: "#c98659", training: "#5c8dab" }
+const TONE: Record<GuideTopic, string> = { mind: "#b5687f", sleep: "#8f7fbd", food: "#6f9968", diets: "#a8873c", supplements: "#c98659", training: "#5c8dab" }
 
 /** Text with **bold** in it, and {n} for where it comes from. */
 function Rich({ text }: { text: string }) {
@@ -17,6 +17,8 @@ function Rich({ text }: { text: string }) {
         ? <sup key={j} className="text-[0.68em] leading-none font-normal"><a href={`#source-${n}`} aria-label={`Source ${n}`} className="pr-0.5 text-muted-foreground tabular-nums hover:text-foreground hover:underline">{n}</a></sup>
         : <Fragment key={j}>{s}</Fragment>
     })
+    // Someone who needs one of these shouldn't have to copy it out.
+    if (i % 2 && /^(999|111|116 123|0808 808 8000)$/.test(t)) return <a key={i} href={`tel:${t.replaceAll(" ", "")}`} className="font-semibold whitespace-nowrap text-foreground underline underline-offset-2">{t}</a>
     return i % 2 ? <strong key={i} className="font-semibold text-foreground">{inside}</strong> : <Fragment key={i}>{inside}</Fragment>
   })
 }

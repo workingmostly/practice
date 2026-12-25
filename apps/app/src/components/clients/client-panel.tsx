@@ -29,6 +29,8 @@ import { SendLink } from "./send-link"
 import { WorkoutHistory } from "./workout-history"
 import { ClientWaiver } from "@/components/waivers/client-waiver"
 import { ClientSupplements } from "@/components/supplements/client-supplements"
+import { NutrientReview } from "@/components/nutrition/nutrient-review"
+import { extrasText, toExtras } from "@/lib/plan-extras"
 import { FoodLog } from "@/components/nutrition/food-log"
 import { RemindButton, RemindDialog } from "@/components/billing/remind-dialog"
 import type { Reminder } from "@/lib/reminders"
@@ -562,6 +564,7 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
   const current = detail.nutritionHistory.find((n) => n.is_current)
   const past = detail.nutritionHistory.filter((n) => !n.is_current)
   const plan = current?.nutrition_plans
+  const extras = toExtras(plan?.extras)
   return (
     <>
       <Section
@@ -577,13 +580,17 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
               <Macro label="Carbs" value={plan.carbs_g} unit="g" />
               <Macro label="Fat" value={plan.fat_g} unit="g" />
             </div>
+            {extrasText(extras) ? <p className="mt-2 text-xs text-muted-foreground">Plus {extrasText(extras).charAt(0).toLowerCase()}{extrasText(extras).slice(1)}</p> : null}
           </Link>
         ) : <Empty icon={Salad}>No nutrition plan yet</Empty>}
       </Section>
       <ClientSupplements detail={detail} showLink={!plan} />
+      {plan && detail.foods.length && (extras.targets || extras.detailed) ? (
+        <Section title="An average day"><NutrientReview logs={detail.foods} today={detail.today} plan={plan} targets={extras.targets ?? []} /></Section>
+      ) : null}
       {plan || detail.foods.length ? (
         <Section title="Food diary" action={plan ? <CopyNutritionLink name={detail.client.name} link={detail.nutritionLink} /> : null}>
-          {detail.foods.length ? <FoodLog logs={detail.foods} calories={plan?.calories ?? null} protein={plan?.protein_g ?? null} /> : (
+          {detail.foods.length ? <FoodLog logs={detail.foods} feelings={detail.feelings} calories={plan?.calories ?? null} protein={plan?.protein_g ?? null} /> : (
             <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-sm text-pretty text-muted-foreground">
               Send {detail.client.name.split(" ")[0]} their link to see their targets and log what they eat. It shows up here.
             </p>

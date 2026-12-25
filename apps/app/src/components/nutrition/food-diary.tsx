@@ -1,20 +1,25 @@
 "use client"
 
 import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
-import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, Plus, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Loader2, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { addFood, getNutritionDay, removeFood } from "@/app/n/[token]/actions"
 import { MySupplements } from "@/components/supplements/my-supplements"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { DAYS_BACK, MEALS, caloriesFrom, localDay, shiftDay, total, type Food, type Meal, type SharedNutrition } from "@/lib/nutrition"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { amount, nutrient, sumOf, type Target } from "@/lib/nutrients"
+import { DAYS_BACK, MEALS, feelingText, localDay, shiftDay, total, type Food, type FoodEntry, type Meal, type SharedNutrition } from "@/lib/nutrition"
+import { toExtras } from "@/lib/plan-extras"
 import { cn } from "@/lib/utils"
+import { AddDetailedFood } from "./add-detailed-food"
+import { MealFeeling } from "./meal-feeling"
+import { FromCoach, MyPlan } from "./my-plan"
+import { TypedFood } from "./typed-food"
 
 const isClient = () => true
 const subscribeNoop = () => () => {}
-const num = (n: number) => Math.round(n).toLocaleString("en-GB")
+const num = (n: number | null) => (n === null ? "–" : Math.round(n).toLocaleString("en-GB"))
 
 /** The client's food diary. Mounts only in the browser, which is what knows what day it is for them. */
 export function FoodDiary(props: { token: string; initial: SharedNutrition }) {
@@ -32,6 +37,8 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
   const [today, setToday] = useState(() => localDay(new Date()))
   const [data, setData] = useState(initial)
   const [adding, setAdding] = useState<Meal | null>(null)
+  const [feeling, setFeeling] = useState<Meal | null>(null)
+  const [view, setView] = useState("diary")
   const [pending, start] = useTransition()
 
   const open = (day: string) => start(async () => {
@@ -56,6 +63,11 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
 
   const { plan, entries, day } = data
   const eaten = total(entries)
+  const extras = toExtras(plan?.extras)
+  const documents = data.documents ?? []
+  const hidden = Boolean(extras.hide_numbers)
+  // Plans with something to read get a page for it. The rest stay as one.
+  const readable = Boolean(extras.meals || extras.foods || documents.length)
 
   // Only supplements: nothing changes from day to day, so there's no diary.
   if (!plan) {
@@ -71,6 +83,17 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
   return (
     <div className="px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),28px)]">
       <p className="text-sm text-muted-foreground">{data.client ? `${data.client}’s nutrition` : "Your nutrition"} · {data.practice.name}</p>
+      {readable ? (
+        <Tabs value={view} onValueChange={setView} className="mt-3 mb-4">
+          <TabsList className="w-full"><TabsTrigger value="diary">Diary</TabsTrigger><TabsTrigger value="plan">My plan</TabsTrigger></TabsList>
+        </Tabs>
+      ) : null}
+      {readable && view === "plan" ? (
+        <>
+          <h1 className="text-2xl font-semibold tracking-tight">{plan.name}</h1>
+          <MyPlan extras={extras} documents={documents} notes={plan.notes} link={plan.link_url} />
+        </>
+      ) : (<>
       <div className="mt-1 flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{dayLabel(day, today)}</h1>
         <div className="flex items-center">
@@ -80,6 +103,7 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
         </div>
       </div>
 
+      {hidden ? null : (
       <div className="mt-4 rounded-2xl border border-hairline p-4">
         <div className="flex items-baseline justify-between gap-3">
           <p><span className="text-3xl font-semibold tracking-tight tabular-nums">{num(eaten.calories)}</span> <span className="text-sm text-muted-foreground">{plan.calories ? `of ${num(plan.calories)} kcal` : "kcal"}</span></p>
@@ -95,15 +119,18 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
             </div>
           ))}
         </div>
+        {extras.targets ? <MoreTargets targets={extras.targets} entries={entries} /> : null}
       </div>
+      )}
 
       <div className="mt-6 grid gap-5">
         {MEALS.map((m) => {
           const foods = entries.filter((e) => e.meal === m.value)
+          const felt = data.feelings?.find((x) => x.meal === m.value)
           return (
-            <section key={m.value}>
+            <section key={m.value} className="min-w-0">
               <div className="flex h-9 items-center justify-between">
-                <h2 className="text-sm font-semibold">{m.label}{foods.length ? <span className="ml-2 font-normal text-muted-foreground tabular-nums">{num(total(foods).calories)} kcal</span> : null}</h2>
+                <h2 className="text-sm font-semibold">{m.label}{foods.length && !hidden ? <span className="ml-2 font-normal text-muted-foreground tabular-nums">{num(total(foods).calories)} kcal</span> : null}</h2>
                 <Button size="sm" variant="ghost" aria-label={`Add to ${m.label.toLowerCase()}`} disabled={pending} onClick={() => setAdding(m.value)}><Plus /> Add</Button>
               </div>
               {foods.length ? (
@@ -111,7 +138,7 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
                   {foods.map((f) => (
                     <li key={f.id} className="flex items-center gap-2 py-1.5 pr-1.5 pl-3.5">
                       <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{f.name}</p><Detail food={f} /></div>
-                      <span className="shrink-0 text-sm tabular-nums">{num(f.calories)}</span>
+                      {hidden ? null : <span className="shrink-0 text-sm tabular-nums">{num(f.calories)}</span>}
                       <Button
                         size="icon" variant="ghost" aria-label={`Remove ${f.name}`} className="text-muted-foreground" disabled={pending}
                         onClick={() => start(async () => {
@@ -123,6 +150,11 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
                     </li>
                   ))}
                 </ul>
+              ) : null}
+              {extras.detailed && (foods.length || felt) ? (
+                <button type="button" disabled={pending} onClick={() => setFeeling(m.value)} className="mt-1.5 block w-full rounded-md px-1 py-0.5 text-left text-sm text-muted-foreground hover:text-foreground">
+                  {felt ? [feelingText(felt), felt.note].filter(Boolean).join(". ") : "How did you feel?"}
+                </button>
               ) : null}
             </section>
           )
@@ -136,37 +168,52 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
         </div>
       ) : null}
 
-      {plan.notes || plan.link_url ? (
-        <section className="mt-8 rounded-2xl bg-muted/50 p-4">
-          <h2 className="text-sm font-semibold">From your coach</h2>
-          {plan.notes ? <p className="mt-1.5 text-sm whitespace-pre-line text-muted-foreground">{plan.notes}</p> : null}
-          {plan.link_url ? <Button asChild variant="outline" size="sm" className="mt-3"><a href={plan.link_url} target="_blank" rel="noreferrer">Open your full plan <ArrowUpRight /></a></Button> : null}
-        </section>
-      ) : null}
+      {!readable && (plan.notes || plan.link_url) ? <div className="mt-8"><FromCoach notes={plan.notes} link={plan.link_url} /></div> : null}
+      {extras.detailed ? <p className="mt-8 text-xs text-pretty text-muted-foreground">Contains public sector information licensed under the Open Government Licence v3.0: McCance and Widdowson’s Composition of Foods Integrated Dataset 2021.</p> : null}
+      </>)}
 
       <Dialog open={adding !== null} onOpenChange={(o) => { if (!o) setAdding(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-          {adding ? <AddFood key={adding} token={token} day={day} meal={adding} recent={data.recent} onAdded={(d) => { setData(d); setAdding(null) }} /> : null}
+          {adding && extras.detailed ? (
+            <AddDetailedFood key={adding} token={token} day={day} meal={adding} recent={data.recent} hidden={hidden} targets={extras.targets ?? []} onAdded={(d) => { setData(d); setAdding(null) }} />
+          ) : adding ? <AddFood key={adding} token={token} day={day} meal={adding} recent={data.recent} onAdded={(d) => { setData(d); setAdding(null) }} /> : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={feeling !== null} onOpenChange={(o) => { if (!o) setFeeling(null) }}>
+        <DialogContent className="sm:max-w-md">
+          {feeling ? <MealFeeling key={feeling} token={token} day={day} meal={feeling} was={data.feelings?.find((x) => x.meal === feeling)} onSaved={(d) => { setData(d); setFeeling(null) }} /> : null}
         </DialogContent>
       </Dialog>
     </div>
   )
 }
 
-function AddFood({ token, day, meal, recent, onAdded }: { token: string; day: string; meal: Meal; recent: Food[]; onAdded: (d: SharedNutrition) => void }) {
-  const [f, setF] = useState({ name: "", calories: "", protein_g: "", carbs_g: "", fat_g: "" })
-  const [pending, start] = useTransition()
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setF((x) => ({ ...x, [k]: k === "name" ? e.target.value : e.target.value.replace(",", ".").replace(k === "calories" ? /\D/g : /[^\d.]/g, "").slice(0, 6) }))
-  const n = (s: string) => (s.trim() && Number.isFinite(Number(s)) ? Number(s) : null)
-  const macros = { protein_g: n(f.protein_g), carbs_g: n(f.carbs_g), fat_g: n(f.fat_g) }
-  const worked = caloriesFrom(macros)
-  const calories = n(f.calories) ?? (worked || null)
-  const q = f.name.trim().toLowerCase()
-  const again = recent.filter((r) => r.name.toLowerCase().includes(q)).slice(0, 6)
+/** Anything the coach has asked for past macros. Foods nobody has the figures for are counted, not guessed. */
+function MoreTargets({ targets, entries }: { targets: Target[]; entries: FoodEntry[] }) {
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-hairline pt-4">
+      {targets.map((t) => {
+        const { label, unit } = nutrient(t.n)
+        const { total: got, known, of } = sumOf(entries, t.n)
+        const goal = t.min ?? t.max ?? 0
+        const over = t.max != null && got > t.max
+        return (
+          <div key={t.n}>
+            <p className="text-xs text-muted-foreground">{label}{t.min == null ? ", up to" : ""}</p>
+            <p className="mt-0.5 text-sm font-medium tabular-nums">{amount(got, "")}<span className="font-normal text-muted-foreground"> / {amount(goal, "")}{t.min != null && t.max != null ? ` to ${amount(t.max, "")}` : ""}{unit}</span>{over ? <span className="font-normal text-muted-foreground"> · over</span> : null}</p>
+            {goal ? <Bar value={got} of={goal} label={label} className="mt-1.5 h-1.5" /> : null}
+            {known < of ? <p className="mt-1 text-xs text-muted-foreground">Known for {known} of {of} foods</p> : null}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
-  const add = (food: Food) => start(async () => {
-    const res = await addFood(token, day, { ...food, meal })
+function AddFood({ token, day, meal, recent, onAdded }: { token: string; day: string; meal: Meal; recent: Food[]; onAdded: (d: SharedNutrition) => void }) {
+  const [pending, start] = useTransition()
+  const add = (f: Food) => start(async () => {
+    const res = await addFood(token, day, { meal, name: f.name, calories: f.calories, protein_g: f.protein_g, carbs_g: f.carbs_g, fat_g: f.fat_g })
     if (res.data) onAdded(res.data)
     else toast.error(res.error)
   })
@@ -177,43 +224,33 @@ function AddFood({ token, day, meal, recent, onAdded }: { token: string; day: st
         <DialogTitle>Add to {MEALS.find((m) => m.value === meal)!.label.toLowerCase()}</DialogTitle>
         <DialogDescription className="sr-only">What you ate, with its calories and macros.</DialogDescription>
       </DialogHeader>
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (q && calories !== null) add({ name: f.name.trim(), calories, ...macros }) }}>
-        <div className="grid gap-1.5">
-          <Label htmlFor="food">What did you eat?</Label>
-          <Input id="food" autoFocus autoComplete="off" maxLength={120} value={f.name} onChange={set("name")} placeholder="Chicken and rice" />
-        </div>
-        {again.length ? (
-          <div>
-            <p className="text-xs text-muted-foreground">Add again</p>
-            <ul className="mt-1 divide-y divide-hairline rounded-xl border border-hairline">
-              {again.map((r) => (
-                <li key={r.name}>
-                  <button type="button" disabled={pending} onClick={() => add(r)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 disabled:opacity-50">
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{r.name}</span><Detail food={r} /></span>
-                    <span className="text-sm tabular-nums">{num(r.calories)}</span>
-                    <Plus className="size-4 text-muted-foreground" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        <div className="grid grid-cols-4 gap-2">
-          {([["calories", "Calories"], ["protein_g", "Protein (g)"], ["carbs_g", "Carbs (g)"], ["fat_g", "Fat (g)"]] as const).map(([k, label]) => (
-            <div key={k} className="grid gap-1.5">
-              <Label htmlFor={k} className="text-xs whitespace-nowrap">{label}</Label>
-              <Input id={k} inputMode={k === "calories" ? "numeric" : "decimal"} autoComplete="off" value={f[k]} onChange={set(k)} placeholder={k === "calories" && worked ? String(worked) : "–"} />
+      <TypedFood pending={pending} onAdd={add}>
+        {(q) => {
+          const again = recent.filter((r) => r.calories !== null && r.name.toLowerCase().includes(q)).slice(0, 6)
+          return again.length ? (
+            <div>
+              <p className="text-xs text-muted-foreground">Add again</p>
+              <ul className="mt-1 divide-y divide-hairline rounded-xl border border-hairline">
+                {again.map((r) => (
+                  <li key={r.name}>
+                    <button type="button" disabled={pending} onClick={() => add(r)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-muted/50 disabled:opacity-50">
+                      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{r.name}</span><Detail food={r} /></span>
+                      <span className="text-sm tabular-nums">{num(r.calories)}</span>
+                      <Plus className="size-4 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
-          ))}
-        </div>
-        <Button type="submit" size="lg" disabled={pending || !q || calories === null}>{pending ? <Loader2 className="animate-spin" /> : null} Add</Button>
-      </form>
+          ) : null
+        }}
+      </TypedFood>
     </>
   )
 }
 
 function Detail({ food }: { food: Food }) {
-  const bits = [["protein", food.protein_g], ["carbs", food.carbs_g], ["fat", food.fat_g]].filter(([, v]) => v != null).map(([k, v]) => `${v}g ${k}`)
+  const bits = [...(food.grams ? [`${food.grams}g`] : []), ...[["protein", food.protein_g], ["carbs", food.carbs_g], ["fat", food.fat_g]].filter(([, v]) => v != null).map(([k, v]) => `${v}g ${k}`)]
   return bits.length ? <span className="block truncate text-xs text-muted-foreground tabular-nums">{bits.join(" · ")}</span> : null
 }
 

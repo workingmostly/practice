@@ -53,7 +53,7 @@ export async function listPlans() {
   const { supabase, wsId } = await getScope()
   const { data } = await supabase
     .from("nutrition_plans")
-    .select("id, name, calories, protein_g, carbs_g, fat_g, link_url, is_template, archived_at, client_nutrition(is_current, clients(id, name, avatar_url))")
+    .select("*, client_nutrition(is_current, clients(id, name, avatar_url))")
     .eq("workspace_id", wsId)
     .order("updated_at", { ascending: false })
   return (data ?? []).map((p) => ({

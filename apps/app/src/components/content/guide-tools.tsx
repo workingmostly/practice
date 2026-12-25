@@ -1,6 +1,7 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import type { GuideTool as Tool } from "@/lib/guide-articles"
@@ -8,7 +9,7 @@ import { bedtimes, caffeineStops, KG_PER_LB, PROTEIN_GOALS, proteinTarget, warmU
 
 /** The small calculators in Practice's guides. What's typed stays on the page. */
 export function GuideTool({ tool }: { tool: Tool }) {
-  return tool === "protein" ? <Protein /> : tool === "bedtime" ? <Bedtime /> : tool === "caffeine" ? <Caffeine /> : <WarmUp />
+  return tool === "protein" ? <Protein /> : tool === "bedtime" ? <Bedtime /> : tool === "caffeine" ? <Caffeine /> : tool === "warm-up" ? <WarmUp /> : <Breathe />
 }
 
 const Box = ({ children }: { children: React.ReactNode }) => <div className="my-1 rounded-2xl border border-hairline p-4 shadow-card sm:p-5">{children}</div>
@@ -102,6 +103,38 @@ function WarmUp() {
       <div className="mt-1.5 flex items-center gap-2"><Input id={id} inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} className="w-24" /><span className="text-sm text-muted-foreground">kg</span></div>
       {sets ? <Answers rows={[...sets.map((s, i): [string, string] => [`Warm-up ${i + 1}`, `${s.kg}kg × ${s.reps}`]), ["Then your working sets", `${num(weight)}kg`]]} /> : <p className="mt-4 text-sm text-muted-foreground">Type a weight between 10kg and 500kg to see your sets.</p>}
       <p className="mt-3 text-[13px] leading-snug text-muted-foreground">Rounded to 2.5kg. A full-size barbell is usually 20kg on its own, so start with just the bar if a set comes out lighter.</p>
+    </Box>
+  )
+}
+
+const IN = 4, OUT = 6
+
+/** A circle to breathe with: four seconds in, six out. Only the words change for people who've turned animation off. */
+function Breathe() {
+  const [second, setSecond] = useState<number | null>(null)
+  const going = second !== null
+  useEffect(() => {
+    if (!going) return
+    const timer = setInterval(() => setSecond((s) => (s === null ? s : s + 1)), 1000)
+    return () => clearInterval(timer)
+  }, [going])
+  const at = (second ?? 0) % (IN + OUT), inhale = at < IN
+  const breaths = Math.floor((second ?? 0) / (IN + OUT))
+  return (
+    <Box>
+      <div className="flex flex-col items-center py-2 text-center">
+        <div className="relative grid size-44 place-items-center">
+          <span aria-hidden className="absolute inset-0 rounded-full border border-dashed" style={{ borderColor: "color-mix(in oklab, var(--tone) 45%, transparent)" }} />
+          <span aria-hidden className="absolute inset-0 rounded-full ease-in-out motion-safe:transition-transform"
+            style={{ background: "color-mix(in oklab, var(--tone) 26%, var(--background))", transform: `scale(${going && inhale ? 1 : 0.55})`, transitionDuration: `${going ? (inhale ? IN : OUT) : 0.6}s` }} />
+          <span className="relative text-foreground">
+            <span aria-live="polite" className="block font-medium">{going ? (inhale ? "Breathe in" : "Breathe out") : "Ready?"}</span>
+            {going ? <span aria-hidden className="block text-sm text-muted-foreground tabular-nums">{inhale ? IN - at : IN + OUT - at}</span> : null}
+          </span>
+        </div>
+        <Button size="sm" variant={going ? "outline" : "default"} className="mt-5" onClick={() => setSecond(going ? null : 0)}>{going ? "Stop" : "Start"}</Button>
+        <p className="mt-3 text-[13px] leading-snug text-muted-foreground tabular-nums">{breaths ? `${breaths} ${breaths === 1 ? "breath" : "breaths"} so far. Stop if you feel dizzy.` : "In for 4, out for 6. Stop if you feel dizzy."}</p>
+      </div>
     </Box>
   )
 }

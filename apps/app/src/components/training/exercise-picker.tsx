@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react"
 import { Check, Plus, Search, SearchX, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Chip } from "@/components/ui/chip"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { searchExercises } from "@/lib/exercises/search"
 import { EQUIPMENT, MUSCLES, type Equipment, type Exercise, type Muscle } from "@/lib/exercises/types"
@@ -163,21 +164,5 @@ export function ExercisePicker({
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-function Chip({ active, subtle, onClick, children }: { active: boolean; subtle?: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "h-7 shrink-0 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
-        active ? "border-foreground bg-foreground text-background" : subtle ? "border-transparent bg-muted text-muted-foreground hover:text-foreground" : "border-input hover:border-foreground/30",
-      )}
-    >
-      {children}
-    </button>
   )
 }

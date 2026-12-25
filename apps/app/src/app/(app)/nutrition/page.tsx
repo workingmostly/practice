@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { SupplementDirectory } from "@/components/supplements/supplement-directory"
 import { listPlans } from "@/lib/data/programs"
 import { listStackClients, listSupplements } from "@/lib/data/supplements"
+import { getOffers } from "@/lib/nav-meta"
+import { extrasText, toExtras } from "@/lib/plan-extras"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Nutrition" }
@@ -48,7 +50,7 @@ async function Nutrition({ searchParams }: Pick<PageProps<"/nutrition">, "search
         <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
           <AppsCallout kind="nutrition" />
           <Suspense key="food" fallback={<Cards />}><Plans /></Suspense>
-          <NutritionTemplates />
+          <Suspense fallback={<Cards />}><Ready /></Suspense>
         </div>
       )}
     </>
@@ -61,6 +63,11 @@ const Loading = () => <div className="px-4 py-5 sm:px-6 sm:py-6"><Cards /></div>
 async function Supplements() {
   const [all, clients] = await Promise.all([listSupplements(), listStackClients()])
   return <SupplementDirectory stacks={all.stacks} own={all.own} clients={clients} />
+}
+
+/** Nutritionists see all of the templates. Anyone else sees the simple ones, and can open the rest. */
+async function Ready() {
+  return <NutritionTemplates showAll={(await getOffers()) === "nutrition"} />
 }
 
 type Plan = Awaited<ReturnType<typeof listPlans>>[number]
@@ -89,8 +96,11 @@ function PlanList({ items }: { items: Plan[] }) {
           footer={p.is_template && !p.clients.length ? null : <PlanPeople clients={p.clients} />}
         >
           <MacroSplit unit="g" calories={p.calories} protein={p.protein_g} carbs={p.carbs_g} fat={p.fat_g} />
+          <Extra text={extrasText(toExtras(p.extras))} />
         </PlanCard>
       ))}
     </PlanGrid>
   )
 }
+
+const Extra = ({ text }: { text: string }) => (text ? <p className="mt-2.5 text-xs text-muted-foreground">Plus {text.charAt(0).toLowerCase()}{text.slice(1)}</p> : null)

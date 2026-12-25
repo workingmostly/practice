@@ -13,7 +13,7 @@ import { fetchPreview, saveContent } from "@/app/(app)/content/actions"
 import type { ContentLink } from "@/lib/content"
 import { pastedLink } from "@/lib/pasted-link"
 
-type Draft = Omit<ContentLink, "id"> & { id?: string; tags: string[] }
+type Draft = Omit<ContentLink, "id"> & { id?: string }
 
 const NOT_A_LINK = "That doesn't look like a web address."
 
@@ -21,7 +21,6 @@ const NOT_A_LINK = "That doesn't look like a web address."
 export function ContentDialog({ item, folderId, onClose }: { item?: Draft; folderId?: string; onClose: () => void }) {
   const [draft, setDraft] = useState<Draft | null>(item ?? null)
   const [url, setUrl] = useState(draft?.url ?? "")
-  const [tagText, setTagText] = useState(draft?.tags.join(", ") ?? "")
   const [loading, setLoading] = useState(false)
   const [saving, startSave] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -47,7 +46,7 @@ export function ContentDialog({ item, folderId, onClose }: { item?: Draft; folde
     if (mine !== latest.current) return
     setLoading(false)
     if (!res.preview) setError(res.error ?? "Couldn't read that link.")
-    else setDraft({ url: res.preview.url, title: res.preview.title, description: res.preview.description, thumbnail_url: res.preview.thumbnail, provider: res.preview.provider, kind: res.preview.kind, tags: [] })
+    else setDraft({ url: res.preview.url, title: res.preview.title, description: res.preview.description, thumbnail_url: res.preview.thumbnail, provider: res.preview.provider, kind: res.preview.kind })
   }
 
   /** A pasted link is looked up at once, a typed one when the typing stops. */
@@ -110,25 +109,19 @@ export function ContentDialog({ item, folderId, onClose }: { item?: Draft; folde
                 <Input id="c-title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={200} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="c-kind">Type</Label>
-                <NativeSelect id="c-kind" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Draft["kind"] })}>
-                  <option value="video">Video</option>
-                  <option value="document">Document</option>
-                  <option value="link">Link</option>
-                </NativeSelect>
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="c-tags">Tags</Label>
-                <Input id="c-tags" value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="mobility, nutrition" />
-              </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="c-kind">Type</Label>
+              <NativeSelect id="c-kind" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Draft["kind"] })}>
+                <option value="video">Video</option>
+                <option value="document">Document</option>
+                <option value="link">Link</option>
+              </NativeSelect>
             </div>
             <DialogFooter>
               <Button
                 disabled={saving}
                 onClick={() => startSave(async () => {
-                  const res = await saveContent({ ...draft, folderId, provider: draft.provider ?? "link", tags: tagText.split(",") })
+                  const res = await saveContent({ ...draft, folderId, provider: draft.provider ?? "link" })
                   if (res.error) toast.error(res.error)
                   else { toast.success(draft.id ? "Saved" : folderId ? "Added to the folder" : "Added to your library"); close() }
                 })}

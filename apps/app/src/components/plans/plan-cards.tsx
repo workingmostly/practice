@@ -65,12 +65,13 @@ export function ArchivedPlans({ count, children }: { count: number; children: Re
 }
 
 /** Practice's own templates, under the coach's plans. */
-export function Templates({ children }: { children: React.ReactNode }) {
+export function Templates({ children, more }: { children: React.ReactNode; more?: React.ReactNode }) {
   return (
     <section>
       <h2 className="text-base font-semibold">Templates</h2>
       <p className="mt-0.5 mb-3 text-sm text-muted-foreground">A head start. Each becomes your own copy to change.</p>
       <PlanGrid>{children}</PlanGrid>
+      {more}
     </section>
   )
 }

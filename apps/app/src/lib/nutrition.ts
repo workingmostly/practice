@@ -1,3 +1,4 @@
+import type { Nutrients } from "@/lib/nutrients"
 import type { SharedSupplements } from "@/lib/supplements"
 
 /** What a client logs from their nutrition link, and how it adds up. */
@@ -9,9 +10,21 @@ export const MEALS = [
 ] as const
 export type Meal = (typeof MEALS)[number]["value"]
 
-export type Macros = { calories: number; protein_g: number | null; carbs_g: number | null; fat_g: number | null }
-export type Food = Macros & { name: string }
+/** Calories are null for something a client logged with the numbers hidden, which nobody knows. */
+export type Macros = { calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null }
+/** `code` and `grams` are for food picked from the food tables. */
+export type Food = Macros & { name: string; code?: string | null; grams?: number | null; nutrients?: Nutrients | null }
 export type FoodEntry = Food & { id: string; meal: string }
+
+export const HUNGER = [{ value: "hungry", label: "Still hungry" }, { value: "comfortable", label: "Comfortable" }, { value: "full", label: "Too full" }] as const
+export const MOODS = [{ value: "good", label: "Good" }, { value: "okay", label: "Okay" }, { value: "low", label: "Low" }] as const
+/** How they felt around a meal. */
+export type Feeling = { meal: string; hunger: string | null; mood: string | null; note: string | null }
+/** "Comfortable · Good", without the note. */
+export const feelingText = (f: Feeling) => [HUNGER.find((h) => h.value === f.hunger)?.label, f.mood && `Mood: ${MOODS.find((m) => m.value === f.mood)?.label.toLowerCase()}`].filter(Boolean).join(" · ")
+
+/** Something the coach has added from their own library. */
+export type PlanDocument = { id: string; title: string; url: string; kind: string; provider: string | null }
 
 /** Everything the link shows for one day. */
 export type SharedNutrition = {
@@ -19,7 +32,9 @@ export type SharedNutrition = {
   client: string
   practice: { name: string; accent: string }
   /** Null when they only have supplements: there's nothing to log food against. */
-  plan: { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; link_url: string | null; notes: string | null } | null
+  plan: { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; link_url: string | null; notes: string | null; extras?: unknown } | null
+  documents?: PlanDocument[]
+  feelings?: Feeling[]
   supplements: SharedSupplements | null
   entries: FoodEntry[]
   recent: Food[]

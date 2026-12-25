@@ -2,7 +2,7 @@
 title: The food diary
 summary: Clients log what they eat from a link, and you see it on their profile.
 keywords: log food client nutrition tracking myfitnesspal macrofactor cronometer barcode calories
-related: nutrition-plans, client-links, check-ins
+related: nutrition-plans, supplements, client-links, check-ins
 ---
 ## Send it to a client
 1. Give them a [nutrition plan](nutrition-plans).

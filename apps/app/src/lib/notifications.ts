@@ -9,13 +9,14 @@ export const KINDS = [
   { value: "payment", label: "Payments", detail: "A client pays, a payment fails, or they’ve sent a transfer" },
   { value: "waiver", label: "Waivers", detail: "A client signs, or withdraws their health answers" },
   { value: "workout", label: "Workouts", detail: "A client logs one from their plan link" },
+  { value: "supplement", label: "Supplements", detail: "A client leaves a note about theirs" },
 ] as const
 export type Kind = (typeof KINDS)[number]["value"]
 export type Way = "email" | "push"
 export type Settings = Record<Way, Kind[]>
 
 /** Until they choose: everything on their devices, and all but the everyday ones by email. */
-export const DEFAULTS: Settings = { email: ["enquiry", "payment", "waiver"], push: ["enquiry", "payment", "waiver", "workout"] }
+export const DEFAULTS: Settings = { email: ["enquiry", "payment", "waiver"], push: ["enquiry", "payment", "waiver", "workout", "supplement"] }
 
 const isKind = (k: string): k is Kind => KINDS.some((x) => x.value === k)
 export const toSettings = (row: { email: string[]; push: string[] } | null | undefined): Settings =>

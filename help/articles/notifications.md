@@ -15,6 +15,7 @@ Open [Settings, Notifications](app:/settings?tab=notifications) and tick what yo
 | **Payments** | A client pays, a payment fails or they say they’ve sent a transfer |
 | **Waivers** | A client signs, or withdraws their health answers |
 | **Workouts** | A client saves a workout |
+| **Supplements** | A client leaves a note about theirs |
 
 ## On your phone or computer
 Practice asks once on each device you sign in on. Choose **Turn on notifications**, then **Allow** when your browser asks.

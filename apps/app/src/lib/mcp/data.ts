@@ -2,6 +2,7 @@ import "server-only"
 import type { McpScope } from "./auth"
 import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS, labelOf } from "@/lib/clients"
 import { formatMoney } from "@/lib/format"
+import { ANSWERS, labelIn, OFTEN, toItems, WHEN } from "@/lib/supplements"
 
 /**
  * What the Practice MCP tools read. Every query filters by the coach's workspace and runs as the
@@ -95,10 +96,12 @@ export async function getClient(s: McpScope, query: string) {
   if ("error" in found) return found
   const id = found.client.id
   const now = new Date()
-  const [{ data: c }, program, plan, events, checkIns, invoices] = await Promise.all([
+  const [{ data: c }, program, plan, supplements, events, checkIns, invoices] = await Promise.all([
     s.supabase.from("clients").select("*").eq("workspace_id", s.wsId).eq("id", id).single(),
     s.supabase.from("client_programs").select("starts_on, ends_on, programs(id, name, weeks)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
     s.supabase.from("client_nutrition").select("starts_on, nutrition_plans(name, calories, protein_g, carbs_g, fat_g, notes)").eq("workspace_id", s.wsId).eq("client_id", id).eq("is_current", true).maybeSingle(),
+    // Not the client's own note: it can be about their health.
+    s.supabase.from("client_supplements").select("items, answer").eq("workspace_id", s.wsId).eq("client_id", id).maybeSingle(),
     s.supabase.from("events").select("title, kind, starts_at, location").eq("workspace_id", s.wsId).eq("client_id", id).neq("status", "cancelled")
       .gte("starts_at", now.toISOString()).order("starts_at").limit(5),
     s.supabase.from("check_ins").select("scheduled_at, status, notes").eq("workspace_id", s.wsId).eq("client_id", id)
@@ -124,6 +127,8 @@ export async function getClient(s: McpScope, query: string) {
     notes: c.notes,
     program: p ? { id: p.id, name: p.name, weeks: p.weeks, started: when(program.data?.starts_on, s.timezone, false) } : null,
     nutrition_plan: n ?? null,
+    supplements: toItems(supplements.data?.items).map((i) => ({ name: i.name, dose: i.dose || "Not set", how_often: labelIn(OFTEN, i.often), when: labelIn(WHEN, i.when), note: i.note || undefined })),
+    taking_supplements: supplements.data?.answer ? labelIn(ANSWERS, supplements.data.answer) : null,
     upcoming: (events.data ?? []).map((e) => ({ title: e.title, kind: e.kind, when: when(e.starts_at, s.timezone), location: e.location })),
     recent_check_ins: (checkIns.data ?? []).map((k) => ({ when: when(k.scheduled_at, s.timezone), status: k.status, notes: k.notes })),
     recent_payments: (invoices.data ?? []).map((i) => ({

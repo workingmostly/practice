@@ -177,3 +177,19 @@
   }
   .scroll-fade:has(> [data-floating]:not(:empty)) { animation-name: fade-top, none; }
 }
+
+/* The colours of the supplement drawings in public/icons/supplements.svg, which borrows them from wherever it's used. */
+.supplement-icon {
+  --ink: #57534d; --ink2: #3d3a36; --ink3: #2b2926; --shine: #8b867e; --powder: #d8cdb9; --grain: #b9ab92; --sc: #7f9a94; --sc2: #5f7b75;
+  --schi: #b5c9c4; --fish: #8fadbd; --fish2: #668899; --ice: #c6d9e2; --deep: #2c3d46; --sun: #e9b04f; --sun2: #d8932f; --sunhi: #f7d79a;
+  --leaf: #8d9d6c; --leaf2: #74855a; --leafhi: #c3ce9f; --leafdk: #5b6b47; --root: #cfab80; --root2: #a98358; --bean: #8a6248; --bean2: #5d3f2d;
+  --beanhi: #b58c70; --cup: #d3cec4; --shake: #c9a582; --mark: #8d7052; --cream: #d9c6a3; --white: #ffffff; --egg: #fffdf8; --mist: #b9b3a8;
+  --pink: #dfa19a; --red: #c0675a; --red2: #9c4d43; --beet: #96506a; --beet2: #753a50; --beethi: #c58a9f; --org: #dd8a45; --org2: #b96a2c;
+  --orghi: #efb27a; --plum: #8d85a8; --plum2: #6e6689; --plumhi: #b9b2cf;
+}
+.dark .supplement-icon {
+  --ink: #a8a299; --ink2: #cbc5bb; --ink3: #1f1d1b; --shine: #d8d3ca; --powder: #e6dccb; --sc: #86a39c; --sc2: #6a8981; --schi: #c0d3ce;
+  --fish: #8fb0c1; --fish2: #5f8395; --deep: #16232a; --sun: #e5ae52; --sun2: #c98b34; --leaf: #98a977; --leaf2: #7b8c60; --leafdk: #5f6f4b;
+  --root: #cba67b; --root2: #99744c; --bean: #a27557; --bean2: #5f4130; --beanhi: #cda283; --cup: #7a756c; --shake: #c39d79; --mark: #7f6347;
+  --cream: #e2d6c0; --white: #f6f2ea; --egg: #ece6da; --mist: #a39c90; --beet: #a75c78;
+}

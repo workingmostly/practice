@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { ArrowUpRight, ChevronLeft, ChevronRight, Loader2, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 import { addFood, getNutritionDay, removeFood } from "@/app/n/[token]/actions"
+import { MySupplements } from "@/components/supplements/my-supplements"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -55,6 +56,17 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
 
   const { plan, entries, day } = data
   const eaten = total(entries)
+
+  // Only supplements: nothing changes from day to day, so there's no diary.
+  if (!plan) {
+    return (
+      <div className="px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),28px)]">
+        <p className="text-sm text-muted-foreground">{data.practice.name}</p>
+        <h1 className="mt-1 mb-4 text-2xl font-semibold tracking-tight">{data.client ? `${data.client}’s supplements` : "Your supplements"}</h1>
+        {data.supplements ? <MySupplements token={token} supplements={data.supplements} /> : null}
+      </div>
+    )
+  }
 
   return (
     <div className="px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),28px)]">
@@ -116,6 +128,13 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
           )
         })}
       </div>
+
+      {data.supplements ? (
+        <div className="mt-8">
+          <h2 className="mb-2 text-sm font-semibold">Supplements</h2>
+          <MySupplements token={token} supplements={data.supplements} />
+        </div>
+      ) : null}
 
       {plan.notes || plan.link_url ? (
         <section className="mt-8 rounded-2xl bg-muted/50 p-4">

@@ -31,7 +31,7 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_client", {
     title: "Get a client",
-    description: "Everything about one client: contact details, goals, notes, current training plan and nutrition plan, upcoming sessions, recent check-ins with notes, and recent payments.",
+    description: "Everything about one client: contact details, goals, notes, current training plan and nutrition plan, supplements, upcoming sessions, recent check-ins with notes, and recent payments.",
     inputSchema: z.object({ client: z.string().min(1).max(120).describe("The client's name (or part of it) or id.") }),
     annotations: READ_ONLY,
   }, ({ client }, ctx) => answer(ctx, (s) => data.getClient(s, client)))

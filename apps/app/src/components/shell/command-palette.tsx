@@ -25,6 +25,7 @@ const ACTIONS: { label: string; icon: typeof Plus; href: string; shortcut?: stri
   { label: "Add client", icon: UserPlus, href: "/clients?new=1", shortcut: "C" },
   { label: "New training plan", icon: Plus, href: "/training?new=1", needs: "training" },
   { label: "New nutrition plan", icon: Plus, href: "/nutrition/new", needs: "nutrition" },
+  { label: "New supplement stack", icon: Plus, href: "/nutrition/supplements/new", needs: "nutrition" },
   { label: "Create payment link", icon: Link2, href: "/billing?new=1" },
   { label: "Add content", icon: FileText, href: "/content?new=1" },
 ]

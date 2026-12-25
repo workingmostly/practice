@@ -943,6 +943,127 @@ export type Database = {
           },
         ]
       }
+      client_supplements: {
+        Row: {
+          answer: string | null
+          answer_note: string | null
+          answered_at: string | null
+          client_id: string
+          items: Json
+          notes: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          answer_note?: string | null
+          answered_at?: string | null
+          client_id: string
+          items: Json
+          notes?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          answer?: string | null
+          answer_note?: string | null
+          answered_at?: string | null
+          client_id?: string
+          items?: Json
+          notes?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_supplements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_supplements_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      own_supplements: {
+        Row: {
+          created_at: string
+          id: string
+          link_url: string | null
+          name: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          link_url?: string | null
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          link_url?: string | null
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "own_supplements_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplement_stacks: {
+        Row: {
+          created_at: string
+          id: string
+          items: Json
+          name: string
+          notes: string | null
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          items?: Json
+          name: string
+          notes?: string | null
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: Json
+          name?: string
+          notes?: string | null
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplement_stacks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nutrition_plans: {
         Row: {
           archived_at: string | null
@@ -2075,6 +2196,7 @@ export type Database = {
       get_shared_folder: { Args: { p_token: string }; Returns: Json }
       get_shared_nutrition: { Args: { p_token: string; p_day: string }; Returns: Json }
       log_shared_food: { Args: { p_token: string; p_day: string; p_meal: string; p_name: string; p_calories: number; p_protein: number | null; p_carbs: number | null; p_fat: number | null }; Returns: string }
+      answer_shared_supplements: { Args: { p_token: string; p_answer: string; p_note: string }; Returns: boolean }
       remove_shared_food: { Args: { p_token: string; p_id: string }; Returns: boolean }
       get_shared_waiver: { Args: { p_token: string }; Returns: Json }
       sign_shared_waiver: { Args: { p_token: string; p_version: number; p_signer: string; p_signed_as: string; p_answers: Json | null; p_consent: boolean; p_emergency_name: string | null; p_emergency_phone: string | null; p_signature?: string }; Returns: undefined }

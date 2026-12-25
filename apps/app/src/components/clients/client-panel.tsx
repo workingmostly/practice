@@ -28,6 +28,7 @@ import { planMessage } from "@/lib/messages"
 import { SendLink } from "./send-link"
 import { WorkoutHistory } from "./workout-history"
 import { ClientWaiver } from "@/components/waivers/client-waiver"
+import { ClientSupplements } from "@/components/supplements/client-supplements"
 import { FoodLog } from "@/components/nutrition/food-log"
 import { RemindButton, RemindDialog } from "@/components/billing/remind-dialog"
 import type { Reminder } from "@/lib/reminders"
@@ -579,6 +580,7 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
           </Link>
         ) : <Empty icon={Salad}>No nutrition plan yet</Empty>}
       </Section>
+      <ClientSupplements detail={detail} showLink={!plan} />
       {plan || detail.foods.length ? (
         <Section title="Food diary" action={plan ? <CopyNutritionLink name={detail.client.name} link={detail.nutritionLink} /> : null}>
           {detail.foods.length ? <FoodLog logs={detail.foods} calories={plan?.calories ?? null} protein={plan?.protein_g ?? null} /> : (

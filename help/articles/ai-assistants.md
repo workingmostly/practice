@@ -19,7 +19,7 @@ Once it’s connected, you can ask things like:
 Claude and ChatGPT change their menus from time to time, and may need a paid plan to add connectors.
 
 ## What it can and can’t do
-It can **read** your clients, their goals and notes, training and nutrition plans, check-ins, calendar and payments.
+It can **read** your clients, their goals and notes, training and nutrition plans, supplements, check-ins, calendar and payments.
 
 It **can’t** change, send or delete anything. It can’t see waivers, health answers, call transcripts, content or your Inbox.
 

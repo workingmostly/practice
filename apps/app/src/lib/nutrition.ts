@@ -1,3 +1,5 @@
+import type { SharedSupplements } from "@/lib/supplements"
+
 /** What a client logs from their nutrition link, and how it adds up. */
 export const MEALS = [
   { value: "breakfast", label: "Breakfast" },
@@ -16,7 +18,9 @@ export type SharedNutrition = {
   day: string
   client: string
   practice: { name: string; accent: string }
-  plan: { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; link_url: string | null; notes: string | null }
+  /** Null when they only have supplements: there's nothing to log food against. */
+  plan: { name: string; calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; link_url: string | null; notes: string | null } | null
+  supplements: SharedSupplements | null
   entries: FoodEntry[]
   recent: Food[]
 }

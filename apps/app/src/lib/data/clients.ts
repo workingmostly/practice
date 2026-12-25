@@ -5,6 +5,8 @@ import { env } from "@/lib/env"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
 import { toReminder } from "@/lib/reminders"
+import { listSupplements } from "@/lib/data/supplements"
+import { toItems } from "@/lib/supplements"
 import type { Tables } from "@/lib/supabase/types"
 import { waiverState, type Answer, type Health, type WaiverState } from "@/lib/waivers"
 import { toPastWorkout } from "@/lib/workout-history"
@@ -103,7 +105,7 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, workouts, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, workouts, supplements, supplementOptions, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, share_token, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
@@ -129,6 +131,8 @@ export async function getClientDetail(id: string) {
       .eq("client_id", id).order("signed_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("workout_logs").select("id, day_name, started_at, finished_at, logged_by, entries")
       .eq("client_id", id).order("finished_at", { ascending: false }).limit(20),
+    supabase.from("client_supplements").select("items, notes, answer, answer_note, answered_at").eq("client_id", id).maybeSingle(),
+    listSupplements(),
     listAssignables(),
   ])
   if (!client) return null
@@ -144,6 +148,11 @@ export async function getClientDetail(id: string) {
     planLink: current ? `${env.siteUrl}/w/${current.share_token}` : null,
     nutritionLink: `${env.siteUrl}/n/${client.nutrition_token}`,
     foods: foods.data ?? [],
+    supplements: {
+      items: toItems(supplements.data?.items), notes: supplements.data?.notes ?? null,
+      answer: supplements.data?.answer ?? null, answerNote: supplements.data?.answer_note ?? null, answeredAt: supplements.data?.answered_at ?? null,
+    },
+    supplementOptions,
     workouts: (workouts.data ?? []).map(toPastWorkout),
     waiver: {
       ready: Boolean(waiver.data),

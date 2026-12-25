@@ -3,7 +3,7 @@ title: Create a nutrition plan
 short: Nutrition plans
 summary: Set calories and macros, add notes, and link to a full meal plan if you have one.
 keywords: calories macros protein carbs fat targets meal plan recipes diet kcal
-related: the-food-diary, give-a-client-their-plan, share-content
+related: the-food-diary, supplements, give-a-client-their-plan, share-content
 ---
 1. Open [Nutrition](app:/nutrition) and choose **New nutrition plan**.
 2. Give it a name and fill in **Calories**, **Protein**, **Carbs** and **Fat**. Leave out any you don’t use.

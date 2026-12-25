@@ -8,25 +8,55 @@ import { AppsCallout } from "@/components/apps/apps-callout"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { SupplementLibrary } from "@/components/supplements/supplement-library"
 import { listPlans } from "@/lib/data/programs"
+import { listSupplements } from "@/lib/data/supplements"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Nutrition" }
 
-export default function Page() {
+const TABS = [{ v: "plans", l: "Plans", href: "/nutrition" }, { v: "supplements", l: "Supplements", href: "/nutrition?tab=supplements" }] as const
+
+export default function Page({ searchParams }: PageProps<"/nutrition">) {
+  return (
+    <Suspense fallback={<><PageHeader title="Nutrition" /><Loading /></>}>
+      <Nutrition searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Nutrition({ searchParams }: Pick<PageProps<"/nutrition">, "searchParams">) {
+  const supplements = (await searchParams).tab === "supplements"
   return (
     <>
       <PageHeader
         title="Nutrition"
-        actions={<Button size="sm" asChild><Link href="/nutrition/new"><Plus /> New nutrition plan</Link></Button>}
-      />
-      <div className="grid gap-8 px-4 py-5 sm:px-6 sm:py-6">
-        <AppsCallout kind="nutrition" />
-        <Suspense fallback={<div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>}>
-          <Plans />
-        </Suspense>
-      </div>
+        actions={supplements
+          ? <Button size="sm" asChild><Link href="/nutrition/supplements/new"><Plus /> New stack</Link></Button>
+          : <Button size="sm" asChild><Link href="/nutrition/new"><Plus /> New nutrition plan</Link></Button>}
+      >
+        <nav className="flex gap-5 px-4 sm:px-6">
+          {TABS.map((t) => {
+            const on = (t.v === "supplements") === supplements
+            return <Link key={t.v} href={t.href} aria-current={on ? "page" : undefined} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium", on ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{t.l}</Link>
+          })}
+        </nav>
+      </PageHeader>
+      {supplements ? <Suspense key="supplements" fallback={<Loading />}><Supplements /></Suspense> : (
+        <div className="grid gap-8 px-4 py-5 sm:px-6 sm:py-6">
+          <AppsCallout kind="nutrition" />
+          <Suspense key="plans" fallback={<Rows />}><Plans /></Suspense>
+        </div>
+      )}
     </>
   )
+}
+
+const Rows = () => <div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>
+const Loading = () => <div className="px-4 py-5 sm:px-6 sm:py-6"><Rows /></div>
+
+async function Supplements() {
+  return <SupplementLibrary {...await listSupplements()} />
 }
 
 async function Plans() {

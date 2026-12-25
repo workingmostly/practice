@@ -3,7 +3,9 @@
 import { createClient as createSupabase } from "@supabase/supabase-js"
 import { z } from "zod"
 import { env } from "@/lib/env"
+import { tell } from "@/lib/notify"
 import type { SharedNutrition } from "@/lib/nutrition"
+import { ANSWERS, type Answer } from "@/lib/supplements"
 import type { Database } from "@/lib/supabase/types"
 
 type Result = { data?: SharedNutrition; error?: string }
@@ -47,4 +49,19 @@ export async function removeFood(token: string, day: string, id: string): Promis
   const { error } = await db().rpc("remove_shared_food", { p_token: token, p_id: id })
   if (error) return { error: "Couldn't take that off. Please try again." }
   return getNutritionDay(token, day)
+}
+
+/** How they're getting on with their supplements. Their coach is only told when there's a new note, and at most once a day. */
+export async function answerSupplements(token: string, answer: Answer, note: string): Promise<{ error?: string }> {
+  if (!Token.safeParse(token).success || !ANSWERS.some((a) => a.value === answer)) return { error: "This link isn't working." }
+  const { data: isNew, error } = await db().rpc("answer_shared_supplements", { p_token: token, p_answer: answer, p_note: String(note ?? "").slice(0, 500) })
+  if (error) return { error: "Couldn't save that. Please try again." }
+  if (isNew) tell(async (admin) => {
+    const { data: c } = await admin.from("clients").select("id, name, workspace_id").eq("nutrition_token", token).maybeSingle()
+    return c && {
+      wsId: c.workspace_id, kind: "supplement", key: `supplement:${c.id}:${new Date().toISOString().slice(0, 10)}`,
+      title: `${c.name} left you a note`, body: "It’s about their supplements.", path: `/clients?client=${c.id}&tab=nutrition`,
+    }
+  })
+  return {}
 }

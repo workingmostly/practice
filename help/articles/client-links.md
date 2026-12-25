@@ -7,7 +7,7 @@ related: the-workout-player, the-food-diary, review-a-waiver
 | Link | Where to find it | It stops working when |
 |---|---|---|
 | Training plan | Their **Training** tab | They change plan, or you take them off it |
-| Food diary | Their **Nutrition** tab | They have no nutrition plan, or you archive them |
+| Food diary and supplements | Their **Nutrition** tab | They have no nutrition plan or supplements, or you archive them |
 | Waiver | Their **Overview** tab | You archive them |
 | Payment | [Billing](app:/billing) | You void or delete it |
 | Content folder | The folder’s **Share** button | You stop sharing it |

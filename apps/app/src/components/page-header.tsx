@@ -11,8 +11,8 @@ export type Crumb = { label: string; href: string }
  * the title as a trail back, and the title is the current page at the end of it.
  */
 export function PageHeader({
-  title, badge, crumbs, description, actions, children, className,
-}: { title: React.ReactNode; /** Beside the title. */ badge?: React.ReactNode; crumbs?: Crumb[]; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; className?: string }) {
+  title, crumbs, description, actions, children, className,
+}: { title: React.ReactNode; crumbs?: Crumb[]; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; className?: string }) {
   return (
     <header className={cn("sticky top-0 z-20 border-b border-hairline bg-background", className)}>
       <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6">
@@ -38,10 +38,7 @@ export function PageHeader({
               </BreadcrumbList>
             </Breadcrumb>
           ) : (
-            <div className="flex items-center gap-2.5">
-              <h1 className="truncate text-[17px] font-semibold tracking-tight">{title}</h1>
-              {badge}
-            </div>
+            <h1 className="truncate text-[17px] font-semibold tracking-tight">{title}</h1>
           )}
           {description ? <p className="truncate text-sm text-muted-foreground">{description}</p> : null}
         </div>

@@ -13,6 +13,7 @@ export async function WorkspaceMenuServer({ compact = false }: { compact?: boole
       user={{ email: user.email, name: user.name }}
       admin={admin}
       pro={plan.live}
+      founder={ws.founder}
     />
   )
 }

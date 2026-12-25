@@ -184,7 +184,7 @@ function Perks({ a, workspaceId, handle }: { a: Account; workspaceId: string; ha
 
   return (
     <div className="divide-y divide-hairline rounded-xl border border-hairline">
-      <Row label="Founding coach" about="A thank-you badge on their Home.">
+      <Row label="Founding coach" about="A thank you on their Home, then a medal in their menu.">
         <Switch checked={now.founder} disabled={pending} aria-label="Founding coach" onCheckedChange={(on) => save({ founder: on }, on ? `${name} is a founding coach` : "Badge taken away")} />
       </Row>
       <div>

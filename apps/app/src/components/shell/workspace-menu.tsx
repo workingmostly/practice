@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { NEUTRAL } from "@/components/clients/client-avatar"
+import { FounderMedal } from "@/components/plan/founder-badge"
 import { ProBadge } from "@/components/plan/pro-badge"
 import { InstallMenuItem } from "@/components/install/install-guide"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
@@ -38,7 +39,7 @@ export function WorkspaceMark({ ws, className }: { ws: Pick<WorkspaceSummary, "n
   )
 }
 
-export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; /** They have Pro, so it says so beside their name. Otherwise, a link to upgrade. */ pro?: boolean; compact?: boolean }) {
+export function WorkspaceMenu({ ws, user, admin = false, pro = false, founder = false, compact = false }: { ws: WorkspaceSummary; user: UserSummary; admin?: boolean; /** They have Pro, so it says so beside their name. Otherwise, a link to upgrade. */ pro?: boolean; /** They were here early, so there's a medal beside their name. */ founder?: boolean; compact?: boolean }) {
   const { theme, setTheme } = useTheme()
   const collapsed = useSidebar().collapsed || compact
   return (
@@ -60,7 +61,10 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, compact = 
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="flex items-center gap-2 font-normal">
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-foreground">{user.name ?? ws.name}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-medium text-foreground">{user.name ?? ws.name}</span>
+              {founder ? <FounderMedal /> : null}
+            </span>
             {user.email ? <Email>{user.email}</Email> : null}
           </span>
           <DropdownMenuItem asChild className="rounded-full p-0 focus:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/50">

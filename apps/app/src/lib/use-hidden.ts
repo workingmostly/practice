@@ -25,5 +25,7 @@ export function useHidden(key: string) {
     set(true)
     toast("Hidden", { action: { label: "Undo", onClick: () => set(false) } })
   }
-  return { shown, hide }
+  /** Closes it without a word, for things that have been read rather than hidden. */
+  const dismiss = () => set(true)
+  return { shown, hide, dismiss }
 }

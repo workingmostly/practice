@@ -8,6 +8,7 @@ import { getPlan } from "@/lib/data/plan"
 import { getUser, hasAccess } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
 import { createClient } from "@/lib/supabase/server"
+import { tellNewcomer } from "@/lib/team"
 import type { Tables } from "@/lib/supabase/types"
 
 export const metadata: Metadata = { title: "Set up your practice" }
@@ -31,7 +32,11 @@ async function Onboarding({ searchParams }: Pick<PageProps<"/onboarding">, "sear
   const wanted = STEPS.find((s) => s === sp.step && s !== "practice")
   // Someone who's already set up only comes back here part-way through.
   if (ws && (!wanted || data?.role !== "owner")) redirect("/home")
-  if (!ws && !(await hasAccess())) redirect("/waitlist")
+  if (!ws) {
+    const access = await hasAccess()
+    tellNewcomer(user, access)
+    if (!access) redirect("/waitlist")
+  }
   const step: StepKey = ws && wanted ? wanted : "practice"
   return (
     <Wizard

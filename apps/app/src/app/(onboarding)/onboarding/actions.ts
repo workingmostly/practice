@@ -7,6 +7,7 @@ import { handleProblem, spareHandles } from "@/lib/handle"
 import { KNOWN_APPS } from "@/lib/clients"
 import { toOffers } from "@/lib/offers"
 import { createClient } from "@/lib/supabase/server"
+import { tellTeam } from "@/lib/team"
 
 /** ok is null when it couldn't be checked just now, which isn't the same as taken: creating the practice checks again. */
 export type HandleCheck = { ok: boolean | null; message: string | null; suggestion?: string }
@@ -39,6 +40,8 @@ export async function createPractice(form: FormData): Promise<{ error?: string }
   const { data: id, error } = await supabase.rpc("create_workspace", { p_name: name, p_handle: handle })
   if (error?.code === "PT403") return { error: "You’re still on the waitlist. We’ll email you when it’s your turn." }
   if (error || !id) return { error: error?.code === "23505" ? "That address is taken. Try another." : "Something went wrong. Please try again." }
+
+  tellTeam({ key: `practice:${id}`, wsId: id, title: `${fullName || name} set up their practice`, body: fullName ? name : "", path: "/admin", button: "Open Admin" })
 
   // The practice exists now, so nothing below may stop them: all of it can be changed in Settings.
   try {

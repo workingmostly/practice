@@ -83,5 +83,5 @@ export async function hasDevices(userId: string): Promise<boolean> {
 
 /** Daily: what was sent only matters while it could be sent again. */
 export async function forgetOldNotices() {
-  await createServiceClient().from("notifications_sent").delete().lt("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString())
+  await createServiceClient().from("notifications_sent").delete().not("key", "like", "team:%").lt("sent_at", new Date(Date.now() - 60 * 86_400_000).toISOString())
 }

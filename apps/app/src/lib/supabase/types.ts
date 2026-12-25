@@ -1055,21 +1055,35 @@ export type Database = {
         }
         Relationships: []
       }
+      waitlist: {
+        Row: { email: string; source: string; created_at: string; invited_at: string | null }
+        ComputedFields: never
+        Insert: { email: string; source?: string; created_at?: string; invited_at?: string | null }
+        Update: { email?: string; source?: string; created_at?: string; invited_at?: string | null }
+        Relationships: []
+      }
+      daily_activity: {
+        Row: { user_id: string; day: string }
+        ComputedFields: never
+        Insert: { user_id: string; day?: string }
+        Update: { user_id?: string; day?: string }
+        Relationships: []
+      }
       notifications_sent: {
         Row: {
           key: string
-          workspace_id: string
+          workspace_id: string | null
           sent_at: string
         }
         ComputedFields: never
         Insert: {
           key: string
-          workspace_id: string
+          workspace_id?: string | null
           sent_at?: string
         }
         Update: {
           key?: string
-          workspace_id?: string
+          workspace_id?: string | null
           sent_at?: string
         }
         Relationships: [
@@ -1979,6 +1993,7 @@ export type Database = {
       }
       admin_set_perks: { Args: { p_workspace: string; p_founder: boolean | null; p_unlimited: boolean | null }; Returns: undefined }
       admin_set_extra_seats: { Args: { p_workspace: string; p_seats: number }; Returns: undefined }
+      team_summary: { Args: never; Returns: Json }
       admin_invite: { Args: { p_email: string }; Returns: undefined }
       admin_remove_from_waitlist: { Args: { p_email: string }; Returns: undefined }
       admin_uninvite: { Args: { p_email: string }; Returns: undefined }

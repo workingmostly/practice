@@ -6,6 +6,7 @@ import { env } from "@/lib/env"
 import { freeSeats, gateFor, isLive, LEAST_SEATS, paidSeats, planCost, SEAT_PENCE, type PlanGate } from "@/lib/plan"
 import { stripe } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
+import { tellTeam } from "@/lib/team"
 import type { Database } from "@/lib/supabase/types"
 
 /**
@@ -139,6 +140,13 @@ export async function refreshPlan(wsId: string): Promise<boolean> {
     card_brand: card?.card?.brand ?? null, card_last4: card?.card?.last4 ?? null, card_issuer: card?.card?.issuer ?? null,
   }).eq("workspace_id", wsId)
   if (error) throw new Error(error.message)
+  if (isLive(sub.status) && !isLive(row.status)) {
+    const seats = item?.quantity ?? 0
+    tellTeam(async (db) => {
+      const { data: ws } = await db.from("workspaces").select("name").eq("id", wsId).maybeSingle()
+      return { key: `pro:${sub.id}`, wsId, title: `${ws?.name ?? "A practice"} went Pro`, body: `${seats} ${seats === 1 ? "seat" : "seats"}`, path: "/admin", button: "Open Admin" }
+    })
+  }
   return isLive(sub.status)
 }
 

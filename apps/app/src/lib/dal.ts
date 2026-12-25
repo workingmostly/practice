@@ -2,6 +2,7 @@ import "server-only"
 import { cache } from "react"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { markActive } from "@/lib/team"
 import type { Tables } from "@/lib/supabase/types"
 
 /**
@@ -41,6 +42,7 @@ export const getWorkspace = cache(async (): Promise<CurrentWorkspace> => {
     .maybeSingle()
   const ws = data?.workspaces as Tables<"workspaces"> | null | undefined
   if (!data || !ws) redirect("/onboarding")
+  markActive(user.id)
   return { ...ws, role: data.role }
 })
 

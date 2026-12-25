@@ -8,6 +8,7 @@ import { ClientAvatar } from "@/components/clients/client-avatar"
 import { Sparkline } from "@/components/home/sparkline"
 import { ClientsTable } from "@/components/clients/clients-table"
 import { OptionalSetup } from "@/components/home/optional-setup"
+import { SETUP_PAPER } from "@/components/home/setup-paper"
 import { CopyProfileLink } from "@/components/home/copy-profile-link"
 import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -233,7 +234,7 @@ function Setup({ items }: { items: HomeData["setup"] }) {
   const done = items.filter((i) => i.done).length
   const pct = Math.round((done / items.length) * 100)
   return (
-    <section className="rounded-xl border border-hairline bg-muted/40 p-4">
+    <section className={cn("rounded-xl border border-hairline p-4", SETUP_PAPER)}>
       <div className="flex items-center gap-4">
         <ProgressRing value={pct} />
         <div className="min-w-0 flex-1">
@@ -257,7 +258,7 @@ function SetupCards({ items, className }: { items: HomeData["setup"]; className:
               href={i.href}
               className={cn(
                 "group flex h-full flex-col rounded-xl border border-hairline bg-background p-3.5 transition-shadow",
-                i.done ? "opacity-70" : "hover:shadow-card",
+                i.done ? "*:opacity-70" : "hover:shadow-card",
               )}
             >
               <div className="flex items-start justify-between">

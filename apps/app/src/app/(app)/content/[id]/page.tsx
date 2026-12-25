@@ -1,10 +1,11 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { ContentDetail } from "@/components/content/content-detail"
 import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getContentItem } from "@/lib/data/content"
+import { slugOfId } from "@/lib/guides"
 
 export const metadata: Metadata = { title: "Content" }
 
@@ -21,5 +22,7 @@ async function Detail({ params }: Pick<PageProps<"/content/[id]">, "params">) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
   const data = await getContentItem(id)
   if (!data) notFound()
+  const slug = slugOfId(data.item.id)
+  if (slug) redirect(`/content/guides/${slug}`)
   return <ContentDetail {...data} />
 }

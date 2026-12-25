@@ -10,7 +10,7 @@ import { updatePlan } from "../actions"
 
 export const metadata: Metadata = { title: "Nutrition plan" }
 
-const CRUMBS = [{ label: "Nutrition", href: "/nutrition" }]
+const CRUMBS = [{ label: "Nutrition", href: "/nutrition" }, { label: "Food", href: "/nutrition" }]
 
 export default function Page({ params }: PageProps<"/nutrition/[id]">) {
   return (

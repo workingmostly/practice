@@ -38,9 +38,9 @@ describe("plans saved before sets", () => {
 })
 
 describe("starting points", () => {
-  it("use library exercises for everything but runs", () => {
+  it("only use library exercises", () => {
     const unmatched = PRACTICE_TEMPLATES.flatMap((t) => toPlanDays(starterSaved(t.key), EXERCISES).customs.map((c) => c.name))
-    expect([...new Set(unmatched)].sort()).toEqual(["Cool-down jog", "Easy run", "Hard intervals", "Long run", "Warm-up jog"])
+    expect(unmatched).toEqual([])
     expect(starterDays("upper_lower")[0].exercises.every((e) => e.set_list.length > 0)).toBe(true)
   })
 })

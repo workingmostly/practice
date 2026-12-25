@@ -10,14 +10,17 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { deletePlan, duplicatePlan, type FormState } from "@/app/(app)/nutrition/actions"
+import { gramsFor, type NutritionTemplate } from "@/lib/nutrition-templates"
 import type { Tables } from "@/lib/supabase/types"
 
 /** Create or edit a nutrition plan. Shows how the macros add up against the calorie target. */
 export function PlanForm({
-  action, plan, submitLabel,
+  action, plan, template, submitLabel,
 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>
   plan?: Tables<"nutrition_plans">
+  /** One of ours that a new plan starts from. */
+  template?: NutritionTemplate
   submitLabel: string
 }) {
   const [state, formAction, pending] = useActionState(action, null)
@@ -27,6 +30,8 @@ export function PlanForm({
     carbs_g: plan?.carbs_g?.toString() ?? "",
     fat_g: plan?.fat_g?.toString() ?? "",
   })
+  // From a template, the grams follow the calories until the coach sets one themselves.
+  const [split, setSplit] = useState(template?.split)
   const [busy, start] = useTransition()
   const n = (s: string) => Number.parseInt(s, 10) || 0
   const fromMacros = n(m.protein_g) * 4 + n(m.carbs_g) * 4 + n(m.fat_g) * 9
@@ -37,14 +42,19 @@ export function PlanForm({
     else if (state?.ok) toast.success("Plan saved")
   }, [state])
 
-  const set = (k: keyof typeof m) => (e: React.ChangeEvent<HTMLInputElement>) => setM((x) => ({ ...x, [k]: e.target.value.replace(/\D/g, "").slice(0, 5) }))
+  const set = (k: keyof typeof m) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value.replace(/\D/g, "").slice(0, 5)
+    if (k !== "calories") setSplit(undefined)
+    const g = k === "calories" && split ? gramsFor(n(v), split) : null
+    setM((x) => ({ ...x, [k]: v, ...(g ? { protein_g: String(g.protein_g || ""), carbs_g: String(g.carbs_g || ""), fat_g: String(g.fat_g || "") } : {}) }))
+  }
 
   return (
     <form action={formAction} className="grid gap-5">
       <div className="flex items-end gap-2">
         <div className="grid flex-1 gap-1.5">
           <Label htmlFor="name">Name</Label>
-          <Input id="name" name="name" required maxLength={120} defaultValue={plan?.name ?? ""} placeholder="Cut: 2,000 kcal" autoFocus={!plan} />
+          <Input id="name" name="name" required maxLength={120} defaultValue={plan?.name ?? template?.name ?? ""} placeholder="Cut: 2,000 kcal" autoFocus={!plan} />
         </div>
         {plan ? (
           <DropdownMenu>
@@ -68,6 +78,7 @@ export function PlanForm({
         <Macro id="carbs_g" label="Carbs" unit="g" value={m.carbs_g} onChange={set("carbs_g")} />
         <Macro id="fat_g" label="Fat" unit="g" value={m.fat_g} onChange={set("fat_g")} />
       </div>
+      {split && !fromMacros ? <p className="-mt-2 text-sm text-muted-foreground">Enter the calories and the rest fills in: {split.protein}% protein, {split.carbs}% carbs and {split.fat}% fat.</p> : null}
       {fromMacros ? (
         <p className="-mt-2 text-sm text-muted-foreground">
           The macros add up to {fromMacros.toLocaleString("en-GB")} kcal
@@ -88,7 +99,7 @@ export function PlanForm({
         <p className="text-xs text-muted-foreground">Clients see these, and the link above, with their targets.</p>
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <Checkbox name="is_template" defaultChecked={plan?.is_template ?? false} /> This is a template
+        <Checkbox name="is_template" defaultChecked={plan?.is_template ?? false} /> Save as a template to reuse
       </label>
       <Button type="submit" disabled={pending} className="justify-self-start">
         {pending ? <Loader2 className="animate-spin" /> : null} {submitLabel}

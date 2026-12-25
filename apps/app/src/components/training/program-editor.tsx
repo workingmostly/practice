@@ -79,7 +79,7 @@ export function ProgramEditor({
     }, toSavePayload(days, new Map(library.map((e) => [e.id, e]))))
     if (res.error) { toast.error(res.error); return false }
     setDirty(false)
-    toast.success("Program saved")
+    toast.success("Plan saved")
     return true
   }
 
@@ -126,7 +126,7 @@ export function ProgramEditor({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"
-                  onSelect={() => { if (confirm("Delete this program? Clients on it will no longer have one.")) startBusy(() => deleteProgram(program.id)) }}
+                  onSelect={() => { if (confirm("Delete this plan? Clients on it will no longer have one.")) startBusy(() => deleteProgram(program.id)) }}
                 >
                   <Trash2 /> Delete
                 </DropdownMenuItem>
@@ -141,12 +141,12 @@ export function ProgramEditor({
             rows={1}
             maxLength={2000}
             aria-label="Description"
-            placeholder="Add a description: who this program is for and how to progress it"
+            placeholder="Add a description: who this plan is for and how to progress it"
             className="field-sizing-content max-h-32 min-w-64 flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <Checkbox checked={meta.is_template} onCheckedChange={(v) => editMeta({ is_template: v === true })} />
-            Template for new programs
+            Save as a template to reuse
           </label>
         </div>
       </div>
@@ -163,7 +163,7 @@ export function ProgramEditor({
         }}
         aside={
           <AssignClients
-            noun="program"
+            noun="plan"
             assigned={onProgram}
             actions={(p) => (
               <>

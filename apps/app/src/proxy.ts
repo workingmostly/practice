@@ -5,12 +5,12 @@ import { ownDomain } from "@/lib/domains"
 import { PROFILE_HOST } from "@/lib/profile"
 
 // Pages anyone can open without signing in.
-const PUBLIC = [/^\/login/, /^\/w\//, /^\/n\//, /^\/s\//, /^\/f\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/contact$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/]
+const PUBLIC = [/^\/login/, /^\/w\//, /^\/n\//, /^\/s\//, /^\/f\//, /^\/g\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/contact$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/]
 
 // The app's own top-level pages. Any other one-part path, like /jesscarter, is a coach's profile.
 const APP_PAGES = new Set([
   "admin", "billing", "calendar", "check-ins", "clients", "content", "home", "inbox", "nutrition", "profile",
-  "settings", "training", "apps", "w", "n", "s", "f", "login", "signup", "waitlist", "onboarding", "oauth", "auth", "api", "p", "programs", "plans",
+  "settings", "training", "apps", "w", "n", "s", "f", "g", "guides", "login", "signup", "waitlist", "onboarding", "oauth", "auth", "api", "p", "programs", "plans",
 ])
 function isProfileAddress(pathname: string) {
   const handle = /^\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/.exec(pathname)?.[1]

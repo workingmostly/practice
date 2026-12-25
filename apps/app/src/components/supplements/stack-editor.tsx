@@ -2,11 +2,9 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, MoreHorizontal, Trash2, UserPlus, Users } from "lucide-react"
+import { Loader2, MoreHorizontal, Trash2, UserPlus } from "lucide-react"
 import { toast } from "sonner"
-import { deleteStack, giveStack, saveStack } from "@/app/(app)/nutrition/supplements/actions"
-import { PickDialog } from "@/components/content/pick-dialog"
-import { EmptyState } from "@/components/empty-state"
+import { deleteStack, saveStack } from "@/app/(app)/nutrition/supplements/actions"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -15,15 +13,18 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { Stack } from "@/lib/data/supplements"
 import type { OwnSupplement, SupplementItem } from "@/lib/supplements"
+import { AssignPlan } from "./assign-plan"
 import { SupplementsEditor } from "./supplements-editor"
 
-/** Makes or changes a stack, and gives it to clients. */
-export function StackEditor({ stack, start: first = [], own, clients }: { stack?: Stack; /** Already picked, for a new one. */ start?: SupplementItem[]; own: OwnSupplement[]; clients: { id: string; name: string }[] }) {
+const BLANK = { name: "", items: [] }
+
+/** Makes or changes a supplement plan, and assigns it to clients. */
+export function StackEditor({ stack, start: first = BLANK, own, uses, clients }: { stack?: Stack; /** What a new one starts with. */ start?: { name: string; items: SupplementItem[] }; own: OwnSupplement[]; uses: Record<string, number>; clients: { id: string; name: string }[] }) {
   const router = useRouter()
-  const [name, setName] = useState(stack?.name ?? "")
-  const [items, setItems] = useState(stack?.items ?? first)
+  const [name, setName] = useState(stack?.name ?? first.name)
+  const [items, setItems] = useState(stack?.items ?? first.items)
   const [notes, setNotes] = useState(stack?.notes ?? "")
-  const [saved, setSaved] = useState(() => JSON.stringify([stack?.name ?? "", stack?.items ?? first, stack?.notes ?? ""]))
+  const [saved, setSaved] = useState(() => JSON.stringify([stack?.name ?? first.name, stack?.items ?? first.items, stack?.notes ?? ""]))
   const [giving, setGiving] = useState(false)
   const [pending, run] = useTransition()
   const now = JSON.stringify([name, items, notes])
@@ -40,25 +41,25 @@ export function StackEditor({ stack, start: first = [], own, clients }: { stack?
     <>
       <PageHeader
         crumbs={[{ label: "Nutrition", href: "/nutrition" }, { label: "Supplements", href: "/nutrition?tab=supplements" }]}
-        title={stack?.name ?? "New stack"}
+        title={stack?.name ?? "New plan"}
         actions={stack ? (
           <>
             {/* Clients get what's on screen, so save any changes on the way. */}
-            <Button size="sm" disabled={pending} onClick={() => run(async () => { if (!dirty || await save()) setGiving(true) })}><UserPlus /> Give to clients</Button>
+            <Button size="sm" disabled={pending} onClick={() => run(async () => { if (!dirty || await save()) setGiving(true) })}><UserPlus /> Assign</Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label="Options"><MoreHorizontal /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   variant="destructive"
                   onSelect={() => {
-                    if (!confirm("Delete this stack? Clients you've given it to keep their supplements.")) return
+                    if (!confirm("Delete this plan? Clients you've assigned it to keep their supplements.")) return
                     run(async () => {
                       const res = await deleteStack(stack.id)
                       if (res.error) toast.error(res.error)
-                      else { toast.success("Stack deleted"); router.replace("/nutrition?tab=supplements") }
+                      else { toast.success("Plan deleted"); router.replace("/nutrition?tab=supplements") }
                     })
                   }}
-                ><Trash2 /> Delete stack</DropdownMenuItem>
+                ><Trash2 /> Delete plan</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
@@ -72,8 +73,13 @@ export function StackEditor({ stack, start: first = [], own, clients }: { stack?
             run(async () => {
               const id = await save()
               if (!id) return
-              toast.success(stack ? "Stack saved" : "Stack created")
-              if (!stack) router.replace(`/nutrition/supplements/${id}`)
+              toast.success(stack ? "Plan saved" : "Saved to your plans")
+              // Back to where it now sits, ready to assign.
+              if (!stack) {
+                router.replace("/nutrition?tab=supplements")
+                // This page is kept in case they come back, so leave it as they'd expect to find it.
+                setName(first.name); setItems(first.items); setNotes("")
+              }
             })
           }}
         >
@@ -81,28 +87,17 @@ export function StackEditor({ stack, start: first = [], own, clients }: { stack?
             <Label htmlFor="stack-name">Name</Label>
             <Input id="stack-name" required maxLength={120} autoFocus={!stack} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder="Everyday basics" />
           </div>
-          <SupplementsEditor items={items} onChange={setItems} own={own} />
+          <SupplementsEditor items={items} onChange={setItems} own={own} uses={uses} />
           <div className="grid gap-1.5">
             <Label htmlFor="stack-notes">Notes for your clients (optional)</Label>
             <Textarea id="stack-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Where to buy them, what to look for…" />
           </div>
           <Button type="submit" disabled={pending || !items.length || (Boolean(stack) && !dirty)} className="justify-self-start">
-            {pending ? <Loader2 className="animate-spin" /> : null} {stack ? "Save" : "Create stack"}
+            {pending ? <Loader2 className="animate-spin" /> : null} {stack ? "Save" : "Create plan"}
           </Button>
         </form>
       </PageBody>
-      {giving && stack ? (
-        <PickDialog
-          title={`Give “${name}” to clients`} description="Each gets their own copy to adjust. Anything they already take stays as it is." search="Search clients" verb="Give to"
-          options={clients} empty={<EmptyState icon={Users} title="No clients yet" size="compact" className="py-5" />}
-          onPick={async (ids) => {
-            const res = await giveStack(stack.id, ids)
-            if (res.error) throw new Error(res.error)
-            toast.success(`Given to ${ids.length} client${ids.length === 1 ? "" : "s"}`)
-          }}
-          onClose={() => setGiving(false)}
-        />
-      ) : null}
+      {giving && stack ? <AssignPlan plan={{ id: stack.id, name }} clients={clients} onClose={() => setGiving(false)} /> : null}
     </>
   )
 }

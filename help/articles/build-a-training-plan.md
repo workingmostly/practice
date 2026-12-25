@@ -7,7 +7,7 @@ related: give-a-client-their-plan, the-workout-player, use-strong
 ## Start one
 **From one of our templates.** Open [Training](app:/training), scroll to **Templates** and choose one to look through. Name your copy and choose **Use this template**.
 
-**From scratch, or your own template.** Choose **New program**. Under **Start from**, pick **Blank** or one of your templates. Give it a name, then choose **Create program**.
+**From scratch, or your own template.** Choose **New plan**. Under **Start from**, pick **Blank** or one of your templates. Give it a name, then choose **Create plan**.
 
 ![Building a training plan](builder.webp)
 
@@ -20,6 +20,8 @@ related: give-a-client-their-plan, the-workout-player, use-strong
 Not in the library? Type the name and add it as your own exercise.
 
 ![Choosing exercises](exercises.webp)
+
+Choose **How to** on an exercise to see how it’s done. Your clients can open the same thing while they train.
 
 ## Set the work
 - **Reps, weight and RPE.** Fill in what you want to set and leave the rest. Weights are in kilograms.
@@ -36,6 +38,6 @@ Choose **Save**, or press **Cmd + S** or **Ctrl + S**. Plans don’t save by the
 > The description and number of weeks are for you. Clients don’t see them, and a plan carries on until you change it.
 
 ## Reuse your work
-- Tick **Template for new programs** to start others from it.
-- **Duplicate** in the program’s menu makes a copy, and **Duplicate day** copies one day.
+- Tick **Save as a template to reuse** to start others from it.
+- **Duplicate** in the plan’s menu makes a copy, and **Duplicate day** copies one day.
 - **Archive** puts it away. Clients already on it keep it.

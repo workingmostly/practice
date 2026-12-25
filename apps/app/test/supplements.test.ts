@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
-import { addNotes, addStack, byTimeOfDay, doseLine, GROUPS, matches, newItem, readMore, toItems } from "@/lib/supplements"
+import { addNotes, addStack, byTimeOfDay, countUses, doseLine, fromTemplate, GROUPS, Items, libraryFor, matches, newItem, parseDose, PLAN_TEMPLATES, readMore, toItems, usualUnit } from "@/lib/supplements"
+import { gramsFor, NUTRITION_TEMPLATES } from "@/lib/nutrition-templates"
+import { INFO } from "@/lib/supplement-info"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
 
 const COACH = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -17,6 +19,41 @@ describe("the supplement library", () => {
     expect(readMore({ id: "omega-3" })).toBe("https://examine.com/supplements/omega-3-fatty-acids/")
     expect(readMore({ id: "their-own", link: null })).toBeNull()
   })
+  it("starts with the common ones, then follows what the coach uses", () => {
+    const own = [{ id: "their-own", name: "Tart cherry", link_url: null }]
+    const ids = (uses: Record<string, number>) => libraryFor(uses, own).flatMap((g) => g.items.map((s) => s.id))
+    const top = (uses: Record<string, number>) => libraryFor(uses, own)[0].items.map((s) => s.id)
+    expect(top({}).slice(0, 3)).toEqual(["creatine", "whey-protein", "omega-3"])
+    expect(top({ zinc: 1 })[0]).toBe("zinc")
+    // Once isn't often.
+    expect(top({ betaine: 1 })).not.toContain("betaine")
+    expect(top({ betaine: 2, "their-own": 5, zinc: 3 }).slice(0, 4)).toEqual(["their-own", "zinc", "betaine", "creatine"])
+    expect(top({ betaine: 2, "their-own": 5 })).toHaveLength(12)
+    // Everything's still there, once.
+    for (const uses of [{}, { betaine: 2, "their-own": 5 }] as Record<string, number>[]) expect(ids(uses).sort()).toEqual([...all.map((s) => s.id), "their-own"].sort())
+    expect(countUses([[creatine, fish], [creatine]])).toEqual({ creatine: 2, "omega-3": 1 })
+  })
+  it("says something about each one, without giving doses", () => {
+    expect(Object.keys(INFO).sort()).toEqual(all.map((s) => s.id).sort())
+    for (const i of Object.values(INFO)) expect(`${i.what} ${i.why} ${i.know}`).not.toMatch(/\d+ ?(g|mg|mcg|iu)\b/i)
+    expect(libraryFor(null, []).map((g) => g.label)).toEqual(GROUPS.map((g) => g.label))
+  })
+  it("has templates to start from, with the doses left to the coach", () => {
+    for (const t of PLAN_TEMPLATES) {
+      const items = fromTemplate(t.key)!.items
+      expect(items).toHaveLength(t.items.length)
+      expect(items.every((i) => i.dose === "")).toBe(true)
+      expect(Items.safeParse(items).success).toBe(true)
+    }
+    expect(fromTemplate("nope")).toBeUndefined()
+  })
+  it("has nutrition templates that add up, and turns calories into grams", () => {
+    for (const { split: s } of NUTRITION_TEMPLATES) {
+      expect(s.protein + s.carbs + s.fat).toBe(100)
+      const g = gramsFor(2150, s)
+      expect(Math.abs(g.protein_g * 4 + g.carbs_g * 4 + g.fat_g * 9 - 2150)).toBeLessThan(10)
+    }
+  })
   it("is found by its other names", () => {
     expect(all.filter((s) => matches(s, " fish oil")).map((s) => s.id)).toEqual(["omega-3"])
   })
@@ -27,12 +64,18 @@ describe("a list of supplements", () => {
     expect(toItems([creatine, { ...fish, link: "javascript:alert(1)" }, { ...fish, when: "midnight" }, null])).toEqual([creatine])
     expect(toItems("nope")).toEqual([])
   })
+  it("takes doses by weight, not capsules", () => {
+    expect(parseDose("2.5 g")).toEqual({ amount: "2.5", unit: "g" })
+    for (const dose of ["2 capsules", "5", "5g", "1.2.3 mg"]) expect(Items.safeParse([{ ...creatine, dose }]).success).toBe(false)
+    expect(Items.safeParse([creatine, { ...fish, dose: "" }]).success).toBe(true)
+    expect(["creatine", "magnesium", "vitamin-d", "vitamin-b12", "their-own"].map(usualUnit)).toEqual(["g", "mg", "IU", "mcg", "mg"])
+  })
   it("reads in the order of the day", () => {
     expect(byTimeOfDay([creatine, fish]).map((i) => i.id)).toEqual(["omega-3", "creatine"])
     expect(doseLine(creatine)).toBe("5 g · Every day")
     expect(doseLine(fish)).toBe("Every day")
   })
-  it("keeps the doses a client already has when a stack is added", () => {
+  it("keeps the doses a client already has when a plan is added", () => {
     expect(addStack([{ ...creatine, dose: "3 g" }], [creatine, fish])).toEqual([{ ...creatine, dose: "3 g" }, fish])
     expect(addNotes(null, "Buy the powder")).toBe("Buy the powder")
     expect(addNotes("Buy the powder", "Buy the powder")).toBe("Buy the powder")

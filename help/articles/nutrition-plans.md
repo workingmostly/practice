@@ -5,7 +5,7 @@ summary: Set calories and macros, add notes, and link to a full meal plan if you
 keywords: calories macros protein carbs fat targets meal plan recipes diet kcal
 related: the-food-diary, supplements, give-a-client-their-plan, share-content
 ---
-1. Open [Nutrition](app:/nutrition) and choose **New nutrition plan**.
+1. Open [Nutrition](app:/nutrition) and choose **New plan**.
 2. Give it a name and fill in **Calories**, **Protein**, **Carbs** and **Fat**. Leave out any you don’t use.
 
    ![A nutrition plan](nutrition.webp)
@@ -13,6 +13,9 @@ related: the-food-diary, supplements, give-a-client-their-plan, share-content
 4. Choose **Create plan**.
 
 If the macros don’t add up to your calorie target, Practice shows you what they come to. Choose **Use as target** to use that number.
+
+## Start from a template
+Under **Templates**, choose one that suits the client, then **Use this template**. Each one splits the day’s calories between protein, carbs and fat. Enter the client’s calories and the grams fill in, then change anything you like.
 
 ## Already have a meal plan?
 Paste its link under **Link to a full plan**. It can be a Google Doc, a Notion page or anything else online. Check it’s set so anyone with the link can view it.

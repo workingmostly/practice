@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recommend supplements · Practice</title>
-<meta name="description" content="Pick supplements from a library, set doses and give them to clients.">
+<meta name="description" content="Pick supplements from a library, set doses and assign them to clients.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#F4F2EE">
 <script>(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function app(){return(document.cookie.match(/(?:^|; )practice-theme=(dark|light)/)||[])[1]||"system"}function choice(){var a=app(),p=[];try{p=(localStorage.getItem("theme")||"").split(":")}catch(e){}return/^(system|light|dark)$/.test(p[0])&&(p[1]||"system")===a?p[0]:a}function paint(c){d.dataset.theme=c!=="system"?c:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}function set(){paint(choice())}set();q.addEventListener("change",set);addEventListener("storage",set);addEventListener("pageshow",set);document.addEventListener("visibilitychange",set);window.helpTheme=choice;window.setHelpTheme=function(t){try{t===app()?localStorage.removeItem("theme"):localStorage.setItem("theme",t+":"+app())}catch(e){}paint(t)}})()</script>
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Practice">
 <meta property="og:title" content="Recommend supplements · Practice">
-<meta property="og:description" content="Pick supplements from a library, set doses and give them to clients.">
+<meta property="og:description" content="Pick supplements from a library, set doses and assign them to clients.">
 <meta property="og:image" content="https://www.ourpractice.co/og.png?v=202612242210">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -41,14 +41,16 @@
   <main id="main" class="art">
     <p class="art__crumbs"><a href="/help/">Help centre</a><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><a href="/help/#nutrition">Nutrition</a></p>
     <h1>Recommend supplements</h1>
-    <p class="art__sum">Pick supplements from a library, set doses and give them to clients.</p>
-    <article><p>A <strong>stack</strong> is a set of supplements you save once and give to as many clients as you like.</p>
-<h2 id="make-a-stack">Make a stack</h2>
-<ol class="how"><li><div>Open <a href="https://app.ourpractice.co/nutrition" target="_blank" rel="noreferrer">Nutrition</a> and choose the <strong>Supplements</strong> tab.</div></li><li><div>Tick the ones you want, then choose <strong>Create a stack</strong>.</div></li><li><div>Give it a name, then set the dose, how often and when for each one.</div></li><li><div>Choose <strong>Create stack</strong>.</div></li></ol>
-<p>If something isn’t in the library, choose <strong>Add your own</strong>. You can add a link for clients to read more.</p>
-<p><strong>Examine</strong> opens that supplement’s page on examine.com, an independent site that sums up the research.</p>
-<h2 id="give-it-to-clients">Give it to clients</h2>
-<p>Open the stack, choose <strong>Give to clients</strong> and tick who it’s for. Each client gets their own copy, so changing the stack later doesn’t change theirs. If they already take something in it, their dose stays as it is.</p>
+    <p class="art__sum">Pick supplements from a library, set doses and assign them to clients.</p>
+    <article><p>A <strong>supplement plan</strong> is a set of supplements you save once and assign to as many clients as you like.</p>
+<h2 id="make-a-supplement-plan">Make a supplement plan</h2>
+<ol class="how"><li><div>Open <a href="https://app.ourpractice.co/nutrition" target="_blank" rel="noreferrer">Nutrition</a>, choose the <strong>Supplements</strong> tab, then <strong>New plan</strong>.</div></li><li><div>Tick what goes in it and choose <strong>Set doses</strong>. The ones you use most are at the top.</div></li><li><div>Give it a name, then set the dose (in g, mg, mcg or IU), how often and when for each one.</div></li><li><div>Choose <strong>Create plan</strong>. It’s saved under <strong>Your plans</strong>, so you only make it once.</div></li></ol>
+<p>To start quicker, choose one of the <strong>Templates</strong>, then <strong>Use this template</strong>. The supplements are picked for you, and you set the doses.</p>
+<h2 id="read-up-on-a-supplement">Read up on a supplement</h2>
+<p>Choose any supplement in the <strong>Library</strong> to see what it is, what it’s used for and what to watch out for. <strong>Read more on Examine</strong> opens its page on examine.com, an independent site that sums up the research.</p>
+<p>If something isn’t there, choose <strong>Add your own</strong>. You can add a link for clients to read more.</p>
+<h2 id="assign-it-to-clients">Assign it to clients</h2>
+<p>Choose <strong>Assign</strong> on the plan and tick who it’s for. Each client gets their own copy, so changing the plan later doesn’t change theirs. If they already take something in it, their dose stays as it is.</p>
 <p>To change what one client takes, open their <strong>Nutrition</strong> tab and choose <strong>Edit</strong> beside Supplements.</p>
 <h2 id="what-clients-see">What clients see</h2>
 <p>Supplements are on the same link as their <a href="/help/the-food-diary/">food diary</a>, below their meals. If they don’t have a nutrition plan, the link shows their supplements on their own.</p>
@@ -57,7 +59,7 @@
     <section class="art__more"><h2>Keep reading</h2><ul><li><a href="/help/nutrition-plans/"><span>Create a nutrition plan</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="/help/the-food-diary/"><span>The food diary</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li><li><a href="/help/client-links/"><span>The links you send to clients</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a></li></ul></section>
     <section class="stuck"><div><h2>Still stuck?</h2><p>In Practice, open the menu at the top left and choose Contact support. We’ll reply by email.</p></div><a class="btn btn--line" href="https://app.ourpractice.co/home">Open Practice</a></section>
   </main>
-  <aside class="art__toc"><p>On this page</p><ul><li><a href="#make-a-stack">Make a stack</a></li><li><a href="#give-it-to-clients">Give it to clients</a></li><li><a href="#what-clients-see">What clients see</a></li></ul></aside>
+  <aside class="art__toc"><p>On this page</p><ul><li><a href="#make-a-supplement-plan">Make a supplement plan</a></li><li><a href="#read-up-on-a-supplement">Read up on a supplement</a></li><li><a href="#assign-it-to-clients">Assign it to clients</a></li><li><a href="#what-clients-see">What clients see</a></li></ul></aside>
 </div>
 <footer class="help__foot"><p>© 2026 Practice. All rights reserved.</p><p class="foot__made"><a href="/help/">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a></p></footer>
 </body>

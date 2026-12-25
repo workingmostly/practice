@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input"
 
 /** Tick some things from a list: clients to share with, or content for a folder. */
 export function PickDialog({ title, description, options, search, verb, empty, onPick, onClose }: {
-  title: string; description: string; options: { id: string; name: string }[]; search: string; verb: string
+  title: string; description: string; options: { id: string; name: string; note?: string }[]; search: string; verb: string
   /** Shown when there's nothing to pick from at all. */
   empty: React.ReactNode
   onPick: (ids: string[]) => Promise<void>; onClose: () => void
@@ -35,7 +35,8 @@ export function PickDialog({ title, description, options, search, verb, empty, o
                 <li key={o.id}>
                   <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
                     <Checkbox checked={picked.includes(o.id)} onCheckedChange={(v) => setPicked((p) => (v ? [...p, o.id] : p.filter((x) => x !== o.id)))} />
-                    <span className="min-w-0 truncate">{o.name}</span>
+                    <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                    {o.note ? <span className="shrink-0 text-xs text-muted-foreground">{o.note}</span> : null}
                   </label>
                 </li>
               ))}

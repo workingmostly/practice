@@ -3,17 +3,21 @@
 import { useMemo, useState, useTransition } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Copy, ExternalLink, Folder, FolderPlus, Library, Loader2, MoreHorizontal, Pencil, Plus, Search, SearchX, Share2, Trash2, Users, X } from "lucide-react"
+import { Copy, ExternalLink, Folder, FolderPlus, Library, Loader2, MoreHorizontal, Pencil, Plus, SearchX, Share2, Trash2, Users, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { deleteContent, shareContent, unshareContent } from "@/app/(app)/content/actions"
+import { FilterBar } from "@/components/filter-bar"
+import { PageHeader } from "@/components/page-header"
 import { EmptyState } from "@/components/empty-state"
 import { openLabel, PROVIDER_LABEL, type ContentLink } from "@/lib/content"
+import { GUIDE_TOPICS, guideBySlug, slugOfId } from "@/lib/guides"
+import { PracticeLabel } from "./practice-label"
 import { ContentDialog } from "./content-dialog"
 import { FolderDialog } from "./folder-dialog"
 import { ContentThumb } from "./content-thumb"
@@ -21,7 +25,7 @@ import { ContentThumb } from "./content-thumb"
 export type ContentItem = ContentLink & { tags: string[]; sharedWith: { id: string; name: string }[] }
 export type FolderCard = { id: string; name: string; count: number; clients: number }
 
-export function ContentLibrary({ items, folders, clients }: { items: ContentItem[]; folders: FolderCard[]; clients: { id: string; name: string }[] }) {
+export function ContentLibrary({ items, guides, folders, clients }: { items: ContentItem[]; /** Practice's own. */ guides: ContentItem[]; folders: FolderCard[]; clients: { id: string; name: string }[] }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
@@ -35,9 +39,11 @@ export function ContentLibrary({ items, folders, clients }: { items: ContentItem
   const [, start] = useTransition()
 
   const tags = useMemo(() => [...new Set(items.flatMap((i) => i.tags))].sort(), [items])
-  const shown = items.filter((i) =>
+  const matches = (i: ContentItem) =>
     (!kind || i.kind === kind) && (!tag || i.tags.includes(tag)) &&
-    (!q.trim() || [i.title, i.description, ...i.tags].some((v) => v?.toLowerCase().includes(q.trim().toLowerCase()))))
+    (!q.trim() || [i.title, i.description, topicOf(i), ...i.tags].some((v) => v?.toLowerCase().includes(q.trim().toLowerCase())))
+  const shown = items.filter(matches)
+  const shownGuides = guides.filter(matches)
 
   const shownFolders = kind || tag ? [] : folders.filter((f) => f.name.toLowerCase().includes(q.trim().toLowerCase()))
 
@@ -48,12 +54,19 @@ export function ContentLibrary({ items, folders, clients }: { items: ContentItem
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search content" className="pl-8" aria-label="Search content" />
-        </div>
+    <>
+      <PageHeader title="Content" description="Videos, guides and links to share with clients." actions={
+        <>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" variant="outline" aria-label="New folder" onClick={() => setNewFolder(true)}><FolderPlus /> <span className="hidden sm:inline">New folder</span></Button>
+            </TooltipTrigger>
+            <TooltipContent className="sm:hidden">New folder</TooltipContent>
+          </Tooltip>
+          <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add content</Button>
+        </>
+      } />
+      <FilterBar label="Search content" value={q} onChange={setQ}>
         <NativeSelect value={kind} onChange={(e) => setKind(e.target.value)} className="w-36" aria-label="Type">
           <option value="">All types</option>
           <option value="video">Videos</option>
@@ -66,11 +79,7 @@ export function ContentLibrary({ items, folders, clients }: { items: ContentItem
             {tags.map((t) => <option key={t} value={t}>{t}</option>)}
           </NativeSelect>
         ) : null}
-        <div className="ml-auto flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setNewFolder(true)}><FolderPlus /> New folder</Button>
-          <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add content</Button>
-        </div>
-      </div>
+      </FilterBar>
 
       {shownFolders.length ? (
         <section className="px-4 pb-6 sm:px-6">
@@ -90,14 +99,15 @@ export function ContentLibrary({ items, folders, clients }: { items: ContentItem
           </ul>
         </section>
       ) : null}
-      {shownFolders.length && shown.length ? <h2 className="mb-2.5 px-4 text-sm font-semibold sm:px-6">All content</h2> : null}
+      {shown.length || !items.length && !q && !kind ? <h2 className="mb-2.5 px-4 text-sm font-semibold sm:px-6">Your content</h2> : null}
 
-      {items.length === 0 ? (
-        <EmptyState icon={Library} title="Your content library" actions={<Button onClick={() => setAdding(true)}><Plus /> Add content</Button>}>
-          Paste a link to a YouTube video, Loom, Notion page or Google Doc. Practice fetches the title and thumbnail, and you can share it with clients.
-          Files stay where they are, so nothing uses up storage.
-        </EmptyState>
-      ) : shown.length === 0 ? shownFolders.length ? null : (
+      {items.length === 0 && !q && !kind ? (
+        <div className="px-4 pb-8 sm:px-6">
+          <EmptyState icon={Library} title="Add your own" size="compact" className="max-w-none rounded-xl border border-dashed border-hairline" actions={<Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> Add content</Button>}>
+            Paste a link to a YouTube video, Loom, Notion page or Google Doc.
+          </EmptyState>
+        </div>
+      ) : shown.length === 0 ? shownFolders.length || shownGuides.length ? null : (
         <EmptyState icon={SearchX} title="Nothing matches" size="compact">Try another search or tag.</EmptyState>
       ) : (
         <ul className="grid gap-4 px-4 pb-8 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 2xl:grid-cols-4">
@@ -138,10 +148,49 @@ export function ContentLibrary({ items, folders, clients }: { items: ContentItem
         </ul>
       )}
 
+      {shownGuides.length ? (
+        <section className="px-4 pb-10 sm:px-6">
+          <h2 className="text-sm font-semibold">Practice guides</h2>
+          <p className="mt-0.5 mb-3 text-sm text-muted-foreground">Written by us, ready to send to your clients.</p>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-4">
+            {shownGuides.map((i) => <GuideCard key={i.id} item={i} onShare={() => setSharing(i)} />)}
+          </ul>
+        </section>
+      ) : null}
+
       {adding || editing ? <ContentDialog item={editing ?? undefined} onClose={closeAdd} /> : null}
       {newFolder ? <FolderDialog onClose={() => setNewFolder(false)} /> : null}
-      {sharing ? <ShareDialog item={items.find((x) => x.id === sharing.id) ?? sharing} clients={clients} onClose={() => setSharing(null)} /> : null}
-    </div>
+      {sharing ? <ShareDialog item={[...items, ...guides].find((x) => x.id === sharing.id) ?? sharing} clients={clients} onClose={() => setSharing(null)} /> : null}
+    </>
+  )
+}
+
+const guideFor = (i: ContentItem) => guideBySlug(slugOfId(i.id) ?? "")
+const topicOf = (i: ContentItem) => { const g = guideFor(i); return g ? GUIDE_TOPICS[g.topic] : null }
+
+/** One of Practice's guides. Like the coach's own content, but marked as ours, and there's nothing to edit or remove. */
+function GuideCard({ item, onShare }: { item: ContentItem; onShare: () => void }) {
+  const g = guideFor(item)
+  if (!g) return null
+  const href = `/content/guides/${g.slug}`
+  return (
+    <li className="flex flex-col overflow-hidden rounded-xl border border-hairline">
+      <Link href={href} aria-hidden tabIndex={-1} className="block">
+        <ContentThumb item={item} />
+      </Link>
+      <div className="flex flex-1 items-start gap-2 p-3">
+        <div className="min-w-0 flex-1">
+          <Link href={href} className="line-clamp-2 text-sm font-medium hover:underline">{g.title}</Link>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <PracticeLabel /> {g.minutes} min read{item.sharedWith.length ? ` · shared with ${item.sharedWith.length}` : ""}
+          </p>
+        </div>
+        <Tooltip>
+          <TooltipTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={`Share ${g.title}`} onClick={onShare}><Share2 /></Button></TooltipTrigger>
+          <TooltipContent>Share with clients</TooltipContent>
+        </Tooltip>
+      </div>
+    </li>
   )
 }
 

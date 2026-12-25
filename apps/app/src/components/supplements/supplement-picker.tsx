@@ -9,12 +9,12 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import type { Stack } from "@/lib/data/supplements"
-import { addStack, GROUPS, matches, newItem, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
+import { addStack, GROUPS, libraryFor, matches, newItem, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
 import { SupplementIcon } from "./supplement-icon"
 
-/** Tick supplements from the library, whole stacks, or type one that isn't there. */
-export function SupplementPicker({ has, own, stacks, onAdd, onClose }: {
-  has: SupplementItem[]; own: OwnSupplement[]; stacks: Stack[]
+/** Tick supplements from the library, whole plans, or type one that isn't there. */
+export function SupplementPicker({ has, own, uses, stacks, onAdd, onClose }: {
+  has: SupplementItem[]; own: OwnSupplement[]; uses: Record<string, number>; stacks: Stack[]
   onAdd: (items: SupplementItem[], stacks: Stack[]) => void; onClose: () => void
 }) {
   const [q, setQ] = useState("")
@@ -24,8 +24,8 @@ export function SupplementPicker({ has, own, stacks, onAdd, onClose }: {
   const [added, setAdded] = useState<OwnSupplement[]>([])
   const [pending, start] = useTransition()
   const on = new Set(has.map((i) => i.id))
-  const theirs = [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))].map((o) => ({ id: o.id, name: o.name, link: o.link_url }))
-  const groups = [{ label: "Your own", items: theirs as { id: string; name: string; link?: string | null }[] }, ...GROUPS]
+  const theirs = [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))]
+  const groups = libraryFor(uses, theirs)
     .map((g) => ({ ...g, items: g.items.filter((s) => !on.has(s.id) && matches(s, q)) })).filter((g) => g.items.length)
   const shownStacks = stacks.filter((s) => matches(s, q))
   const name = q.trim()
@@ -45,7 +45,7 @@ export function SupplementPicker({ has, own, stacks, onAdd, onClose }: {
         <Input autoFocus placeholder="Search supplements" aria-label="Search supplements" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
         <div className="-mx-2 grid max-h-[min(24rem,50dvh)] gap-4 overflow-y-auto">
           {shownStacks.length ? (
-            <Group label="Your stacks">
+            <Group label="Your plans">
               {shownStacks.map((s) => (
                 <Row key={s.id} checked={whole.includes(s.id)} onChange={(v) => setWhole((w) => (v ? [...w, s.id] : w.filter((x) => x !== s.id)))}>
                   <span className="flex -space-x-2">{s.items.slice(0, 3).map((i) => <SupplementIcon key={i.id} id={i.id} className="size-8 shadow-[0_0_0_2px_var(--popover)]" />)}</span>
@@ -69,7 +69,7 @@ export function SupplementPicker({ has, own, stacks, onAdd, onClose }: {
               onClick={() => start(async () => {
                 const res = await saveOwn(null, { name, link_url: "" })
                 if (!res.own) { toast.error(res.error); return }
-                setAdded((a) => [...a, res.own!]); toggle(res.own, true); setQ("")
+                setAdded((a) => [...a, res.own!]); toggle({ id: res.own.id, name: res.own.name }, true); setQ("")
               })}
             >
               {pending ? <Loader2 className="animate-spin" /> : <Plus />} <span className="truncate">Add “{name}” as your own</span>
@@ -81,7 +81,7 @@ export function SupplementPicker({ has, own, stacks, onAdd, onClose }: {
             disabled={!n || pending}
             onClick={() => {
               const chosen = stacks.filter((s) => whole.includes(s.id))
-              // Stacks first, so their doses win over a bare one ticked as well.
+              // Plans first, so their doses win over a bare one ticked as well.
               onAdd(addStack(chosen.reduce((all, s) => addStack(all, s.items), has), picked), chosen)
               onClose()
             }}

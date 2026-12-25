@@ -3,9 +3,8 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowUpDown, Search, SearchX } from "lucide-react"
+import { ArrowUpDown, SearchX } from "lucide-react"
 import { ContactIcon } from "./contact-icon"
-import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { AppFilter, StatusFilter } from "./app-select"
 import { StatusPill } from "./status-pill"
@@ -15,6 +14,7 @@ import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 import { AppIcon, ClientAvatar } from "./client-avatar"
 import { getPanelState, setOpening } from "./panel-opening"
+import { FilterBar } from "@/components/filter-bar"
 import { EmptyState } from "@/components/empty-state"
 
 type Sort = "name" | "next" | "recent"
@@ -68,11 +68,7 @@ export function ClientsTable({ rows, offers, mini }: { rows: ClientRow[]; offers
 
   return (
     <div>
-      {mini ? null : <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="pl-8" aria-label="Search clients" />
-        </div>
+      {mini ? null : <FilterBar label="Search clients" value={q} onChange={setQ}>
         <StatusFilter value={status} onValueChange={setStatus} />
         {apps.length ? (
           <AppFilter value={app} onValueChange={setApp} used={(a) => apps.some((x) => x.value === a)} />
@@ -82,7 +78,7 @@ export function ClientsTable({ rows, offers, mini }: { rows: ClientRow[]; offers
           <option value="next">Sort by next session</option>
           <option value="recent">Newest first</option>
         </NativeSelect>
-      </div>}
+      </FilterBar>}
 
       {shown.length === 0 ? (
         <EmptyState icon={SearchX} title="No clients match" size="compact">Try another search or filter.</EmptyState>

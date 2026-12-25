@@ -12,7 +12,7 @@ Use a PDF or print option if there is one, or take screenshots. There are steps 
 
 ## Build your training plans
 1. Open [Training](app:/training) and check the **Templates** first. If one’s close, use it and change what’s different.
-2. Otherwise choose **New program**, and tick **Save as a template to reuse**.
+2. Otherwise choose **New plan**, and tick **Save as a template to reuse**.
 3. Add each day, then its exercises. You can pick several at once, and short names like RDL, OHP and DB work in the search.
 4. Set one exercise’s sets, reps and rest, then use **Duplicate** for similar ones. **Duplicate day** does the same for a whole day.
 5. Choose **Save**.
@@ -22,7 +22,7 @@ Use a PDF or print option if there is one, or take screenshots. There are steps 
 An exercise we don’t have? Type its name and add it as your own.
 
 ## Adapt one for each client
-1. Choose **New program** and pick your template under **Start from**.
+1. Choose **New plan** and pick your template under **Start from**.
 2. Name it after the client, change what they need and save it.
 3. Assign it to them and [send their link](give-a-client-their-plan).
 
@@ -32,4 +32,4 @@ If several clients are on exactly the same plan, assign one plan to all of them.
 Clients see what they lifted last time in the workout player, but only from workouts logged in Practice. To give them a starting point, put their current weights in the **kg** column.
 
 ## Nutrition
-Open [Nutrition](app:/nutrition), choose **New nutrition plan** and enter calories, protein, carbs and fat. If you have a full meal plan in Google Docs or Notion, add its link and clients can open it from their food diary.
+Open [Nutrition](app:/nutrition), choose **New plan** and enter calories, protein, carbs and fat. If you have a full meal plan in Google Docs or Notion, add its link and clients can open it from their food diary.

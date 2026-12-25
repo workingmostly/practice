@@ -14,7 +14,7 @@ related: set-up-your-practice, add-to-your-phone
 | **Calendar** | Sessions, check-ins and consults |
 | **Clients** | Everyone you coach, and their profiles |
 | **Training** | Your training plans and templates |
-| **Nutrition** | Your nutrition plans |
+| **Nutrition** | Your nutrition plans, under **Food**, and your supplement plans |
 | **Content** | Videos, guides and links to share |
 | **Apps** | The apps your clients can use with Practice |
 | **Profile** | Your public page and enquiry form |

@@ -8,10 +8,10 @@ related: the-workout-player, build-a-training-plan
 Strong doesn’t let other apps add workouts directly, so Practice uses Strong’s own share links. You make each day once, and it works for every client on the plan.
 
 ## Set up a day
-1. Open the program and find **Send this day to Strong** under the day. Choose **Add link**.
+1. Open the plan and find **Send this day to Strong** under the day. Choose **Add link**.
 2. In Strong, make a template with the exercises Practice lists. The names match Strong’s wherever it has the same exercise.
 3. On the template in Strong, tap **•••**, then **Share**, and copy the link.
-4. Paste it into Practice, choose **Add**, then **Save** the program.
+4. Paste it into Practice, choose **Add**, then **Save** the plan.
 
    ![Adding a Strong link to a day](strong.webp)
 5. Do the same for the plan’s other days.

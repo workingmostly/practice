@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react"
 import { ContentThumb } from "@/components/content/content-thumb"
 import { openLabel, type ContentLink } from "@/lib/content"
 import { env } from "@/lib/env"
+import { freshGuide } from "@/lib/guides"
 import type { Database } from "@/lib/supabase/types"
 
 type Shared = {
@@ -44,7 +45,7 @@ async function Folder({ params }: Pick<PageProps<"/f/[token]">, "params">) {
         {s.folder.description ? <p className="mt-1.5 whitespace-pre-line text-muted-foreground">{s.folder.description}</p> : null}
         {s.items.length ? (
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {s.items.map((i) => (
+            {s.items.map((saved) => freshGuide(saved, env.siteUrl)).map((i) => (
               <li key={i.id}>
                 <a href={i.url} target="_blank" rel="noreferrer" className="block h-full overflow-hidden rounded-xl border border-hairline bg-background transition-shadow hover:shadow-card">
                   <ContentThumb item={i} />

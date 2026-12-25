@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 type Start = { key: string; title: string; detail: string; starter?: string; template?: string }
 
 /**
- * "New program" opens from the button, or from ?new=1 (the command palette, Home and the client panel link
+ * "New plan" opens from the button, or from ?new=1 (the command palette, Home and the client panel link
  * there). It starts blank or from one of the coach's own templates; Practice's templates are on the page itself.
  * Creating it goes straight to the program builder.
  */
@@ -39,12 +39,12 @@ export function NewProgram({ templates, size = "sm" }: { templates: { id: string
   return (
     <>
       <Button size={size} onClick={() => setOpen(true)}>
-        <Plus /> New program
+        <Plus /> New plan
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>New program</DialogTitle>
+            <DialogTitle>New training plan</DialogTitle>
             <DialogDescription>Start blank, or from one of your templates. Ready-made templates are on the Training page.</DialogDescription>
           </DialogHeader>
           {open ? <NewProgramForm templates={templates} /> : null}
@@ -114,7 +114,7 @@ function NewProgramForm({ templates }: { templates: { id: string; name: string; 
       {state?.error ? <p className="text-sm text-destructive">{state.error}</p> : null}
       <div className="flex justify-end">
         <Button type="submit" disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : null} Create program
+          {pending ? <Loader2 className="animate-spin" /> : null} Create plan
         </Button>
       </div>
     </form>

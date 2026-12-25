@@ -6,11 +6,12 @@ export type ContentLink = {
 }
 
 export const PROVIDER_LABEL: Record<string, string> = {
-  youtube: "YouTube", vimeo: "Vimeo", loom: "Loom", notion: "Notion", google_docs: "Google Docs", google_drive: "Google Drive", link: "Link",
+  youtube: "YouTube", vimeo: "Vimeo", loom: "Loom", notion: "Notion", google_docs: "Google Docs", google_drive: "Google Drive", practice: "Practice guide", link: "Link",
 }
 
 /** What the button that opens it says: "Watch on YouTube", "Open in Notion", "Open link". */
 export function openLabel({ provider, kind }: Pick<ContentLink, "provider" | "kind">) {
+  if (provider === "practice") return "Read guide"
   const name = provider && provider !== "link" ? PROVIDER_LABEL[provider] : null
   if (!name) return kind === "video" ? "Watch video" : "Open link"
   return kind === "video" ? `Watch on ${name}` : `Open in ${name}`

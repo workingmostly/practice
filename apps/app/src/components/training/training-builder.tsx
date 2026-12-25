@@ -2,16 +2,18 @@
 
 import { Fragment, useMemo, useState } from "react"
 import {
-  ArrowDown, ArrowUp, Clock, Copy, GripVertical, Link2, Link2Off, MoreHorizontal, Plus, Replace, StickyNote, Trash2, X,
+  ArrowDown, ArrowUp, CirclePlay, Clock, Copy, GripVertical, Link2, Link2Off, MoreHorizontal, Plus, Replace, StickyNote, Trash2, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   blankSet, estimateMinutes, muscleVolume, newPlanExercise, REST_OPTIONS, restLabel, supersetLetters, uid, usesReps, usesTime, usesWeight,
 } from "@/lib/exercises/plan"
-import { EQUIPMENT, MUSCLES, SET_KINDS, type Exercise, type PlanDay, type PlanExercise, type SetKind } from "@/lib/exercises/types"
+import { EQUIPMENT, MUSCLES, SET_KINDS, type Exercise, type ExerciseGuide, type PlanDay, type PlanExercise, type SetKind } from "@/lib/exercises/types"
 import { cn } from "@/lib/utils"
 import { ClientPreview } from "./client-preview"
+import { exerciseGuide } from "@/app/(app)/training/actions"
+import { ExerciseGuideDialog, hasGuide } from "./exercise-guide"
 import { AppMarks, ExerciseTile, MuscleChip, muscleTint } from "./exercise-bits"
 import { ExercisePicker } from "./exercise-picker"
 import { StrongLink } from "./strong-link"
@@ -265,6 +267,14 @@ function ExerciseCard({
   onRemove: () => void; onDuplicate: () => void; onReplace: () => void; onSuperset: () => void; onLeaveSuperset: () => void
 }) {
   const [notesOpen, setNotesOpen] = useState(Boolean(pe.notes))
+  const [howTo, setHowTo] = useState(false)
+  // The steps are fetched when they're first asked for: the whole library's would be a lot to send with the page.
+  const [guide, setGuide] = useState<{ id: string; guide: ExerciseGuide | null } | null>(null)
+  const canShow = !ex.custom || hasGuide(ex, null)
+  const showHowTo = () => {
+    setHowTo(true)
+    if (guide?.id !== ex.id) exerciseGuide(ex.id).then((g) => setGuide({ id: ex.id, guide: g }), () => setGuide({ id: ex.id, guide: null }))
+  }
   const reps = usesReps(ex.measure)
   const time = usesTime(ex.measure)
   const weight = usesWeight(ex.measure)
@@ -298,6 +308,12 @@ function ExerciseCard({
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <MuscleChip muscle={ex.muscle} />
             <span>{EQUIPMENT[ex.equipment]}</span>
+            {canShow ? (
+              <button type="button" onClick={showHowTo} className="flex items-center gap-1 rounded-md px-1 py-0.5 font-medium hover:bg-muted hover:text-foreground">
+                <CirclePlay className="size-3.5" /> How to
+              </button>
+            ) : null}
+            <ExerciseGuideDialog open={howTo} onOpenChange={setHowTo} exercise={ex} guide={guide?.id === ex.id ? guide.guide : undefined} />
             <span className="contents sm:hidden"><AppMarks exercise={ex} /></span>
           </div>
         </div>

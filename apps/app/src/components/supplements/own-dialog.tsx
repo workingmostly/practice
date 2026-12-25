@@ -20,7 +20,7 @@ export function OwnDialog({ own, onClose }: { own?: OwnSupplement; onClose: () =
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{own ? "Edit supplement" : "Add your own supplement"}</DialogTitle>
-          <DialogDescription>It joins your library, to use in stacks and with clients.</DialogDescription>
+          <DialogDescription>It joins your library, to use in plans and with clients.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"

@@ -23,11 +23,11 @@ export function PlayerCard() {
             </div>
           </div>
           <p className="mt-3 max-w-lg text-sm">
-            Every client gets a plan link that plays their program in the gym, set by set with a rest timer. No app to
+            Every client gets a link that plays their training plan in the gym, set by set with a rest timer. No app to
             download, and what they log comes straight back to you.
           </p>
           <Link href="/training" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-            Plan links are on each program <ArrowRight className="size-3.5" />
+            Plan links are on each training plan <ArrowRight className="size-3.5" />
           </Link>
         </div>
         <PlayerPhone />

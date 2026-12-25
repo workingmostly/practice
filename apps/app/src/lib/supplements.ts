@@ -1,8 +1,8 @@
 import { z } from "zod"
 
 /**
- * The supplements coaches can pick from. It says what each one is, never what it does for you: that's for Examine,
- * which each links to. Doses are left for the coach. Nothing here is prescription-only in the UK. Each `id` is also
+ * The supplements coaches can pick from. What each one is and is used for is in
+ * supplement-info.ts, and each links to Examine for the rest. Doses are left for the coach. Nothing here is prescription-only in the UK. Each `id` is also
  * the name of its drawing in public/icons/supplements.svg, and is saved with clients, so don't change one.
  */
 type Entry = { id: string; name: string; /** Its page on examine.com. */ examine: string; /** Other names people search for. */ aka?: string }
@@ -61,8 +61,27 @@ export const GROUPS: { label: string; items: Entry[] }[] = [
     { id: "inositol", name: "Inositol", examine: "inositol", aka: "myo-inositol" },
   ] },
 ]
+/** What most coaches reach for, shown first until we can see what this coach uses. */
+const COMMON = ["creatine", "whey-protein", "omega-3", "multivitamin", "magnesium", "vitamin-d", "caffeine", "electrolytes", "zinc", "vitamin-c", "collagen", "ashwagandha"]
 const BY_ID = new Map(GROUPS.flatMap((g) => g.items).map((s) => [s.id, s]))
 export const inLibrary = (id: string) => BY_ID.has(id)
+
+/** Doses are by weight, not capsules, since brands differ. IU is how some vitamins are labelled. */
+export const UNITS = ["g", "mg", "mcg", "IU"] as const
+export type Unit = (typeof UNITS)[number]
+const DOSE = /^(\d{1,6}(?:\.\d{1,3})?) (g|mg|mcg|IU)$/
+/** "5 g" as its parts. Null if there's no dose yet. */
+export function parseDose(dose: string): { amount: string; unit: Unit } | null {
+  const m = DOSE.exec(dose)
+  return m && { amount: m[1], unit: m[2] as Unit }
+}
+/** The unit each is usually labelled in, to start the dose off. mg for the rest. */
+const LABELLED: Partial<Record<Unit, string[]>> = {
+  g: ["creatine", "whey-protein", "casein", "pea-protein", "collagen", "eaas", "bcaas", "glutamine", "glycine", "taurine", "beta-alanine", "citrulline", "sodium-bicarbonate", "betaine", "psyllium", "inositol"],
+  mcg: ["vitamin-b12", "folic-acid", "vitamin-k", "selenium", "iodine"],
+  IU: ["vitamin-d"],
+}
+export const usualUnit = (id: string): Unit => UNITS.find((u) => LABELLED[u]?.includes(id)) ?? "mg"
 
 export const OFTEN = [
   { value: "daily", label: "Every day" },
@@ -92,7 +111,7 @@ export type Answer = (typeof ANSWERS)[number]["value"]
 
 const values = <T extends readonly { value: string }[]>(o: T) => o.map((x) => x.value) as [T[number]["value"], ...T[number]["value"][]]
 
-/** At most this many in a stack, or for one client. */
+/** At most this many in a plan, or for one client. */
 export const MOST = 30
 
 const Item = z.object({
@@ -100,7 +119,7 @@ const Item = z.object({
   name: z.string().trim().min(1).max(80),
   /** Only for the coach's own: where to read about it. */
   link: z.url({ protocol: /^https?$/ }).max(2000).nullable(),
-  dose: z.string().trim().max(60),
+  dose: z.union([z.literal(""), z.string().regex(DOSE, "Check the doses: they should be a number, such as 5 g.")]),
   often: z.enum(values(OFTEN)),
   when: z.enum(values(WHEN)),
   note: z.string().trim().max(200),
@@ -114,6 +133,50 @@ export const toItems = (v: unknown): SupplementItem[] =>
 
 /** One of the coach's own supplements. */
 export type OwnSupplement = { id: string; name: string; link_url: string | null }
+
+/**
+ * Starting points for a plan, which becomes the coach's own once saved. They say when, where that's the usual way to
+ * take it, but never how much: the coach sets that.
+ */
+export const PLAN_TEMPLATES: { key: string; name: string; summary: string; items: [id: string, change?: Partial<SupplementItem>][] }[] = [
+  { key: "everyday", name: "Everyday basics", summary: "A simple start for most clients.", items: [["multivitamin", { when: "meal" }], ["omega-3", { when: "meal" }], ["vitamin-d", { when: "meal" }], ["magnesium", { when: "evening" }]] },
+  { key: "strength", name: "Strength and muscle", summary: "For clients who mostly lift.", items: [["creatine"], ["whey-protein"], ["caffeine", { often: "training", when: "before" }]] },
+  { key: "endurance", name: "Endurance", summary: "For runners, cyclists and triathletes.", items: [["electrolytes", { often: "training" }], ["caffeine", { often: "training", when: "before" }], ["beetroot", { often: "training", when: "before" }]] },
+  { key: "plant-based", name: "Plant-based", summary: "What a vegan diet can be short of.", items: [["vitamin-b12"], ["vitamin-d", { when: "meal" }], ["omega-3", { when: "meal" }], ["iodine"], ["creatine"], ["pea-protein"]] },
+]
+export const fromTemplate = (key: string) => {
+  const t = PLAN_TEMPLATES.find((x) => x.key === key)
+  return t && { name: t.name, items: t.items.flatMap(([id, change]) => { const s = BY_ID.get(id); return s ? [{ ...newItem(s), ...change }] : [] }) }
+}
+
+/** How many of a coach's clients and plans each supplement is in. */
+export function countUses(lists: SupplementItem[][]) {
+  const uses: Record<string, number> = {}
+  for (const { id } of lists.flat()) uses[id] = (uses[id] ?? 0) + 1
+  return uses
+}
+
+export type Choice = { id: string; name: string; aka?: string; link?: string | null }
+/**
+ * Everything to pick from, each once. The coach's most used come first, topped up with the common ones. Something
+ * less common has to be used twice to get there, so a one-off doesn't push out what they'd expect to see.
+ * Without `uses` it's only by kind, for reading up rather than choosing.
+ */
+export function libraryFor(uses: Record<string, number> | null, own: OwnSupplement[]): { label: string; items: Choice[] }[] {
+  const mine: Choice[] = own.map((o) => ({ id: o.id, name: o.name, link: o.link_url }))
+  const all: Choice[] = [...GROUPS.flatMap((g) => g.items), ...mine]
+  const common = (id: string) => (COMMON.includes(id) ? COMMON.indexOf(id) : COMMON.length)
+  const often = !uses ? [] : all
+    .filter((s) => COMMON.includes(s.id) || (uses[s.id] ?? 0) > 1)
+    .sort((a, b) => (uses[b.id] ?? 0) - (uses[a.id] ?? 0) || common(a.id) - common(b.id))
+    .slice(0, COMMON.length)
+  const rest = (items: Choice[]) => items.filter((s) => !often.includes(s))
+  return [
+    { label: "Frequently added", items: often },
+    { label: "Your own", items: rest(mine) },
+    ...GROUPS.map((g) => ({ label: g.label, items: rest(g.items) })),
+  ].filter((g) => g.items.length)
+}
 
 /** Just picked: every day, any time, and the dose for the coach to fill in. */
 export const newItem = (s: { id: string; name: string; link?: string | null }): SupplementItem =>
@@ -132,12 +195,12 @@ export const byTimeOfDay = (items: SupplementItem[]) => {
   return [...items].sort((a, b) => at(a) - at(b))
 }
 
-/** Adds a stack to what a client already takes. Anything they're already on keeps its own dose. */
+/** Adds a plan to what a client already takes. Anything they're already on keeps its own dose. */
 export function addStack(has: SupplementItem[], stack: SupplementItem[]) {
   const on = new Set(has.map((i) => i.id))
   return [...has, ...stack.filter((i) => !on.has(i.id))].slice(0, MOST)
 }
-/** The stack's notes after the client's own, unless they've already got them. */
+/** The plan's notes after the client's own, unless they've already got them. */
 export const addNotes = (has: string | null, more: string | null) =>
   (!more || has?.includes(more) ? has : has ? `${has}\n\n${more}` : more)?.slice(0, 4000) ?? null
 

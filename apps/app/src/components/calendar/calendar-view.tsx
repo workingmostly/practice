@@ -12,6 +12,7 @@ import { sideBySide } from "@/lib/calendar-layout"
 import { EventDetails } from "./event-details"
 import { EventDialog, type EventDraft } from "./event-dialog"
 import { EVENT_KINDS, GOOGLE_EVENT, eventLook } from "./event-kinds"
+import { CalloutLayout } from "@/components/apps/callout-layout"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { StatusBadge } from "@/components/status-badge"
@@ -442,44 +443,43 @@ function ConnectGoogle({ state }: { state: "ready" | "unavailable" | "owner" }) 
       <div className="relative overflow-hidden rounded-2xl border border-[#DCE6F5] bg-gradient-to-br from-[#EEF4FE] via-[#F7F9FE] to-[#EEF7F1] dark:border-border dark:from-muted/70 dark:via-background dark:to-muted/40 p-5 sm:p-6">
         {/* faint calendar grid behind the content */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(#4285F40d_1px,transparent_1px),linear-gradient(90deg,#4285F40d_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:linear-gradient(90deg,transparent,black_60%)]" />
-        <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:gap-8">
-          {/* Practice and Google Calendar, kept in step */}
-          <div aria-hidden className="flex shrink-0 items-center gap-2.5">
-            <img src="/icon.svg" alt="" className="size-12 rounded-xl shadow-sm" />
-            <svg width="40" height="20" viewBox="0 0 40 20" className="text-[#4285F4]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 7h30m-4-4 4 4-4 4" />
-              <path d="M36 13H6m4 4-4-4 4-4" opacity=".55" />
-            </svg>
-            <span className="relative">
-              <img src="/icons/googlecalendar.png" alt="" className="size-12 rounded-xl bg-white shadow-sm ring-1 ring-black/5" />
-              {/* One fine grey edge, so it stands off the Calendar icon behind it. */}
-              <span className="absolute -right-2.5 -bottom-2.5 grid size-7 place-items-center rounded-lg bg-white shadow-sm ring-1 ring-black/10">
-                <img src="/icons/googlemeet.png" alt="" className="size-5 object-contain" />
+        <CalloutLayout
+          // Practice and Google Calendar, kept in step
+          art={
+            <div className="flex items-center gap-2.5 pr-2.5">
+              <img src="/icon.svg" alt="" className="size-12 rounded-xl shadow-sm" />
+              <svg width="40" height="20" viewBox="0 0 40 20" className="text-[#4285F4]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 7h30m-4-4 4 4-4 4" />
+                <path d="M36 13H6m4 4-4-4 4-4" opacity=".55" />
+              </svg>
+              <span className="relative">
+                <img src="/icons/googlecalendar.png" alt="" className="size-12 rounded-xl bg-white shadow-sm ring-1 ring-black/5" />
+                {/* One fine grey edge, so it stands off the Calendar icon behind it. */}
+                <span className="absolute -right-2.5 -bottom-2.5 grid size-7 place-items-center rounded-lg bg-white shadow-sm ring-1 ring-black/10">
+                  <img src="/icons/googlemeet.png" alt="" className="size-5 object-contain" />
+                </span>
               </span>
-            </span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] font-semibold">Connect Google Calendar</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Keep Practice and your Google Calendar in step, so you only ever look in one place.
-            </p>
-            <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium text-foreground/80">
-              {["Two-way sync", "Meet links on online check-ins", "Your existing events"].map((t) => (
-                <li key={t} className="rounded-full bg-white/80 px-2.5 py-1 ring-1 ring-black/5 dark:bg-foreground/8 dark:ring-white/10">{t}</li>
-              ))}
-            </ul>
-          </div>
-          {state === "ready" ? (
-            <Button className="self-start md:self-center" asChild>
+            </div>
+          }
+          action={state === "ready" ? (
+            <Button asChild>
               {/* A plain link, not client navigation: the route sends the browser on to Google. */}
               <a href="/api/google/connect?next=/calendar"><GoogleG /> Connect Google</a>
             </Button>
           ) : (
-            <div className="self-start text-sm text-muted-foreground md:self-center">
-              {state === "owner" ? "Ask the practice owner to connect Google." : "Not available right now"}
-            </div>
+            <p className="text-sm text-muted-foreground">{state === "owner" ? "Ask the practice owner to connect Google." : "Not available right now"}</p>
           )}
-        </div>
+        >
+          <h2 className="text-[15px] font-semibold">Connect Google Calendar</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Keep Practice and your Google Calendar in step, so you only ever look in one place.
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-medium text-foreground/80">
+            {["Two-way sync", "Meet links on online check-ins", "Your existing events"].map((t) => (
+              <li key={t} className="rounded-full bg-white/80 px-2.5 py-1 ring-1 ring-black/5 dark:bg-foreground/8 dark:ring-white/10">{t}</li>
+            ))}
+          </ul>
+        </CalloutLayout>
       </div>
     </div>
   )

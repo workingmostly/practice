@@ -124,7 +124,7 @@ export async function getHome() {
         cta: "Connect", done: google.data?.status === "connected", href: "/calendar", logos: ["/icons/googlecalendar.png", "/icons/googlemeet.png"],
       },
       {
-        key: "content", label: "Add some content", description: "Share guides and videos from Docs, Notion or YouTube.",
+        key: "content", label: "Add some content", description: "Send Practice’s guides, or add your own videos and links.",
         cta: "Add content", done: (contentCount.count ?? 0) > 0, href: "/content", logos: ["/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"],
       },
       {

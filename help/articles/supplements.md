@@ -1,24 +1,27 @@
 ---
 title: Recommend supplements
 short: Supplements
-summary: Pick supplements from a library, set doses and give them to clients.
-keywords: supplement stack creatine protein vitamins omega dose examine capsule powder
+summary: Pick supplements from a library, set doses and assign them to clients.
+keywords: supplement plan stack bundle creatine protein vitamins omega dose examine capsule powder
 related: nutrition-plans, the-food-diary, client-links
 ---
-A **stack** is a set of supplements you save once and give to as many clients as you like.
+A **supplement plan** is a set of supplements you save once and assign to as many clients as you like.
 
-## Make a stack
-1. Open [Nutrition](app:/nutrition) and choose the **Supplements** tab.
-2. Tick the ones you want, then choose **Create a stack**.
-3. Give it a name, then set the dose, how often and when for each one.
-4. Choose **Create stack**.
+## Make a supplement plan
+1. Open [Nutrition](app:/nutrition), choose the **Supplements** tab, then **New plan**.
+2. Tick what goes in it and choose **Set doses**. The ones you use most are at the top.
+3. Give it a name, then set the dose (in g, mg, mcg or IU), how often and when for each one.
+4. Choose **Create plan**. It’s saved under **Your plans**, so you only make it once.
 
-If something isn’t in the library, choose **Add your own**. You can add a link for clients to read more.
+To start quicker, choose one of the **Templates**, then **Use this template**. The supplements are picked for you, and you set the doses.
 
-**Examine** opens that supplement’s page on examine.com, an independent site that sums up the research.
+## Read up on a supplement
+Choose any supplement in the **Library** to see what it is, what it’s used for and what to watch out for. **Read more on Examine** opens its page on examine.com, an independent site that sums up the research.
 
-## Give it to clients
-Open the stack, choose **Give to clients** and tick who it’s for. Each client gets their own copy, so changing the stack later doesn’t change theirs. If they already take something in it, their dose stays as it is.
+If something isn’t there, choose **Add your own**. You can add a link for clients to read more.
+
+## Assign it to clients
+Choose **Assign** on the plan and tick who it’s for. Each client gets their own copy, so changing the plan later doesn’t change theirs. If they already take something in it, their dose stays as it is.
 
 To change what one client takes, open their **Nutrition** tab and choose **Edit** beside Supplements.
 

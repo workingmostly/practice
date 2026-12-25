@@ -1,4 +1,4 @@
-import type { Exercise, PlanSet } from "@/lib/exercises/types"
+import type { Exercise, ExerciseGuide, PlanSet } from "@/lib/exercises/types"
 
 /**
  * A program's days as the workout player needs them: each exercise resolved from the library, so the
@@ -11,6 +11,8 @@ export type PlayerExercise = {
   restSeconds: number | null
   notes: string
   superset: string | null
+  /** How to do it, when we have it. */
+  guide: ExerciseGuide | null
 }
 export type PlayerDay = {
   position: number

@@ -1,5 +1,5 @@
 import { memo } from "react"
-import { capsulePath, drawFigure, type PoseName } from "@/lib/exercises/figure"
+import { capsulePath, drawFigure, type Figure, type PoseName } from "@/lib/exercises/figure"
 import type { Exercise } from "@/lib/exercises/types"
 import { cn } from "@/lib/utils"
 
@@ -11,9 +11,12 @@ export const ExerciseFigure = memo(function ExerciseFigure({
   pose?: PoseName
   className?: string
 }) {
-  const fig = drawFigure(exercise, pose)
+  return <FigureSvg fig={drawFigure(exercise, pose)} className={cn("rounded-xl", className)} />
+})
+
+export function FigureSvg({ fig, className }: { fig: Figure; className?: string }) {
   return (
-    <svg viewBox="0 0 100 100" aria-hidden className={cn("shrink-0 rounded-xl", className)} style={{ background: fig.bg }}>
+    <svg viewBox="0 0 100 100" aria-hidden className={cn("shrink-0", className)} style={{ background: fig.bg }}>
       {fig.shapes.map((s, i) => {
         const line = "outline" in s && s.outline ? { stroke: fig.bg, strokeWidth: fig.outline, paintOrder: "stroke" as const } : {}
         if (s.t === "cap") return <path key={i} d={capsulePath(s.a, s.b, s.ra, s.rb)} fill={s.fill} {...line} />
@@ -24,4 +27,4 @@ export const ExerciseFigure = memo(function ExerciseFigure({
       })}
     </svg>
   )
-})
+}

@@ -1,13 +1,13 @@
 "use client"
 
 import { useMemo, useOptimistic, useState, useTransition } from "react"
-import { ArrowUpRight, Loader2, Mail, Medal, Minus, Plus, Search, SearchX } from "lucide-react"
+import { ArrowUpRight, Loader2, Mail, Medal, Minus, Plus, SearchX } from "lucide-react"
 import { toast } from "sonner"
 import { setExtraSeats, setPerks } from "@/app/(app)/admin/actions"
 import { ClientAvatar } from "@/components/clients/client-avatar"
+import { FilterBar } from "@/components/filter-bar"
 import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
@@ -47,16 +47,12 @@ export function Accounts({ accounts, activeThisWeek }: { accounts: Account[]; ac
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
-        <div className="relative min-w-48 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search accounts" className="h-9 pl-8" aria-label="Search accounts" />
-        </div>
+      <FilterBar label="Search accounts" value={q} onChange={setQ}>
         <NativeSelect value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Show" className="w-44">
           {Object.entries(FILTERS).map(([v, f]) => <option key={v} value={v}>{f.label}</option>)}
         </NativeSelect>
-        <p className="ml-auto hidden text-sm text-muted-foreground tabular-nums sm:block">{accounts.length} accounts, {activeThisWeek} signed in this week</p>
-      </div>
+        <p className="ml-auto hidden text-sm text-muted-foreground tabular-nums @min-[46rem]:block">{accounts.length} accounts, {activeThisWeek} signed in this week</p>
+      </FilterBar>
 
       {list.length === 0 ? <EmptyState icon={SearchX} title="No accounts match" size="compact">Try another search or filter.</EmptyState> : (
         <>

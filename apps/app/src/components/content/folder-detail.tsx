@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { addToFolder, deleteFolder, removeFromFolder, shareFolder, unshareFolder } from "@/app/(app)/content/actions"
 import { openLabel } from "@/lib/content"
+import { contentHref } from "@/lib/guides"
 import type { getFolder } from "@/lib/data/content"
 import { ContentDialog } from "./content-dialog"
 import { ContentThumb } from "./content-thumb"
@@ -75,9 +76,9 @@ export function FolderDetail({ folder, items, sharedWith, library, clients }: No
               <ul className="divide-y divide-hairline rounded-xl border border-hairline">
                 {items.map((i) => (
                   <li key={i.id} className="flex items-center gap-3 p-3">
-                    <Link href={`/content/${i.id}`} aria-hidden tabIndex={-1} className="w-24 shrink-0 overflow-hidden rounded-lg sm:w-32"><ContentThumb item={i} /></Link>
+                    <Link href={contentHref(i.id)} aria-hidden tabIndex={-1} className="w-24 shrink-0 overflow-hidden rounded-lg sm:w-32"><ContentThumb item={i} /></Link>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/content/${i.id}`} className="line-clamp-2 text-sm font-medium hover:underline">{i.title}</Link>
+                      <Link href={contentHref(i.id)} className="line-clamp-2 text-sm font-medium hover:underline">{i.title}</Link>
                       <a href={i.url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">{openLabel(i)} <ExternalLink className="size-3" /></a>
                     </div>
                     <Button
@@ -105,8 +106,8 @@ export function FolderDetail({ folder, items, sharedWith, library, clients }: No
       {open === "pick" ? (
         <PickDialog
           title="Add from your library" description="Anyone the folder is shared with will see it too." search="Search content" verb="Add"
-          options={library.filter((i) => !inIt.has(i.id)).map((i) => ({ id: i.id, name: i.title }))}
-          empty={<EmptyState icon={Library} title={library.length ? "It's all in here already" : "Your library is empty"} size="compact" className="py-5">Add a new link instead.</EmptyState>}
+          options={library.filter((i) => !inIt.has(i.id)).map((i) => ({ id: i.id, name: i.title, note: i.practice ? "Practice guide" : undefined }))}
+          empty={<EmptyState icon={Library} title="It's all in here already" size="compact" className="py-5">Add a new link instead.</EmptyState>}
           onPick={async (ids) => { const res = await addToFolder(folder.id, ids); if (res.error) throw new Error(res.error); toast.success("Added to the folder") }}
           onClose={close}
         />

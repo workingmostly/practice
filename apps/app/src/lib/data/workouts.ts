@@ -1,5 +1,6 @@
 import "server-only"
 import { toPlanDays, type SavedDay } from "@/lib/exercises/convert"
+import { guideFor } from "@/lib/exercises/guides"
 import { EXERCISES } from "@/lib/exercises/library"
 import { currentStrongLink } from "@/lib/strong"
 import type { LogEntry, PlayerDay } from "@/lib/workout-types"
@@ -14,7 +15,7 @@ export function toPlayerDays(saved: SavedDay[]): PlayerDay[] {
     strongUrl: currentStrongLink(d),
     exercises: d.exercises.flatMap((pe) => {
       const exercise = byId.get(pe.exerciseId)
-      return exercise ? [{ key: pe.key, exercise, sets: pe.sets, restSeconds: pe.restSeconds, notes: pe.notes, superset: pe.superset }] : []
+      return exercise ? [{ key: pe.key, exercise, sets: pe.sets, restSeconds: pe.restSeconds, notes: pe.notes, superset: pe.superset, guide: guideFor(exercise) }] : []
     }),
   }))
 }

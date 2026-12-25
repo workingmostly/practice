@@ -8,12 +8,12 @@ import type { Equipment, Exercise, Muscle } from "./types"
  * Angles are in degrees: 0 points straight down, 90 forward (the figure faces right), 180 up.
  */
 
-type Pt = [number, number]
+export type Pt = [number, number]
 const dir = (a: number): Pt => [Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)]
-const add = (p: Pt, a: number, len: number): Pt => { const d = dir(a); return [p[0] + d[0] * len, p[1] + d[1] * len] }
-const off = (p: Pt, x: number, y: number): Pt => [p[0] + x, p[1] + y]
+export const add = (p: Pt, a: number, len: number): Pt => { const d = dir(a); return [p[0] + d[0] * len, p[1] + d[1] * len] }
+export const off = (p: Pt, x: number, y: number): Pt => [p[0] + x, p[1] + y]
 
-const LEN = { torso: 24, neck: 2.6, head: 5.3, upper: 13.5, fore: 12.5, thigh: 20, shin: 19, foot: 6 }
+export const LEN = { torso: 24, neck: 2.6, head: 5.3, upper: 13.5, fore: 12.5, thigh: 20, shin: 19, foot: 6 }
 
 type Limb3 = [number, number, number]
 type Limb2 = [number, number]
@@ -22,21 +22,27 @@ export type Joints = {
   hip: Pt; mid: Pt; shoulder: Pt; head: Pt; farShoulder: Pt; farHip: Pt
   elbow: Pt; hand: Pt; farElbow: Pt; farHand: Pt
   knee: Pt; ankle: Pt; toe: Pt; farKnee: Pt; farAnkle: Pt; farToe: Pt
+  /** The middle of the shoulders and hips. The same as the near side, except from the front. */
+  neck: Pt; pelvis: Pt
 }
 
-type Prop =
+export type Prop =
   | { kind: "block"; at: Pt; w: number; h: number; angle?: number; r?: number; tone?: "pad" | "frame" }
   | { kind: "bar"; a: Pt; b: Pt; w?: number }
   | { kind: "cable"; from: Pt; to: Pt }
   | { kind: "wheel"; at: Pt; r: number }
 
-type Pose = {
+export type Pose = {
   torso: number
   head?: number
   arm: Limb2
   farArm?: Limb2
   leg: Limb3
   farLeg?: Limb3
+  /** Seen from the front rather than the side: near is the figure's left, on our right. */
+  front?: boolean
+  /** How long the limbs look, for ones pointing towards us: 1 is full length. */
+  armLen?: Limb2; legLen?: Limb2; torsoLen?: number; neckLen?: number
   /** Fixed equipment: benches, bars, machines. */
   props?: (j: Joints) => Prop[]
   /** Where a held weight sits. */
@@ -49,17 +55,17 @@ type Pose = {
   floor?: boolean
 }
 
-const bench = (top: Pt, w: number, legH: number): Prop[] => [
+export const bench = (top: Pt, w: number, legH: number): Prop[] => [
   { kind: "block", at: [top[0], top[1] + 1.6], w, h: 3.2, r: 1.6, tone: "pad" },
   { kind: "bar", a: [top[0] - w / 2 + 4, top[1] + 3], b: [top[0] - w / 2 + 4, top[1] + legH], w: 2.2 },
   { kind: "bar", a: [top[0] + w / 2 - 4, top[1] + 3], b: [top[0] + w / 2 - 4, top[1] + legH], w: 2.2 },
 ]
 /** A pad lying along the back, whatever angle the torso is at. */
-const backrest = (j: Joints, torso: number, len = 26): Prop => {
+export const backrest = (j: Joints, torso: number, len = 26): Prop => {
   const c = add(add(j.hip, torso, LEN.torso * 0.5), torso + 90, 7.4)
   return { kind: "block", at: c, w: 3.4, h: len, angle: 180 - torso, r: 1.7, tone: "pad" }
 }
-const seat = (j: Joints, back = true, torso = 180): Prop[] => {
+export const seat = (j: Joints, back = true, torso = 180): Prop[] => {
   const top: Pt = [j.hip[0] + 3, j.hip[1] + 5.6]
   const legH = j.ankle[1] + 2 - top[1]
   return [
@@ -109,7 +115,7 @@ export const POSES = {
     props: (j) => [...seat(j), { kind: "wheel", at: off(j.ankle, 1.5, 3.8), r: 2.6 }],
   },
   legCurl: {
-    torso: -90, head: -100, arm: [10, 40], farArm: [14, 44], leg: [90, 152, 230], farLeg: [92, 140, 220],
+    torso: -90, head: -100, arm: [10, 40], farArm: [14, 44], leg: [90, 152, 66], farLeg: [92, 140, 54],
     props: (j) => [
       { kind: "block", at: [j.hip[0] - 2, j.hip[1] + 6.6], w: 50, h: 3.2, r: 1.6, tone: "pad" },
       { kind: "bar", a: [j.hip[0] - 18, j.hip[1] + 8.4], b: [j.hip[0] - 18, j.hip[1] + 24], w: 2.2 },
@@ -352,43 +358,56 @@ function palette(muscle: Muscle) {
   }
 }
 
-function joints(p: Pose): Joints {
-  const hip: Pt = [0, 0]
-  const shoulder = add(hip, p.torso, LEN.torso)
-  const mid = add(hip, p.torso, LEN.torso * 0.48)
-  const head = add(shoulder, p.head ?? p.torso, LEN.neck + LEN.head)
+export function joints(p: Pose): Joints {
+  const pelvis: Pt = [0, 0]
+  const neck = add(pelvis, p.torso, LEN.torso * (p.torsoLen ?? 1))
+  const mid = add(pelvis, p.torso, LEN.torso * 0.48 * (p.torsoLen ?? 1))
+  const head = add(neck, p.head ?? p.torso, (LEN.neck + (p.front ? 4.4 : 0)) * (p.neckLen ?? 1) + LEN.head)
   const [ua, fa] = p.arm
   const [fua, ffa] = p.farArm ?? p.arm
   const [th, sh, ft] = p.leg
   const [fth, fsh, fft] = p.farLeg ?? p.leg
-  // Far limbs start a touch behind the near ones, for depth.
-  const farShoulder = off(shoulder, -1.3, -0.4)
-  const farHip = off(hip, -1.3, -0.4)
-  const elbow = add(shoulder, ua, LEN.upper)
-  const farElbow = add(farShoulder, fua, LEN.upper)
-  const knee = add(hip, th, LEN.thigh)
-  const farKnee = add(farHip, fth, LEN.thigh)
-  const ankle = add(knee, sh, LEN.shin)
-  const farAnkle = add(farKnee, fsh, LEN.shin)
+  const [ul, fl] = p.armLen ?? [1, 1]
+  const [tl, sl] = p.legLen ?? [1, 1]
+  // From the side, far limbs start a touch behind the near ones, for depth.
+  const shoulder = p.front ? off(neck, 8, 1.4) : neck
+  const farShoulder = p.front ? off(neck, -8, 1.4) : off(neck, -1.3, -0.4)
+  const hip = p.front ? off(pelvis, 4.2, 0) : pelvis
+  const farHip = p.front ? off(pelvis, -4.2, 0) : off(pelvis, -1.3, -0.4)
+  const elbow = add(shoulder, ua, LEN.upper * ul)
+  const farElbow = add(farShoulder, fua, LEN.upper * ul)
+  const knee = add(hip, th, LEN.thigh * tl)
+  const farKnee = add(farHip, fth, LEN.thigh * tl)
+  const ankle = add(knee, sh, LEN.shin * sl)
+  const farAnkle = add(farKnee, fsh, LEN.shin * sl)
+  const foot = p.front ? LEN.foot * 0.55 : LEN.foot
   return {
-    hip, mid, shoulder, head, farShoulder, farHip,
-    elbow, hand: add(elbow, fa, LEN.fore), farElbow, farHand: add(farElbow, ffa, LEN.fore),
-    knee, ankle, toe: add(ankle, ft, LEN.foot), farKnee, farAnkle, farToe: add(farAnkle, fft, LEN.foot),
+    hip, mid, shoulder, head, farShoulder, farHip, neck, pelvis,
+    elbow, hand: add(elbow, fa, LEN.fore * fl), farElbow, farHand: add(farElbow, ffa, LEN.fore * fl),
+    knee, ankle, toe: add(ankle, ft, foot), farKnee, farAnkle, farToe: add(farAnkle, fft, foot),
   }
 }
 
 /** Draws the exercise as shapes in a 100 × 100 box. */
-export function drawFigure(ex: Pick<Exercise, "name" | "muscle" | "category" | "equipment">, poseName = poseFor(ex)): Figure {
+export function drawFigure(ex: Drawn, poseName = poseFor(ex)): Figure {
   const pose: Pose = POSES[poseName]
-  const col = palette(ex.muscle)
-  const works = new Set(WORKS[ex.muscle])
   const j = joints(pose)
+  return placeFigure(ex, figureShapes(ex, pose, j), pose.floor !== false)
+}
+
+/** What's needed of an exercise to draw it. */
+export type Drawn = Pick<Exercise, "name" | "muscle" | "category" | "equipment">
+
+/** The figure's parts, wherever its joints are, before it's framed. `also` are other muscles to pick out. */
+export function figureShapes(ex: Drawn, pose: Pose, j: Joints, kit?: { props: Prop[]; loads: Pt[]; anchor?: Pt }, also: Muscle[] = []): Shape[] {
+  const col = palette(ex.muscle)
+  const works = new Set([ex.muscle, ...also].flatMap((m) => WORKS[m]))
   const near: Shape[] = []
   const far: Shape[] = []
   const kitBehind: Shape[] = []
   const kitFront: Shape[] = []
 
-  const tone = (part: Part, isFar = false) => (works.has(part) ? (isFar ? col.workFar : col.work) : isFar ? col.bodyFar : col.body)
+  const tone = (part: Part, far = false) => { const isFar = far && !pose.front; return (works.has(part) ? (isFar ? col.workFar : col.work) : isFar ? col.bodyFar : col.body) }
   const cap = (list: Shape[], a: Pt, b: Pt, ra: number, rb: number, fill: string, outline = false) => list.push({ t: "cap", a, b, ra, rb, fill, outline })
 
   // Far side first, a shade lighter.
@@ -397,13 +416,17 @@ export function drawFigure(ex: Pick<Exercise, "name" | "muscle" | "category" | "
   far.push({ t: "circle", c: j.farHand, r: 2.1, fill: tone("fore", true) })
   cap(far, j.farHip, j.farKnee, 4.3, 3.2, tone("thigh", true))
   cap(far, j.farKnee, j.farAnkle, 3.1, 2.1, tone("shin", true))
-  cap(far, j.farAnkle, j.farToe, 2.1, 1.5, col.bodyFar)
+  cap(far, j.farAnkle, j.farToe, 2.1, 1.5, pose.front ? col.body : col.bodyFar)
 
   // Body, then the near limbs.
-  cap(near, j.hip, j.mid, 5.4, 5.5, tone("torsoLower"))
-  cap(near, j.mid, j.shoulder, 5.5, 6.1, tone("torsoUpper"))
-  cap(near, j.shoulder, add(j.shoulder, pose.head ?? pose.torso, LEN.neck + 1.5), 2.3, 2.1, col.body)
-  near.push({ t: "circle", c: j.head, r: LEN.head, fill: col.body })
+  const lower = () => cap(near, j.pelvis, j.mid, pose.front ? 6.8 : 5.4, pose.front ? 6.4 : 5.5, tone("torsoLower"))
+  const upper = () => cap(near, j.mid, j.neck, pose.front ? 6.4 : 5.5, pose.front ? 8 : 6.1, tone("torsoUpper"))
+  // From the front the stomach would be hidden by the chest, so it goes on top.
+  if (pose.front) { upper(); lower() } else { lower(); upper() }
+  // Bowed towards us, there's no neck to see.
+  const bowed = pose.front && pose.head === 0
+  cap(near, bowed ? j.head : pose.front ? add(j.neck, pose.torso, 5) : j.neck, pose.front ? j.head : add(j.neck, pose.head ?? pose.torso, LEN.neck + 1.5), 2.3, 2.1, col.body)
+  near.push({ t: "circle", c: j.head, r: LEN.head, fill: col.body, outline: pose.front })
   // Near limbs get a hairline in the background colour, so they read against the body.
   cap(near, j.ankle, j.toe, 2.2, 1.6, col.body, true)
   cap(near, j.knee, j.ankle, 3.3, 2.2, tone("shin"), true)
@@ -411,10 +434,13 @@ export function drawFigure(ex: Pick<Exercise, "name" | "muscle" | "category" | "
   cap(near, j.elbow, j.hand, 2.5, 1.9, tone("fore"), true)
   near.push({ t: "circle", c: j.hand, r: 2.2, fill: tone("fore"), outline: true })
   cap(near, j.shoulder, j.elbow, 3.2, 2.6, tone("upper"), true)
-  if (works.has("shoulderCap")) cap(near, j.shoulder, add(j.shoulder, pose.arm[0], 4.5), 4.1, 3.2, col.work, true)
+  if (works.has("shoulderCap")) {
+    cap(near, j.shoulder, add(j.shoulder, pose.arm[0], 4.5), 4.1, 3.2, col.work, true)
+    if (pose.front) cap(near, j.farShoulder, add(j.farShoulder, (pose.farArm ?? pose.arm)[0], 4.5), 4.1, 3.2, col.work, true)
+  }
 
   // Fixed equipment sits behind the figure.
-  for (const p of pose.props?.(j) ?? []) {
+  for (const p of kit?.props ?? pose.props?.(j) ?? []) {
     if (p.kind === "block") kitBehind.push({ t: "rect", c: p.at, w: p.w, h: p.h, r: p.r ?? 1.5, angle: p.angle ?? 0, fill: p.tone === "frame" ? col.frame : col.pad })
     else if (p.kind === "bar") kitBehind.push({ t: "line", a: p.a, b: p.b, w: p.w ?? 2.4, stroke: col.kitSoft })
     else if (p.kind === "wheel") kitBehind.push({ t: "circle", c: p.at, r: p.r, fill: col.pad, stroke: col.kitSoft, sw: 1.6 })
@@ -422,7 +448,7 @@ export function drawFigure(ex: Pick<Exercise, "name" | "muscle" | "category" | "
   }
 
   // What's in their hands depends on the equipment.
-  const loads = pose.load?.(j) ?? []
+  const loads = kit?.loads ?? pose.load?.(j) ?? []
   const eq: Equipment = ex.equipment
   const kitLoad = pose.loadBehind ? kitBehind : kitFront
   for (const at of loads) {
@@ -438,14 +464,18 @@ export function drawFigure(ex: Pick<Exercise, "name" | "muscle" | "category" | "
       kitLoad.push({ t: "circle", c: off(at, 0, 0.6), r: 2.1, fill: "none", stroke: col.kit, sw: 1.3 })
     }
   }
-  const anchor = pose.cable?.(j)
-  if (anchor && (eq === "cable" || eq === "machine" || eq === "resistance_band" || pose.cable)) {
+  const anchor = kit ? kit.anchor : pose.cable?.(j)
+  if (anchor && (eq === "cable" || eq === "machine" || eq === "resistance_band" || pose.cable || kit)) {
     kitBehind.push({ t: "line", a: j.hand, b: anchor, w: 0.9, stroke: col.kitSoft })
     kitBehind.push({ t: "circle", c: anchor, r: 2.2, fill: col.pad, stroke: col.kitSoft, sw: 1.2 })
   }
 
-  // Frame it: a consistent size, centred, standing on the floor unless it hangs.
-  const all = [...kitBehind, ...far, ...near, ...kitFront]
+  // From the front there's no far side: both arms and legs are in front of the body.
+  return pose.front ? [...kitBehind, ...near.slice(0, 4), ...far.map((s) => (s.t === "cap" ? { ...s, outline: true } : s)), ...near.slice(4), ...kitFront] : [...kitBehind, ...far, ...near, ...kitFront]
+}
+
+export type Box = [x0: number, y0: number, x1: number, y1: number]
+export function boundsOf(all: Shape[]): Box {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
   const grow = (p: Pt, r: number) => { x0 = Math.min(x0, p[0] - r); y0 = Math.min(y0, p[1] - r); x1 = Math.max(x1, p[0] + r); y1 = Math.max(y1, p[1] + r) }
   for (const s of all) {
@@ -454,7 +484,12 @@ export function drawFigure(ex: Pick<Exercise, "name" | "muscle" | "category" | "
     else if (s.t === "line") { grow(s.a, s.w / 2); grow(s.b, s.w / 2) }
     else if (s.t === "rect") { const r = Math.max(s.w, s.h) / 2; grow(s.c, Math.abs(s.angle) > 0 ? r : 0); if (!s.angle) { grow(off(s.c, -s.w / 2, -s.h / 2), 0); grow(off(s.c, s.w / 2, s.h / 2), 0) } }
   }
-  const floor = pose.floor !== false
+  return [x0, y0, x1, y1]
+}
+
+/** Frames it: a consistent size, centred, standing on the floor unless it hangs. */
+export function placeFigure(ex: Pick<Drawn, "muscle">, all: Shape[], floor: boolean, [x0, y0, x1, y1]: Box = boundsOf(all)): Figure {
+  const col = palette(ex.muscle)
   const scale = Math.min(1.15, 80 / (y1 - y0), 86 / (x1 - x0))
   const groundY = 88
   const tx = 50 - ((x0 + x1) / 2) * scale

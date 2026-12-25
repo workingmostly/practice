@@ -1,11 +1,11 @@
 import "server-only"
 import { checkInStatus } from "@/lib/data/check-ins"
 import { getScope } from "@/lib/dal"
+import { freshGuide } from "@/lib/guides"
 import { env } from "@/lib/env"
 import { toOffers } from "@/lib/offers"
 import { formatWhen } from "@/lib/format"
 import { toReminder } from "@/lib/reminders"
-import { listSupplements } from "@/lib/data/supplements"
 import { toItems } from "@/lib/supplements"
 import type { Tables } from "@/lib/supabase/types"
 import { waiverState, type Answer, type Health, type WaiverState } from "@/lib/waivers"
@@ -105,7 +105,7 @@ export async function getClientDetail(id: string) {
   const now = new Date()
   // One round trip for everything: the client lookup runs alongside the rest rather than before it.
   // The other queries are still limited to this workspace by Row Level Security.
-  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, workouts, supplements, supplementOptions, assignables] = await Promise.all([
+  const [{ data: client }, programs, nutrition, checkIns, invoices, subscriptions, events, shares, folderShares, foods, waiver, signed, workouts, supplements, assignables] = await Promise.all([
     supabase.from("clients").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle(),
     supabase.from("client_programs").select("id, starts_on, ends_on, is_current, share_token, programs(id, name, weeks, program_days(id))")
       .eq("client_id", id).order("starts_on", { ascending: false }).limit(10),
@@ -119,7 +119,7 @@ export async function getClientDetail(id: string) {
       .eq("client_id", id).neq("status", "cancelled").order("created_at", { ascending: false }),
     supabase.from("events").select("id, title, kind, starts_at, meet_url, location")
       .eq("client_id", id).neq("status", "cancelled").gte("starts_at", now.toISOString()).order("starts_at").limit(5),
-    supabase.from("content_shares").select("shared_at, content_items(id, title, url, provider)")
+    supabase.from("content_shares").select("shared_at, content_items(id, title, url, provider, description, thumbnail_url)")
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
     supabase.from("content_folder_shares").select("shared_at, content_folders(id, name)")
       .eq("client_id", id).order("shared_at", { ascending: false }).limit(20),
@@ -132,7 +132,6 @@ export async function getClientDetail(id: string) {
     supabase.from("workout_logs").select("id, day_name, started_at, finished_at, logged_by, entries")
       .eq("client_id", id).order("finished_at", { ascending: false }).limit(20),
     supabase.from("client_supplements").select("items, notes, answer, answer_note, answered_at").eq("client_id", id).maybeSingle(),
-    listSupplements(),
     listAssignables(),
   ])
   if (!client) return null
@@ -152,7 +151,6 @@ export async function getClientDetail(id: string) {
       items: toItems(supplements.data?.items), notes: supplements.data?.notes ?? null,
       answer: supplements.data?.answer ?? null, answerNote: supplements.data?.answer_note ?? null, answeredAt: supplements.data?.answered_at ?? null,
     },
-    supplementOptions,
     workouts: (workouts.data ?? []).map(toPastWorkout),
     waiver: {
       ready: Boolean(waiver.data),
@@ -173,7 +171,7 @@ export async function getClientDetail(id: string) {
     })),
     subscriptions: subscriptions.data ?? [],
     events: (events.data ?? []).map((e) => ({ ...e, when: formatWhen(e.starts_at, workspace.timezone, now) })),
-    shares: shares.data ?? [],
+    shares: (shares.data ?? []).map((s) => ({ ...s, content_items: s.content_items ? freshGuide(s.content_items, env.siteUrl) : null })),
     folders: (folderShares.data ?? []).flatMap((s) => s.content_folders ?? []),
     allPrograms: assignables.programs,
     allPlans: assignables.plans,

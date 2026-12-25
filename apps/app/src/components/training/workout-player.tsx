@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react"
 import Link from "next/link"
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, Clock, ExternalLink, Link2, Loader2, Minus, Plus, Timer, Trophy, X,
+  ArrowLeft, ArrowRight, Check, ChevronRight, CirclePlay, Clock, ExternalLink, Link2, Loader2, Minus, Plus, Timer, Trophy, X,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import { SET_KINDS, type Exercise, type PlanDay } from "@/lib/exercises/types"
 import type { DoneSet, LogEntry, PlayerDay, WorkoutLog } from "@/lib/workout-types"
 import { cn } from "@/lib/utils"
 import { ExerciseTile } from "./exercise-bits"
+import { ExerciseGuideDialog, hasGuide } from "./exercise-guide"
 
 type Props = {
   /** The program's name, shown at the top. */
@@ -111,6 +112,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
   const [rest, setRest] = useState<{ until: number; total: number } | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [guide, setGuide] = useState(false)
+  const [howTo, setHowTo] = useState(false)
 
   const d = day !== null ? days[day] : null
 
@@ -305,15 +307,25 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
           </p>
         ) : null}
         <div className="flex items-start gap-3">
-          <ExerciseTile exercise={pe.exercise} className="size-16 rounded-2xl text-base" />
+          {hasGuide(pe.exercise, pe.guide) ? (
+            <button type="button" onClick={() => setHowTo(true)} aria-label={`How to do ${pe.exercise.name}`} className="shrink-0 rounded-2xl">
+              <ExerciseTile exercise={pe.exercise} className="size-16 rounded-2xl text-base" />
+            </button>
+          ) : <ExerciseTile exercise={pe.exercise} className="size-16 rounded-2xl text-base" />}
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">Exercise {current + 1} of {d.exercises.length}</p>
             <h1 className="text-xl leading-tight font-semibold tracking-tight">{pe.exercise.name}</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {summariseSets(pe.sets, pe.exercise.measure)}{pe.restSeconds ? ` · rest ${restLabel(pe.restSeconds)}` : ""}
             </p>
+            {hasGuide(pe.exercise, pe.guide) ? (
+              <button type="button" onClick={() => setHowTo(true)} className="-mb-1 flex h-8 items-center gap-1.5 text-sm font-medium text-[var(--player-accent)] hover:underline">
+                <CirclePlay className="size-4" /> How to do it
+              </button>
+            ) : null}
           </div>
         </div>
+        <ExerciseGuideDialog open={howTo} onOpenChange={setHowTo} exercise={pe.exercise} guide={pe.guide} />
         {pe.notes ? <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2 text-sm">{pe.notes}</p> : null}
 
         <SetTable
@@ -488,7 +500,7 @@ function DayPicker({ title, subtitle, days, last, exitHref, offered, onPick, onG
       <header className="px-4 pt-[max(env(safe-area-inset-top),16px)]">
         {exitHref ? (
           <Button asChild size="sm" variant="ghost" className="-ml-2 text-muted-foreground">
-            <Link href={exitHref}><ArrowLeft /> Back to program</Link>
+            <Link href={exitHref}><ArrowLeft /> Back to plan</Link>
           </Button>
         ) : null}
         <p className="mt-3 text-sm text-muted-foreground">{subtitle}</p>

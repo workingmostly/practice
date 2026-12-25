@@ -85,7 +85,7 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
       <PageBody className="grid max-w-5xl gap-10">
         <Section
           description={tab === "training"
-            ? "Every client can follow their program in Practice, or in Strong. More apps are on the way."
+            ? "Every client can follow their plan in Practice, or in Strong. More apps are on the way."
             : "Every client can log their food in Practice. Other apps are on the way."}
         >
           {tab === "training" ? (

@@ -7,7 +7,8 @@ const PaletteContext = createContext<Palette | null>(null)
 
 export function PaletteProvider({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false)
-  const toggle = useCallback(() => setOpen((o) => !o), [])
+  // Never over something else that's open: finish or close that first.
+  const toggle = useCallback(() => setOpen((o) => !o && !document.querySelector("[data-slot=dialog-content][data-state=open], [data-slot=sheet-content][data-state=open]")), [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

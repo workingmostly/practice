@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
+import { guideFor } from "@/lib/exercises/guides"
+import { EXERCISES } from "@/lib/exercises/library"
 import { strongLink } from "@/lib/strong"
 import { BLANK, isStarter, starterDays } from "@/lib/starter-programs"
 
@@ -19,9 +21,16 @@ const int = (v: FormDataEntryValue | null) => {
 // Training programs
 // ---------------------------------------------------------------------------
 
+/** How to do one of the library's exercises, for the builder. */
+export async function exerciseGuide(id: string) {
+  await getScope()
+  const ex = EXERCISES.find((e) => e.id === id)
+  return ex ? guideFor(ex) : null
+}
+
 export async function createProgram(_: FormState, form: FormData): Promise<FormState> {
   const name = blank(form.get("name"))
-  if (!name) return { error: "Give the program a name." }
+  if (!name) return { error: "Give the plan a name." }
   // A program starts from one of the coach's templates (copied), one of Practice's, or blank.
   const starter = String(form.get("starter") ?? BLANK)
   const weeks = int(form.get("weeks"))
@@ -41,7 +50,7 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
       .insert({ workspace_id: wsId, name: name.slice(0, 120), weeks, is_template: form.get("is_template") === "on" })
       .select("id")
       .single()
-    if (error || !data) return { error: "Couldn't create the program. Try again." }
+    if (error || !data) return { error: "Couldn't create the plan. Try again." }
     id = data.id
     await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(isStarter(starter) ? starter : BLANK) })
   }
@@ -50,7 +59,7 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
 }
 
 const ProgramMeta = z.object({
-  name: z.string().trim().min(1, "Give the program a name.").max(120),
+  name: z.string().trim().min(1, "Give the plan a name.").max(120),
   description: z.string().max(2000).nullable(),
   weeks: z.number().int().min(1).max(52).nullable(),
   is_template: z.boolean(),
@@ -101,10 +110,10 @@ export async function duplicateProgram(id: string, asTemplate = false) {
   const { data: src } = await supabase.from("programs").select("name").eq("id", id).single()
   const { data, error } = await supabase.rpc("duplicate_program", {
     p_program: id,
-    p_name: `${src?.name ?? "Program"}${asTemplate ? " template" : " (copy)"}`.slice(0, 120),
+    p_name: `${src?.name ?? "Plan"}${asTemplate ? " template" : " (copy)"}`.slice(0, 120),
     p_template: asTemplate,
   })
-  if (error || !data) throw new Error("Couldn't duplicate the program.")
+  if (error || !data) throw new Error("Couldn't duplicate the plan.")
   revalidatePath("/training")
   redirect(`/training/${data}`)
 }

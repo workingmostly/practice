@@ -2,13 +2,12 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Play, Plus } from "lucide-react"
-import { ClientAvatar } from "@/components/clients/client-avatar"
 import { AppsCallout } from "@/components/apps/apps-callout"
 import { PageHeader } from "@/components/page-header"
 import { NewProgram } from "@/components/programs/new-program"
 import { TemplateGallery } from "@/components/training/template-gallery"
-import { TemplateLabel } from "@/components/training/template-label"
-import { WeekBalance } from "@/components/training/week-balance"
+import { ArchivedPlans, NoPlans, PlanCard, PlanGrid, PlanPeople, YourPlans } from "@/components/plans/plan-cards"
+import { PlanBalance } from "@/components/training/plan-balance"
 import { templateBalances } from "@/lib/data/balance"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -26,7 +25,7 @@ export default function Page() {
       <PageHeader
         title="Training"
         actions={
-          <Suspense fallback={<Button size="sm" disabled><Plus /> New program</Button>}>
+          <Suspense fallback={<Button size="sm" disabled><Plus /> New plan</Button>}>
             <NewProgramButton />
           </Suspense>
         }
@@ -56,69 +55,26 @@ async function Programs() {
 
   return (
     <div className="grid gap-10">
-      <section>
-        <h2 className="mb-3 text-base font-semibold">Your programs</h2>
-        {mine.length ? (
-          <ProgramGrid items={mine} />
-        ) : (
-          <div className="rounded-xl border border-dashed border-input px-5 py-8 text-center">
-            <p className="font-medium">No programs yet</p>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-              Start from one of the templates below, or build your own from a blank program.
-            </p>
-          </div>
-        )}
-      </section>
-      {templates.length ? (
-        <section>
-          <h2 className="mb-3 text-base font-semibold">Your templates</h2>
-          <ProgramGrid items={templates} />
-        </section>
-      ) : null}
-      {archived.length ? (
-        <details className="group">
-          <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
-            Archived ({archived.length})
-          </summary>
-          <div className="mt-3"><ProgramGrid items={archived} /></div>
-        </details>
-      ) : null}
+      <YourPlans>{mine.length ? <ProgramGrid items={mine} /> : <NoPlans>Start from one of the templates below, or build your own from a blank plan.</NoPlans>}</YourPlans>
+      {templates.length ? <YourPlans title="Your templates"><ProgramGrid items={templates} /></YourPlans> : null}
+      {archived.length ? <ArchivedPlans count={archived.length}><ProgramGrid items={archived} /></ArchivedPlans> : null}
     </div>
   )
 }
 
 function ProgramGrid({ items }: { items: Program[] }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+    <PlanGrid>
       {items.map((p) => (
-        <li key={p.id} className="relative flex flex-col rounded-xl border border-hairline p-4 transition-shadow hover:shadow-card">
-          <div className="flex items-start justify-between gap-3">
-            <Link href={`/training/${p.id}`} className="font-medium after:absolute after:inset-0">{p.name}</Link>
-            {p.isTemplate ? <TemplateLabel /> : null}
-          </div>
-          {p.balance.length ? (
-            <WeekBalance days={p.balance} className="mt-3" />
-          ) : (
-            <p className="mt-0.5 text-sm text-muted-foreground">No days yet</p>
-          )}
-          <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-            {p.clients.length ? (
-              <>
-                <span className="flex -space-x-1.5">
-                  {p.clients.slice(0, 4).map((c) => <ClientAvatar key={c.id} name={c.name} src={c.avatar_url} className="size-6 text-[10px] ring-2 ring-background" />)}
-                </span>
-                {p.clients.length} client{p.clients.length === 1 ? "" : "s"}
-              </>
-            ) : p.isTemplate ? "Start new programs from it" : "No clients yet"}
-            {p.days ? (
-              <Button asChild size="sm" variant="outline" className="relative z-10 ml-auto h-7 gap-1 px-2 text-xs">
-                <Link href={`/training/${p.id}/play`}><Play className="size-3" /> Play</Link>
-              </Button>
-            ) : null}
-          </div>
-        </li>
+        <PlanCard
+          key={p.id} name={p.name} href={`/training/${p.id}`} template={p.isTemplate}
+          footer={p.isTemplate && !p.clients.length ? "Start new plans from it" : <PlanPeople clients={p.clients} />}
+          action={p.days ? <Button asChild size="sm" variant="outline"><Link href={`/training/${p.id}/play`}><Play className="size-3" /> Play</Link></Button> : null}
+        >
+          {p.balance.length ? <PlanBalance days={p.balance} label={`${p.days} day${p.days === 1 ? "" : "s"}`} /> : <p className="text-sm text-muted-foreground">No days yet</p>}
+        </PlanCard>
       ))}
-    </ul>
+    </PlanGrid>
   )
 }
 

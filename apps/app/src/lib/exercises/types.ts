@@ -62,3 +62,6 @@ export const SET_KINDS: Record<SetKind, { label: string; short: string }> = {
   drop: { label: "Drop set", short: "D" },
   failure: { label: "To failure", short: "F" },
 }
+
+/** How to do an exercise: a few short steps, and the one thing worth watching. See ./guides. */
+export type ExerciseGuide = { steps: string[]; tip?: string }

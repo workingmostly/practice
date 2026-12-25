@@ -9,7 +9,7 @@ type Result = { error?: string }
 const Id = z.uuid()
 const notes = (max: number) => z.string().trim().max(max).transform((s) => s || null)
 
-const Stack = z.object({ name: z.string().trim().min(1, "Give the stack a name.").max(120), items: Items.min(1, "Add at least one supplement."), notes: notes(2000) })
+const Stack = z.object({ name: z.string().trim().min(1, "Give the plan a name.").max(120), items: Items.min(1, "Add at least one supplement."), notes: notes(2000) })
 type StackInput = { name: string; items: SupplementItem[]; notes: string }
 
 export async function saveStack(id: string | null, input: StackInput): Promise<Result & { id?: string }> {
@@ -20,7 +20,7 @@ export async function saveStack(id: string | null, input: StackInput): Promise<R
   const { data, error } = id
     ? await table.update(parsed.data).eq("id", id).eq("workspace_id", wsId).select("id").maybeSingle()
     : await table.insert({ ...parsed.data, workspace_id: wsId }).select("id").single()
-  if (error || !data) return { error: "Couldn't save the stack. Please try again." }
+  if (error || !data) return { error: "Couldn't save the plan. Please try again." }
   revalidatePath("/nutrition", "layout")
   return { id: data.id }
 }
@@ -28,7 +28,7 @@ export async function saveStack(id: string | null, input: StackInput): Promise<R
 export async function deleteStack(id: string): Promise<Result> {
   const { supabase, wsId } = await getScope()
   const { error } = await supabase.from("supplement_stacks").delete().eq("id", id).eq("workspace_id", wsId)
-  if (error) return { error: "Couldn't delete the stack. Please try again." }
+  if (error) return { error: "Couldn't delete the plan. Please try again." }
   revalidatePath("/nutrition", "layout")
   return {}
 }
@@ -42,14 +42,14 @@ export async function giveStack(id: string, clientIds: string[]): Promise<Result
     supabase.from("supplement_stacks").select("items, notes").eq("id", id).eq("workspace_id", wsId).maybeSingle(),
     supabase.from("client_supplements").select("client_id, items, notes").eq("workspace_id", wsId).in("client_id", ids.data),
   ])
-  if (!stack || failed) return { error: "Couldn't give them the stack. Please try again." }
+  if (!stack || failed) return { error: "Couldn't assign the plan. Please try again." }
   const has = new Map(now?.map((c) => [c.client_id, c]))
   const { error } = await supabase.from("client_supplements").upsert(ids.data.map((client_id) => ({
     client_id, workspace_id: wsId, updated_at: new Date().toISOString(),
     items: addStack(toItems(has.get(client_id)?.items), toItems(stack.items)),
     notes: addNotes(has.get(client_id)?.notes ?? null, stack.notes),
   })), { onConflict: "client_id" })
-  if (error) return { error: "Couldn't give them the stack. Please try again." }
+  if (error) return { error: "Couldn't assign the plan. Please try again." }
   revalidatePath("/", "layout")
   return {}
 }
@@ -73,7 +73,7 @@ const Own = z.object({
   link_url: z.union([z.literal("").transform(() => null), z.url({ protocol: /^https?$/, error: "The link should start with https://" }).max(2000)]),
 })
 
-/** Adds one of their own to the library, or changes it. Clients and stacks that have it keep the name they were given. */
+/** Adds one of their own to the library, or changes it. Clients and plans that have it keep the name they were given. */
 export async function saveOwn(id: string | null, input: { name: string; link_url: string }): Promise<Result & { own?: OwnSupplement }> {
   const parsed = Own.safeParse({ name: input.name, link_url: input.link_url.trim() })
   if (!parsed.success) return { error: parsed.error.issues[0].message }

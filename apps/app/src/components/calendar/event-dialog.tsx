@@ -42,6 +42,8 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
   const [state, action, pending] = useActionState(draft.id ? updateEvent.bind(null, draft.id) : createEvent, null)
   const [cancelling, start] = useTransition()
   const [kind, setKind] = useState(draft.kind)
+  /** Checking they mean to cancel it, in place of the buttons. */
+  const [asking, setAsking] = useState(false)
   const [making, setMaking] = useState(false)
   // A Meet link made for an event that isn't saved yet: Google holds a draft of it, to take away if it never is.
   const draftIdRef = useRef<string | null>(null)
@@ -126,17 +128,21 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
             <Label htmlFor="notes">Notes{googleConnected ? <span className="font-normal text-muted-foreground"> (only in Practice)</span> : null}</Label>
             <Textarea id="notes" name="notes" defaultValue={draft.notes ?? ""} className="min-h-20" />
           </div>
+          {asking ? (
+            <div role="group" aria-label="Cancel this event?" className="flex flex-wrap items-center gap-2 pt-1">
+              <p className="mr-auto text-sm font-medium">Cancel this event?</p>
+              <Button type="button" variant="ghost" autoFocus onClick={() => setAsking(false)}>Keep it</Button>
+              <Button
+                type="button" variant="destructive" disabled={cancelling}
+                onClick={() => start(async () => { const r = await cancelEvent(draft.id!); if (r.error) toast.error(r.error); else toast.success("Event cancelled"); onClose() })}
+              >
+                {cancelling ? <Loader2 className="animate-spin" /> : null} Cancel event
+              </Button>
+            </div>
+          ) : (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {draft.id ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-destructive"
-                disabled={cancelling}
-                onClick={() => { if (confirm("Cancel this event?")) start(async () => { const r = await cancelEvent(draft.id!); if (r.error) toast.error(r.error); else toast.success("Event cancelled"); onClose() }) }}
-              >
-                {cancelling ? <Loader2 className="animate-spin" /> : <Trash2 />} Cancel event
-              </Button>
+              <Button type="button" variant="ghost" className="text-destructive" onClick={() => setAsking(true)}><Trash2 /> Cancel event</Button>
             ) : null}
             {draft.meetUrl ? <Button type="button" variant="outline" asChild><a href={draft.meetUrl} target="_blank" rel="noreferrer"><Video /> Join</a></Button> : null}
             {draft.checkInId ? <Button type="button" variant="outline" asChild><Link href={`/check-ins/${draft.checkInId}`}>Check-in notes</Link></Button> : null}
@@ -144,6 +150,7 @@ export function EventDialog({ draft, clients, googleConnected, onClose }: {
               {pending ? <Loader2 className="animate-spin" /> : null} {draft.id ? "Save" : "Add event"}
             </Button>
           </div>
+          )}
         </form>
       </DialogContent>
     </Dialog>

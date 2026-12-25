@@ -2,74 +2,30 @@
 
 import { useActionState, useState } from "react"
 import { CalendarDays, Loader2 } from "lucide-react"
+import { TemplateCard, TemplateHeader, Templates } from "@/components/plans/plan-cards"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createProgram } from "@/app/(app)/training/actions"
-import { PRACTICE_TEMPLATES, TEMPLATE_GOALS, type PracticeTemplate, type TemplateGoal } from "@/lib/practice-templates"
+import { PRACTICE_TEMPLATES, type PracticeTemplate } from "@/lib/practice-templates"
 import type { DayBalance } from "@/lib/exercises/balance"
-import { cn } from "@/lib/utils"
-import { TemplateLabel } from "./template-label"
-import { WeekBalance } from "./week-balance"
+import { PlanBalance } from "./plan-balance"
 
 const perWeek = (n: number) => `${n} day${n === 1 ? "" : "s"} a week`
 
-/** Practice's ready-made programs, filtered by goal. Opening one previews it, and "Use this" makes it the coach's own. */
+/** Practice's ready-made plans. Opening one previews it, and "Use this" makes it the coach's own. */
 export function TemplateGallery({ balances }: { balances: Record<string, DayBalance[]> }) {
-  const [goal, setGoal] = useState<TemplateGoal | "all">("all")
   const [open, setOpen] = useState<PracticeTemplate | null>(null)
-  const shown = PRACTICE_TEMPLATES.filter((t) => goal === "all" || t.goal === goal)
-
   return (
-    <section>
-      <h2 className="text-base font-semibold">Templates</h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">Ready to use. Each becomes your own copy to change.</p>
-      <div className="mt-3 mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by goal">
-        {(["all", ...Object.keys(TEMPLATE_GOALS)] as const).map((g) => (
-          <button
-            key={g}
-            type="button"
-            aria-pressed={goal === g}
-            onClick={() => setGoal(g as TemplateGoal | "all")}
-            className={cn(
-              "h-8 rounded-full px-3 text-sm font-medium transition-colors",
-              goal === g ? "bg-foreground text-background" : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            {g === "all" ? "All" : TEMPLATE_GOALS[g as TemplateGoal]}
-          </button>
-        ))}
-      </div>
-
-      <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-        {shown.map((t) => {
-          return (
-            <li key={t.key}>
-              <button
-                type="button"
-                onClick={() => setOpen(t)}
-                className="group flex h-full w-full flex-col rounded-xl border border-hairline p-4 text-left transition-shadow hover:shadow-card"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-medium">{t.name}</p>
-                  <TemplateLabel />
-                </div>
-                <p className="text-xs text-muted-foreground">{[perWeek(t.perWeek), t.level, t.equipment].join(" · ")}</p>
-                <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{t.summary}</p>
-                <WeekBalance days={balances[t.key] ?? []} className="mt-auto pt-4" />
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-
+    <Templates>
+      {PRACTICE_TEMPLATES.map((t) => <TemplateCard key={t.key} name={t.name} meta={perWeek(t.perWeek)} summary={t.summary} onOpen={() => setOpen(t)}><PlanBalance days={balances[t.key] ?? []} /></TemplateCard>)}
       <Dialog open={open !== null} onOpenChange={(v) => { if (!v) setOpen(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
           {open ? <Preview template={open} balance={balances[open.key] ?? []} /> : null}
         </DialogContent>
       </Dialog>
-    </section>
+    </Templates>
   )
 }
 
@@ -77,17 +33,9 @@ function Preview({ template: t, balance }: { template: PracticeTemplate; balance
   const [state, action, pending] = useActionState(createProgram, null)
   return (
     <>
-      <DialogHeader>
-        <div className="flex items-center gap-2">
-          <DialogTitle>{t.name}</DialogTitle>
-          <TemplateLabel />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {[perWeek(t.perWeek), t.level, t.equipment, t.weeks ? `${t.weeks} weeks` : null].filter(Boolean).join(" · ")}
-        </p>
-        <DialogDescription className="pt-2">{t.summary}</DialogDescription>
-        <WeekBalance days={balance} className="pt-3" />
-      </DialogHeader>
+      <TemplateHeader name={t.name} meta={[perWeek(t.perWeek), t.level, t.equipment, t.weeks ? `${t.weeks} weeks` : null].filter(Boolean).join(" · ")} summary={t.summary}>
+        <PlanBalance days={balance} />
+      </TemplateHeader>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {t.days.map((d) => (

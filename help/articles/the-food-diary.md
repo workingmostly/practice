@@ -19,7 +19,7 @@ They can go back up to 6 days to fill in anything they missed.
 The simple diary suits clients who read the numbers off a packet or already know them. If you want them to search for foods instead, turn on the detailed diary.
 
 ## The detailed diary
-Open a [nutrition plan](nutrition-plans), choose **Add to this plan**, then **Detailed food diary**. Everyone on that plan gets it.
+Open a [nutrition plan](nutrition-plans), and under **How they log food** choose **Search for foods**. Everyone on that plan gets it.
 
 - They search about 2,600 everyday UK foods and say how much they had, in grams or a rough portion.
 - Anything that isn’t there, they can type in from the label.

@@ -3,6 +3,7 @@ import { foodAmount, searchFoods } from "@/lib/foods"
 import { GUIDES, guideId } from "@/lib/guides"
 import { averageOf, standing, sumOf, targetText, ukAmount } from "@/lib/nutrients"
 import { DIET_TEMPLATES } from "@/lib/nutrition-templates"
+import { draftExtras, draftForm, toDraft } from "@/lib/plan-draft"
 import { Extras, extrasText, hasExtras, toExtras, trimExtras } from "@/lib/plan-extras"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
 
@@ -127,5 +128,15 @@ describe("the link for a richer plan", () => {
     expect(await run(OTHER, `select note from public.nutrition_notes`)).toEqual([])
     await expect(run(OTHER, `insert into public.nutrition_notes (workspace_id, client_id, day, meal) values ($1, $2, current_date, 'lunch')`, [ws, client])).rejects.toThrow()
     await expect(run(COACH, `update public.nutrition_plans set extras = '[]' where id = $1`, [plan])).rejects.toThrow()
+  })
+})
+
+describe("writing a plan", () => {
+  it("saves a template as it was, and leaves out rows nobody filled in", () => {
+    for (const t of DIET_TEMPLATES) expect(trimExtras(Extras.parse(draftExtras(toDraft(undefined, t))))).toEqual(trimExtras(t.extras!))
+    const d = toDraft()
+    expect(trimExtras(draftExtras(d))).toEqual({})
+    const typed = { ...d, name: "Iron", targets: [{ n: "iron" as const, min: "14.8", max: "", between: false }, { n: "salt" as const, min: "", max: "", between: false }], meals: { breakfast: [" Porridge ", ""], lunch: [""], dinner: [], snacks: [] }, foods: { more: [{ name: "" }], limit: [], avoid: [] } }
+    expect(trimExtras(Extras.parse(JSON.parse(draftForm(typed).get("extras") as string)))).toEqual({ targets: [{ n: "iron", min: 14.8 }], meals: { breakfast: ["Porridge"], lunch: [], dinner: [], snacks: [] } })
   })
 })

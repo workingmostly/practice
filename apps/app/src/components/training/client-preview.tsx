@@ -1,4 +1,5 @@
 import { Clock, Link2, Play } from "lucide-react"
+import { ClientPhone } from "@/components/plans/phone"
 import { restLabel, summariseSets, supersetLetters } from "@/lib/exercises/plan"
 import type { Exercise, PlanDay } from "@/lib/exercises/types"
 import { currentStrongLink } from "@/lib/strong"
@@ -13,10 +14,7 @@ export function ClientPreview({ day, dayIndex, byId, minutes, strong }: { day: P
   const letters = supersetLetters(day)
 
   return (
-    <div>
-      <p className="mb-2 text-xs font-medium text-muted-foreground">What your client sees</p>
-      <div className="rounded-[2rem] border border-hairline bg-sidebar p-2 shadow-card">
-        <div className="max-h-[calc(100dvh-11rem)] overflow-y-auto rounded-[1.5rem] bg-background [scrollbar-width:none]">
+    <ClientPhone>
           <div className="px-4 pt-5 pb-4">
             <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Day {dayIndex + 1}</p>
             <h4 className="mt-0.5 text-lg font-semibold tracking-tight">{day.name || `Day ${dayIndex + 1}`}</h4>
@@ -63,8 +61,6 @@ export function ClientPreview({ day, dayIndex, byId, minutes, strong }: { day: P
             })}
           </ol>
           {!day.exercises.length ? <p className="px-4 py-10 text-center text-xs text-muted-foreground">Add exercises to see the day here.</p> : null}
-        </div>
-      </div>
-    </div>
+    </ClientPhone>
   )
 }

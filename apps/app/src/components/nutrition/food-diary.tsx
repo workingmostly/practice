@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { amount, nutrient, sumOf, type Target } from "@/lib/nutrients"
-import { DAYS_BACK, MEALS, feelingText, localDay, shiftDay, total, type Food, type FoodEntry, type Meal, type SharedNutrition } from "@/lib/nutrition"
+import { DAYS_BACK, MEALS, feelingText, localDay, shiftDay, total, type Food, type FoodEntry, type Meal, type PlanDocument, type SharedNutrition } from "@/lib/nutrition"
 import { toExtras } from "@/lib/plan-extras"
 import { cn } from "@/lib/utils"
 import { AddDetailedFood } from "./add-detailed-food"
@@ -33,12 +33,33 @@ export function FoodDiary(props: { token: string; initial: SharedNutrition }) {
   )
 }
 
-function Diary({ token, initial }: { token: string; initial: SharedNutrition }) {
+/** Some food, so a coach can see how a plan's targets look to a client part way through a day. */
+const EXAMPLE: FoodEntry[] = [
+  { id: "a", meal: "breakfast", name: "Porridge with banana and seeds", calories: 420, protein_g: 14, carbs_g: 62, fat_g: 13, grams: 380, nutrients: { fibre: 8, sugars: 19, saturates: 2.5, salt: 0.3, iron: 3.5, calcium: 260, magnesium: 120, potassium: 760, zinc: 2.6, iodine: 45, selenium: 9, vitamin_a: 60, b12: 1.1, vitamin_c: 10, vitamin_d: 0, folate: 55 } },
+  { id: "b", meal: "lunch", name: "Chicken, rice and greens", calories: 560, protein_g: 42, carbs_g: 58, fat_g: 16, grams: 420, nutrients: { fibre: 7, sugars: 5, saturates: 3, salt: 1.1, iron: 2.8, calcium: 110, magnesium: 85, potassium: 900, zinc: 2.9, iodine: 12, selenium: 24, vitamin_a: 180, b12: 0.3, vitamin_c: 48, vitamin_d: 0.2, folate: 90 } },
+]
+
+/** The same page as a client gets, for the coach to look at while they write the plan. Nothing in it can be changed. */
+export function DiaryPreview({ plan, documents, practice, view, onView }: { plan: SharedNutrition["plan"]; documents: PlanDocument[]; practice: SharedNutrition["practice"]; view: string; onView: (v: string) => void }) {
+  const ready = useSyncExternalStore(subscribeNoop, isClient, () => false)
+  if (!ready) return <div className="h-96" />
+  const detailed = Boolean(toExtras(plan?.extras).detailed)
+  const entries = detailed ? EXAMPLE : EXAMPLE.map((e) => ({ ...e, grams: null, nutrients: null }))
+  return (
+    <div style={{ "--diary-accent": practice.accent } as React.CSSProperties}>
+      <Diary token="" initial={{ day: localDay(new Date()), client: "", practice, plan, documents, supplements: null, entries, recent: [] }} preview={{ view, onView }} />
+    </div>
+  )
+}
+
+function Diary({ token, initial, preview }: { token: string; initial: SharedNutrition; preview?: { view: string; onView: (v: string) => void } }) {
   const [today, setToday] = useState(() => localDay(new Date()))
-  const [data, setData] = useState(initial)
+  const [held, setData] = useState(initial)
+  const data = preview ? initial : held
   const [adding, setAdding] = useState<Meal | null>(null)
   const [feeling, setFeeling] = useState<Meal | null>(null)
-  const [view, setView] = useState("diary")
+  const [own, setOwn] = useState("diary")
+  const [view, setView] = preview ? [preview.view, preview.onView] : [own, setOwn]
   const [pending, start] = useTransition()
 
   const open = (day: string) => start(async () => {
@@ -49,6 +70,7 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
 
   // The page was drawn on the server's date. Follow theirs, and move on if it's left open past midnight.
   useEffect(() => {
+    if (preview) return
     const check = () => {
       const now = localDay(new Date())
       if (document.visibilityState !== "visible") return
@@ -89,11 +111,11 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
         </Tabs>
       ) : null}
       {readable && view === "plan" ? (
-        <>
+        <div inert={Boolean(preview)}>
           <h1 className="text-2xl font-semibold tracking-tight">{plan.name}</h1>
           <MyPlan extras={extras} documents={documents} notes={plan.notes} link={plan.link_url} />
-        </>
-      ) : (<>
+        </div>
+      ) : (<div inert={Boolean(preview)}>
       <div className="mt-1 flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{dayLabel(day, today)}</h1>
         <div className="flex items-center">
@@ -110,11 +132,11 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
           {plan.calories ? <p className="text-sm font-medium tabular-nums">{left(eaten.calories, plan.calories, "")}</p> : null}
         </div>
         {plan.calories ? <Bar value={eaten.calories} of={plan.calories} label="Calories" className="mt-3 h-2.5" /> : null}
-        <div className="mt-4 grid grid-cols-3 gap-4">
+        <div className="mt-4 grid grid-cols-[repeat(3,minmax(max-content,1fr))] gap-3">
           {([["Protein", eaten.protein_g, plan.protein_g], ["Carbs", eaten.carbs_g, plan.carbs_g], ["Fat", eaten.fat_g, plan.fat_g]] as const).map(([label, got, target]) => (
             <div key={label}>
               <p className="text-xs text-muted-foreground">{label}</p>
-              <p className="mt-0.5 text-sm font-medium tabular-nums">{num(got)}{target ? <span className="font-normal text-muted-foreground"> / {target}g</span> : "g"}</p>
+              <p className="mt-0.5 text-sm font-medium whitespace-nowrap tabular-nums">{num(got)}{target ? <span className="font-normal text-muted-foreground"><span className="mx-0.5">/</span>{target}g</span> : "g"}</p>
               {target ? <Bar value={got} of={target} label={label} className="mt-1.5 h-1.5" /> : null}
             </div>
           ))}
@@ -170,7 +192,7 @@ function Diary({ token, initial }: { token: string; initial: SharedNutrition }) 
 
       {!readable && (plan.notes || plan.link_url) ? <div className="mt-8"><FromCoach notes={plan.notes} link={plan.link_url} /></div> : null}
       {extras.detailed ? <p className="mt-8 text-xs text-pretty text-muted-foreground">Contains public sector information licensed under the Open Government Licence v3.0: McCance and Widdowson’s Composition of Foods Integrated Dataset 2021.</p> : null}
-      </>)}
+      </div>)}
 
       <Dialog open={adding !== null} onOpenChange={(o) => { if (!o) setAdding(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">

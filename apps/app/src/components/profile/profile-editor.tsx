@@ -33,6 +33,7 @@ import { InstagramIcon, WhatsAppIcon, YouTubeIcon } from "./social-icons"
 import { IdentityCheckCard } from "./identity-check"
 import { LocationPicker } from "./location-picker"
 import { PracticeGlyph } from "@/components/practice-glyph"
+import { PayPreview, sampleRequest } from "@/components/pay/pay-preview"
 import { PhonePreview } from "./editor-with-preview"
 import { QualificationsEditor, stillVerified, toDraft, type QualificationDraft } from "./qualifications-editor"
 import { PublicProfileView } from "./public-profile"
@@ -62,7 +63,7 @@ function tidySocials(s: Basics["socials"]): Socials {
 
 export function ProfileEditor({
   handle: initialHandle, currency, published: initialPublished, basics: initialBasics, services, form,
-  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan, domain: initialDomain, design = false,
+  theme: initialTheme, qualifications: initialQualifications, identity, offers, plan, domain: initialDomain, design = false, paymentNote = null,
 }: {
   handle: string
   currency: string
@@ -72,6 +73,8 @@ export function ProfileEditor({
   services: BillingService[]
   form: PublicProfile["form"]
   theme: ProfileTheme
+  /** The coach's note on payment pages, for the preview of one. */
+  paymentNote?: string | null
   qualifications: SavedQualification[]
   identity: IdentityCheck
   /** What the practice coaches: its tag suggestions come first. */
@@ -93,6 +96,7 @@ export function ProfileEditor({
   const [theme, setTheme] = useState(initialTheme)
   const [quals, setQuals] = useState<QualificationDraft[]>(() => initialQualifications.map(toDraft))
   const [requesting, setRequesting] = useState<string | null>(null)
+  const [view, setView] = useState<"profile" | "form" | "pay">("profile")
   const [tab, setTab] = useState<"content" | "design">(design ? "design" : "content")
   const [copied, setCopied] = useState(false)
   const [handle, setHandle_] = useState(initialHandle)
@@ -166,7 +170,7 @@ export function ProfileEditor({
       name: b.name, headline: opt(b.headline), bio: opt(b.bio), location: opt(b.location), offers_online: b.online, accepting_clients: b.accepting, specialisms: b.specialisms,
       links: b.links.filter((l) => l.label.trim() || l.url.trim()), booking_url: opt(b.booking_url), logo_url: opt(b.logo_url),
       socials: tidySocials(b.socials),
-      profile_accent: theme.accent, profile_background: theme.background, profile_button_shape: theme.button_shape,
+      profile_appearance: theme.appearance, profile_accent: theme.accent, profile_background: theme.background, profile_button_shape: theme.button_shape,
       profile_button_fill: theme.button_fill, profile_font: theme.font, profile_cover_url: theme.cover_url, profile_page_color: theme.page_color, profile_page_pattern: theme.page_pattern, profile_powered_by: theme.powered_by,
     })
     if (res.error) return void toast.error(res.error)
@@ -316,7 +320,26 @@ export function ProfileEditor({
       </Popover>
     </div>
   )
-  const phone = <PhonePreview bar={bar}><PublicProfileView p={preview} preview /></PhonePreview>
+  // The design covers what clients are sent too, so the preview can show it there while it's being picked.
+  const views = [["profile", "Profile"], ...(preview.form ? [["form", "Enquiry form"] as const] : []), ["pay", "Payment page"]] as const
+  const showing = tab === "design" && views.some(([v]) => v === view) ? view : "profile"
+  const phone = (
+    <div className="flex h-full flex-col gap-3">
+      {tab === "design" ? (
+        <div className="flex shrink-0 rounded-lg bg-muted p-0.5 in-data-[slot=sheet-content]:bg-background" role="tablist" aria-label="Preview of">
+          {views.map(([v, label]) => (
+            <button key={v} type="button" role="tab" aria-selected={showing === v} onClick={() => setView(v)}
+              className={cn("flex-1 rounded-md py-1 text-xs font-medium whitespace-nowrap", showing === v ? "bg-background shadow-xs in-data-[slot=sheet-content]:bg-muted" : "text-muted-foreground hover:text-foreground")}>
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {showing === "pay"
+        ? <PayPreview className="h-auto max-h-[calc(100dvh-19.75rem)] min-h-0 flex-1" request={sampleRequest({ practice: { name: preview.name, logo_url: preview.logo_url }, theme: preview.theme, note: paymentNote }, currency)} />
+        : <PhonePreview bar={bar} className={cn("h-auto min-h-0 flex-1", tab === "design" && "max-h-[calc(100dvh-19.75rem)]")}><PublicProfileView key={showing} p={preview} preview step={showing} /></PhonePreview>}
+    </div>
+  )
 
   return (
     <div className="@container">
@@ -483,6 +506,7 @@ export function ProfileEditor({
             </>
           ) : (
             <Card title="Design">
+              <p className="-mt-1 text-sm text-muted-foreground">Used on your profile and every page you send clients.</p>
               <BrandingEditor theme={theme} onChange={editTheme} />
               <div className="mt-2 grid gap-4 border-t border-hairline pt-4">
                 <OwnDomainRow domain={domain} plan={plan} onOpen={openDomain} />
@@ -507,7 +531,7 @@ export function ProfileEditor({
       {/* …otherwise behind a Preview button */}
       <Sheet>
         <SheetTrigger asChild>
-          <Button className={cn("fixed left-1/2 z-20 -translate-x-1/2 rounded-full shadow-card @3xl:hidden", dirty ? "bottom-20" : "bottom-5")}><Eye /> Preview <span className={cn("size-1.5 rounded-full", published ? "bg-emerald-400" : "bg-white/40")} /> <span className="font-normal opacity-80">{published ? "Live" : "Hidden"}</span></Button>
+          <Button className={cn("fixed left-1/2 z-20 -translate-x-1/2 rounded-full shadow-card @3xl:hidden", dirty ? "bottom-20 max-md:bottom-36" : "bottom-5 max-md:bottom-20")}><Eye /> Preview <span className={cn("size-1.5 rounded-full", published ? "bg-emerald-400" : "bg-white/40")} /> <span className="font-normal opacity-80">{published ? "Live" : "Hidden"}</span></Button>
         </SheetTrigger>
         <SheetContent side="bottom" className="h-[92dvh] rounded-t-2xl bg-muted p-4 pt-10">
           <SheetTitle className="sr-only">Preview</SheetTitle>

@@ -6,13 +6,15 @@ import { PlanClients } from "@/components/programs/plan-clients"
 import { PlanEditor } from "@/components/nutrition/plan-editor"
 import { Skeleton } from "@/components/ui/skeleton"
 import { listReading } from "@/lib/data/content"
+import { listSupplements } from "@/lib/data/supplements"
 import { getPlan } from "@/lib/data/programs"
 import { getScope } from "@/lib/dal"
+import { toOffers } from "@/lib/offers"
 import { updatePlan } from "../actions"
 
 export const metadata: Metadata = { title: "Nutrition plan" }
 
-const CRUMBS = [{ label: "Nutrition", href: "/nutrition" }, { label: "Food", href: "/nutrition" }]
+const CRUMBS = [{ label: "Nutrition", href: "/nutrition" }]
 
 export default function Page({ params }: PageProps<"/nutrition/[id]">) {
   return (
@@ -25,14 +27,14 @@ export default function Page({ params }: PageProps<"/nutrition/[id]">) {
 async function Plan({ params }: { params: PageProps<"/nutrition/[id]">["params"] }) {
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound()
-  const [data, library, { workspace }] = await Promise.all([getPlan(id), listReading(), getScope()])
+  const [data, library, supplements, { workspace }] = await Promise.all([getPlan(id), listReading(), listSupplements(), getScope()])
   if (!data) notFound()
   return (
     <>
       <PageHeader crumbs={CRUMBS} title={data.plan.name} />
       <PageBody>
         <PlanEditor
-          key={id} action={updatePlan.bind(null, id)} plan={data.plan} library={library} practice={{ name: workspace.name, accent: workspace.profile_accent }}
+          key={id} action={updatePlan.bind(null, id)} plan={data.plan} library={library} supplements={supplements} offers={toOffers(workspace.coaches)} practice={{ name: workspace.name, accent: workspace.profile_accent }}
           aside={<PlanClients planId={id} onPlan={data.onPlan} clients={data.clients} />}
         />
       </PageBody>

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
-import { addNotes, addStack, byTimeOfDay, countUses, doseLine, fromTemplate, GROUPS, Items, libraryFor, matches, newItem, parseDose, PLAN_TEMPLATES, readMore, toItems, usualUnit } from "@/lib/supplements"
+import { addNotes, addStack, byTimeOfDay, countUses, doseLine, fromTemplate, GROUPS, Items, libraryFor, matches, newItem, onNewPlan, parseDose, PLAN_TEMPLATES, readMore, toItems, usualUnit } from "@/lib/supplements"
 import { gramsFor, NUTRITION_TEMPLATES } from "@/lib/nutrition-templates"
+import { needsLabel, suppliedBy, supplementNotes, towards } from "@/lib/supplement-nutrients"
 import { INFO } from "@/lib/supplement-info"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
 
@@ -83,6 +84,52 @@ describe("a list of supplements", () => {
   })
 })
 
+describe("supplements and targets", () => {
+  const take = (id: string, dose: string, more = {}) => ({ ...newItem({ id, name: id }), dose, ...more })
+  it("count known doses, in the target's unit", () => {
+    const s = suppliedBy([take("iron", "14 mg"), take("vitamin-d", "400 IU"), take("iodine", "0.15 mg"), take("magnesium", "0.1 g", { often: "twice" }), take("selenium", "70 mcg", { often: "weekly" })])
+    expect(s.iron).toEqual({ total: 14, from: ["iron"] })
+    expect(s.vitamin_d?.total).toBe(10)
+    expect(s.iodine?.total).toBeCloseTo(150)
+    expect(s.magnesium?.total).toBeCloseTo(200)
+    expect(s.selenium?.total).toBeCloseTo(10)
+  })
+  it("don't guess", () => {
+    expect(suppliedBy([take("iron", ""), take("multivitamin", "1 g"), take("zinc", "10 mg", { often: "training" }), take("zinc", "5 IU"), take("whey-protein", "30 g")])).toEqual({})
+    expect(["multivitamin", "their-own", "iron"].map(needsLabel)).toEqual([true, true, false])
+    const multi = take("multivitamin", "", { contains: [{ n: "iron", v: 6 }] })
+    expect(Items.safeParse([multi]).success).toBe(true)
+    expect(suppliedBy([multi, take("iron", "14 mg")]).iron).toEqual({ total: 20, from: ["multivitamin", "iron"] })
+  })
+  it("say what's left to find in food", () => {
+    const s = suppliedBy([take("iron", "14 mg")])
+    expect(towards("iron", 14.8, s)).toBe("14mg a day from iron, leaving 0.8mg from food.")
+    expect(towards("iron", 8.7, s)).toBe("14mg a day from iron, which covers it.")
+    expect(towards("zinc", 7, s)).toBeNull()
+  })
+  it("flag too much, and what to take apart", () => {
+    expect(supplementNotes([take("iron", "17 mg"), take("vitamin-d", "4000 IU")])).toEqual([])
+    expect(supplementNotes([take("iron", "65 mg", { often: "training" })])[0]).toMatch(/^Iron comes to 65mg a day\. The NHS advises 17mg or less/)
+    expect(supplementNotes([take("iron", "14 mg", { when: "morning" }), take("calcium", "500 mg", { when: "evening" })])).toEqual([])
+    expect(supplementNotes([take("iron", "14 mg", { when: "morning" }), take("calcium", "500 mg")])).toHaveLength(1)
+  })
+})
+
+describe("changing plan", () => {
+  it("never drops or swaps what a client takes without asking", () => {
+    expect(onNewPlan(null, [], [creatine])).toBe("leave")
+    expect(onNewPlan([], [creatine], [fish])).toBe("follow")
+    expect(onNewPlan([creatine], [], [])).toBe("leave")
+    // They were following their old plan, so what was in it becomes theirs.
+    expect(onNewPlan(null, [creatine], [])).toEqual({ items: [creatine] })
+    expect(onNewPlan(null, [creatine], [creatine])).toBe("leave")
+    expect(onNewPlan([creatine], [], [fish])).toBe("ask")
+    expect(onNewPlan(null, [creatine], [fish], "keep")).toEqual({ items: [creatine] })
+    expect(onNewPlan([{ ...creatine, dose: "3 g" }], [], [creatine, fish], "add")).toEqual({ items: [{ ...creatine, dose: "3 g" }, fish] })
+    expect(onNewPlan([creatine], [], [fish], "replace")).toBe("follow")
+  })
+})
+
 describe("a client's supplements", () => {
   let db: TestDb, ws: string, client: string, token: string, otherWs: string
   type Shared = { plan: { name: string } | null; supplements: { items: unknown[]; answer: string | null; answer_note: string | null } | null }
@@ -131,6 +178,25 @@ describe("a client's supplements", () => {
     await one(COACH, "update public.client_supplements set items = $1", [JSON.stringify([creatine])])
     await one(COACH, "update public.clients set status = 'archived'")
     expect(await shared()).toBeNull()
+    await expect(answer("most")).rejects.toThrow(/not found/)
+  })
+
+  it("come from their plan until they have their own", async () => {
+    await one(COACH, "update public.clients set status = 'active'")
+    await one(COACH, "delete from public.client_supplements")
+    const plan = await one<{ id: string }>(COACH, "insert into public.nutrition_plans (workspace_id, name, supplements) values ($1, 'Basics', $2) returning id", [ws, JSON.stringify([fish])])
+    expect(await shared()).toBeNull()
+    await one(COACH, "insert into public.client_nutrition (workspace_id, client_id, nutrition_plan_id) values ($1, $2, $3)", [ws, client, plan.id])
+    expect(await shared()).toMatchObject({ plan: { name: "Basics" }, supplements: { items: [fish], answer: null } })
+    // Their answer is saved without giving them a list of their own, so they still follow the plan.
+    expect(await answer("some", "Tastes fishy")).toBe(true)
+    await one(COACH, "update public.nutrition_plans set supplements = $1", [JSON.stringify([fish, creatine])])
+    expect((await shared())?.supplements).toMatchObject({ items: [fish, creatine], answer: "some" })
+    await one(COACH, "update public.client_supplements set items = $1", [JSON.stringify([creatine])])
+    expect((await shared())?.supplements?.items).toEqual([creatine])
+    // An empty list of their own isn't the same as following the plan.
+    await one(COACH, "update public.client_supplements set items = '[]'")
+    expect((await shared())?.supplements).toBeNull()
     await expect(answer("most")).rejects.toThrow(/not found/)
   })
 })

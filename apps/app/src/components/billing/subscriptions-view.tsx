@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cancelSubscription, setSubscriptionPaused } from "@/app/(app)/billing/actions"
+import type { PayPractice } from "@/lib/pay"
 import type { BankDetails } from "@/lib/banks"
 import { formatMoney } from "@/lib/format"
 import { INTERVAL_NOUN, monthlyPence, type Interval, type SubscriptionStatus } from "@/lib/subscriptions"
@@ -33,8 +34,8 @@ const STATUS: Record<SubscriptionStatus, { label: string; className: string }> =
 }
 
 /** Billing's Subscriptions tab: everyone paying every week, 4 weeks or month, and what's due next. */
-export function SubscriptionsView({ subscriptions, clients, services, currency, stripeReady, bank }: {
-  subscriptions: Subscription[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null
+export function SubscriptionsView({ subscriptions, clients, services, currency, stripeReady, bank, practice }: {
+  subscriptions: Subscription[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: PayPractice
 }) {
   const [filter, setFilter] = useState<"current" | "cancelled">("current")
   const [creating, setCreating] = useState(false)
@@ -78,7 +79,7 @@ export function SubscriptionsView({ subscriptions, clients, services, currency, 
       )}
 
       {creating ? (
-        <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank}
+        <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} practice={practice}
           defaultClient={null} defaultRepeat="month" onClose={() => setCreating(false)} />
       ) : null}
     </div>

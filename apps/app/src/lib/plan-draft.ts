@@ -1,6 +1,7 @@
 import type { NutritionTemplate } from "@/lib/nutrition-templates"
 import { nutrient, type Nutrient } from "@/lib/nutrients"
 import { toExtras, type Extras, type FoodLine, type FoodList } from "@/lib/plan-extras"
+import { toItems, type SupplementItem } from "@/lib/supplements"
 import type { Tables } from "@/lib/supabase/types"
 import type { Meal } from "@/lib/nutrition"
 
@@ -9,19 +10,21 @@ export type TargetRow = { n: Nutrient; min: string; max: string; between: boolea
 export type PlanDraft = {
   name: string; calories: string; protein_g: string; carbs_g: string; fat_g: string; notes: string; is_template: boolean
   targets: TargetRow[]
-  detailed: boolean; hide_numbers: boolean
+  detailed: boolean; hide_numbers: boolean; no_diary: boolean
+  supplements: SupplementItem[]
   // The parts a coach chooses to add. Undefined until they do.
   meals?: Record<Meal, string[]>; foods?: Record<FoodList, FoodLine[]>; content?: string[]; link?: string
 }
 
-export function toDraft(plan?: Tables<"nutrition_plans">, template?: NutritionTemplate): PlanDraft {
+export function toDraft(plan?: Tables<"nutrition_plans">, template?: NutritionTemplate, start?: Partial<PlanDraft>): PlanDraft {
   const e = plan ? toExtras(plan.extras) : template?.extras ?? {}
   return {
     name: plan?.name ?? template?.name ?? "", notes: plan?.notes ?? "", is_template: plan?.is_template ?? false,
     calories: plan?.calories?.toString() ?? "", protein_g: plan?.protein_g?.toString() ?? "", carbs_g: plan?.carbs_g?.toString() ?? "", fat_g: plan?.fat_g?.toString() ?? "",
     targets: (e.targets ?? []).map((t) => ({ n: t.n, min: t.min?.toString() ?? "", max: t.max?.toString() ?? "", between: t.min != null && t.max != null })),
-    detailed: Boolean(e.detailed), hide_numbers: Boolean(e.hide_numbers),
-    meals: e.meals, foods: e.foods, content: e.content, link: plan?.link_url ?? undefined,
+    detailed: Boolean(e.detailed), hide_numbers: Boolean(e.hide_numbers), no_diary: Boolean(e.no_diary),
+    supplements: toItems(plan?.supplements),
+    meals: e.meals, foods: e.foods, content: e.content, link: plan?.link_url ?? undefined, ...start,
   }
 }
 
@@ -40,7 +43,7 @@ export function draftExtras(d: PlanDraft): Extras {
   const meals = d.meals && { breakfast: said(d.meals.breakfast), lunch: said(d.meals.lunch), dinner: said(d.meals.dinner), snacks: said(d.meals.snacks) }
   return {
     ...(targets.length ? { targets } : {}), ...(foods ? { foods } : {}), ...(meals ? { meals } : {}), ...(d.content ? { content: d.content } : {}),
-    ...(d.detailed ? { detailed: true, hide_numbers: d.hide_numbers } : {}),
+    ...(d.no_diary ? { no_diary: true } : d.detailed ? { detailed: true, hide_numbers: d.hide_numbers } : {}),
   }
 }
 
@@ -50,6 +53,7 @@ export function draftForm(d: PlanDraft) {
   for (const k of ["name", "calories", "protein_g", "carbs_g", "fat_g", "notes"] as const) f.set(k, d[k])
   f.set("link_url", d.link ?? "")
   if (d.is_template) f.set("is_template", "on")
+  f.set("supplements", JSON.stringify(d.supplements))
   f.set("extras", JSON.stringify(draftExtras(d)))
   return f
 }

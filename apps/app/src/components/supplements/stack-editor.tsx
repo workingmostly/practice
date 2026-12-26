@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Loader2, MoreHorizontal, Trash2, UserPlus } from "lucide-react"
+import { Loader2, MoreHorizontal, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { deleteStack, saveStack } from "@/app/(app)/nutrition/supplements/actions"
 import { PageBody, PageHeader } from "@/components/page-header"
@@ -13,19 +13,17 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { Stack } from "@/lib/data/supplements"
 import type { OwnSupplement, SupplementItem } from "@/lib/supplements"
-import { AssignPlan } from "./assign-plan"
 import { SupplementsEditor } from "./supplements-editor"
 
 const BLANK = { name: "", items: [] }
 
-/** Makes or changes a supplement plan, and assigns it to clients. */
-export function StackEditor({ stack, start: first = BLANK, own, uses, clients }: { stack?: Stack; /** What a new one starts with. */ start?: { name: string; items: SupplementItem[] }; own: OwnSupplement[]; uses: Record<string, number>; clients: { id: string; name: string }[] }) {
+/** Makes or changes a supplement set. */
+export function StackEditor({ stack, start: first = BLANK, own, uses }: { stack?: Stack; /** What a new one starts with. */ start?: { name: string; items: SupplementItem[] }; own: OwnSupplement[]; uses: Record<string, number> }) {
   const router = useRouter()
   const [name, setName] = useState(stack?.name ?? first.name)
   const [items, setItems] = useState(stack?.items ?? first.items)
   const [notes, setNotes] = useState(stack?.notes ?? "")
   const [saved, setSaved] = useState(() => JSON.stringify([stack?.name ?? first.name, stack?.items ?? first.items, stack?.notes ?? ""]))
-  const [giving, setGiving] = useState(false)
   const [pending, run] = useTransition()
   const now = JSON.stringify([name, items, notes])
   const dirty = now !== saved
@@ -41,25 +39,25 @@ export function StackEditor({ stack, start: first = BLANK, own, uses, clients }:
     <>
       <PageHeader
         crumbs={[{ label: "Nutrition", href: "/nutrition" }, { label: "Supplements", href: "/nutrition?tab=supplements" }]}
-        title={stack?.name ?? "New plan"}
+        title={stack?.name ?? "New set"}
         actions={stack ? (
           <>
-            {/* Clients get what's on screen, so save any changes on the way. */}
-            <Button size="sm" disabled={pending} onClick={() => run(async () => { if (!dirty || await save()) setGiving(true) })}><UserPlus /> Assign</Button>
+            {/* The plan starts with what's on screen, so save any changes on the way. */}
+            <Button size="sm" variant="outline" disabled={pending} onClick={() => run(async () => { if (!dirty || await save()) router.push(`/nutrition/new?set=${stack.id}`) })}><Plus /> New plan with this</Button>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label="Options"><MoreHorizontal /></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button size="icon-sm" variant="outline" aria-label="Options"><MoreHorizontal /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   variant="destructive"
                   onSelect={() => {
-                    if (!confirm("Delete this plan? Clients you've assigned it to keep their supplements.")) return
+                    if (!confirm("Delete this set? Plans and clients that have it keep their supplements.")) return
                     run(async () => {
                       const res = await deleteStack(stack.id)
                       if (res.error) toast.error(res.error)
-                      else { toast.success("Plan deleted"); router.replace("/nutrition?tab=supplements") }
+                      else { toast.success("Set deleted"); router.replace("/nutrition?tab=supplements") }
                     })
                   }}
-                ><Trash2 /> Delete plan</DropdownMenuItem>
+                ><Trash2 /> Delete set</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </>
@@ -73,8 +71,8 @@ export function StackEditor({ stack, start: first = BLANK, own, uses, clients }:
             run(async () => {
               const id = await save()
               if (!id) return
-              toast.success(stack ? "Plan saved" : "Saved to your plans")
-              // Back to where it now sits, ready to assign.
+              toast.success(stack ? "Set saved" : "Saved to your sets")
+              // Back to where it now sits, ready to use.
               if (!stack) {
                 router.replace("/nutrition?tab=supplements")
                 // This page is kept in case they come back, so leave it as they'd expect to find it.
@@ -93,11 +91,10 @@ export function StackEditor({ stack, start: first = BLANK, own, uses, clients }:
             <Textarea id="stack-notes" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Where to buy them, what to look for…" />
           </div>
           <Button type="submit" disabled={pending || !items.length || (Boolean(stack) && !dirty)} className="justify-self-start">
-            {pending ? <Loader2 className="animate-spin" /> : null} {stack ? "Save" : "Create plan"}
+            {pending ? <Loader2 className="animate-spin" /> : null} {stack ? "Save" : "Create set"}
           </Button>
         </form>
       </PageBody>
-      {giving && stack ? <AssignPlan plan={{ id: stack.id, name }} clients={clients} onClose={() => setGiving(false)} /> : null}
     </>
   )
 }

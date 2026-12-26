@@ -2,6 +2,7 @@ import "server-only"
 import { getScope } from "@/lib/dal"
 import type { ContactDetails } from "@/lib/clients"
 import { env } from "@/lib/env"
+import { toSession } from "@/lib/conditioning"
 import type { SavedDay } from "@/lib/exercises/convert"
 import { programBalance } from "./balance"
 
@@ -11,7 +12,7 @@ export async function listPrograms() {
   const { supabase, wsId } = await getScope()
   const { data } = await supabase
     .from("programs")
-    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(name, position, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset)), client_programs(is_current, clients(id, name, avatar_url))")
+    .select("id, name, weeks, is_template, archived_at, updated_at, program_days(name, position, session, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset)), client_programs(is_current, clients(id, name, avatar_url))")
     .eq("workspace_id", wsId)
     .order("updated_at", { ascending: false })
   return (data ?? []).map((p) => ({
@@ -23,6 +24,7 @@ export async function listPrograms() {
     days: p.program_days.length,
     dayNames: [...p.program_days].sort((a, b) => a.position - b.position).map((d) => d.name),
     balance: programBalance(p.program_days as SavedDay[]),
+    sessions: p.program_days.flatMap((d) => (d.session ? [toSession(d.session)] : [])),
     clients: p.client_programs.filter((c) => c.is_current && c.clients).map((c) => c.clients as Person),
   }))
 }
@@ -31,7 +33,7 @@ export async function getProgram(id: string) {
   const { supabase, wsId } = await getScope()
   const { data: program } = await supabase
     .from("programs")
-    .select("*, program_days(id, position, name, strong_url, strong_for, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset))")
+    .select("*, program_days(id, position, name, session, strong_url, strong_for, program_exercises(position, name, sets, reps, load, rest, notes, exercise_id, measure, set_list, rest_seconds, superset))")
     .eq("workspace_id", wsId)
     .eq("id", id)
     .maybeSingle()

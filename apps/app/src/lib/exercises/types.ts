@@ -1,3 +1,5 @@
+import type { Session } from "@/lib/conditioning"
+
 /**
  * The exercise library and the shape of a training plan's days.
  * Equipment, muscles and how an exercise is measured follow Hevy's own categories (plus cable, which
@@ -54,6 +56,8 @@ export type PlanDay = {
   exercises: PlanExercise[]
   /** Its link in Strong, and what the day held when it was added. See lib/strong.ts. */
   strong?: { url: string; print: string } | null
+  /** A run, ride or swim, in place of exercises. */
+  session?: Session | null
 }
 
 export const SET_KINDS: Record<SetKind, { label: string; short: string }> = {

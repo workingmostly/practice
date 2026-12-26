@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
+import { DoneSchema, SessionSchema } from "@/lib/conditioning"
 import { getScope } from "@/lib/dal"
 import { guideFor } from "@/lib/exercises/guides"
 import { EXERCISES } from "@/lib/exercises/library"
 import { strongLink } from "@/lib/strong"
-import { BLANK, isStarter, starterDays } from "@/lib/starter-programs"
+import { toOffers } from "@/lib/offers"
+import { BLANK, BLANK_SESSION, isStarter, starterDays } from "@/lib/starter-programs"
 
 export type FormState = { error?: string; ok?: boolean } | null
 
@@ -36,7 +38,7 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
   const weeks = int(form.get("weeks"))
   if (weeks !== null && (Number.isNaN(weeks) || weeks < 1 || weeks > 52)) return { error: "Weeks should be between 1 and 52." }
   const template = blank(form.get("template_id"))
-  const { supabase, wsId } = await getScope()
+  const { supabase, wsId, workspace } = await getScope()
 
   let id: string
   if (template) {
@@ -52,7 +54,8 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
       .single()
     if (error || !data) return { error: "Couldn't create the plan. Try again." }
     id = data.id
-    await supabase.rpc("save_program_days", { p_program: id, p_days: starterDays(isStarter(starter) ? starter : BLANK) })
+    const days = starterDays(starter !== BLANK && isStarter(starter) ? starter : toOffers(workspace.coaches).includes("strength") ? BLANK : BLANK_SESSION)
+    await supabase.rpc("save_program_days", { p_program: id, p_days: days })
   }
   revalidatePath("/training")
   redirect(`/training/${id}`)
@@ -85,6 +88,7 @@ const SaveDays = z.array(z.object({
   strong_url: z.string().max(500).refine((u) => strongLink(u) === u).nullish(),
   strong_for: short(40).nullish(),
   exercises: z.array(SaveExercise).max(40),
+  session: SessionSchema.nullish(),
 })).max(14)
 export type SaveDaysInput = z.input<typeof SaveDays>
 
@@ -132,7 +136,7 @@ export async function deleteProgram(id: string) {
   redirect("/training")
 }
 
-/** Puts these clients on the program, ending whatever program they were on. */
+/** Puts these clients on the program, ending whichever one they were on. */
 export async function assignProgramTo(programId: string, clientIds: string[]) {
   const { supabase, wsId } = await getScope()
   const today = new Date().toISOString().slice(0, 10)
@@ -165,6 +169,7 @@ const Log = z.object({
     name: z.string().trim().min(1).max(120),
     measure: z.enum(["weight_reps", "reps_only", "bodyweight_reps", "duration", "distance_duration", "weight_duration"]),
     sets: z.array(LogSet).max(30),
+    session: DoneSchema.optional(),
   })).max(40),
 })
 export type LogInput = z.input<typeof Log>

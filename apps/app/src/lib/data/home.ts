@@ -2,7 +2,7 @@ import "server-only"
 import { PRACTICE_EVENTS } from "@/lib/practice-events"
 import { getScope, getUser } from "@/lib/dal"
 import { formatWhen, periodStarts } from "@/lib/format"
-import { coachesTraining, toOffers } from "@/lib/offers"
+import { coachesFood, coachesTraining, toOffers } from "@/lib/offers"
 import { bucket, cumulative, monthStarts, trend, weekStarts } from "@/lib/trends"
 
 const WEEKS = 8
@@ -44,7 +44,8 @@ export async function getHome() {
     supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
   ])
   // Nutrition-only practices are asked for a nutrition plan instead of a training plan.
-  const training = coachesTraining(toOffers(workspace.offers))
+  const offers = toOffers(workspace.coaches)
+  const training = coachesTraining(offers)
 
   const sum = (rows: { amount_pence: number }[] | null) => (rows ?? []).reduce((t, r) => t + r.amount_pence, 0)
   const sessions = weekSessions.data ?? []
@@ -104,7 +105,7 @@ export async function getHome() {
         key: "program", label: "Build a training plan", description: "Start from a template, then make it yours.",
         cta: "New training plan", done: (programCount.count ?? 0) > 0, href: "/training", logos: [] as string[],
       } : {
-        key: "nutrition", label: "Create a nutrition plan", description: "Set calorie and macro targets for your clients.",
+        key: "nutrition", label: "Create a nutrition plan", description: coachesFood(offers) ? "Set daily targets for your clients." : "Set what your clients take, and when.",
         cta: "New nutrition plan", done: (planCount.count ?? 0) > 0, href: "/nutrition", logos: [] as string[],
       },
       {

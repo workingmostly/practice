@@ -1,13 +1,13 @@
 import {
-  Blocks, CalendarDays, CreditCard, Dumbbell, House, IdCard, Inbox, LibraryBig, Salad, Users,
+  Blocks, CalendarDays, CreditCard, House, IdCard, Inbox, LibraryBig, Salad, Users, Activity,
   type LucideIcon,
 } from "lucide-react"
-import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
+import { meets, type Needs, type Offers } from "@/lib/offers"
 
 export type NavKey = "home" | "inbox" | "clients" | "calendar" | "training" | "nutrition" | "content" | "apps" | "profile" | "billing"
 
 /** `needs`: only shown to practices that coach it (see lib/offers). */
-export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon; needs?: "training" | "nutrition" }
+export type NavItem = { key: NavKey; href: string; label: string; icon: LucideIcon; needs?: Needs }
 
 /**
  * In order of how often a coach goes there. The first group has no heading: Home, Inbox and Calendar are
@@ -27,7 +27,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
     label: "Coaching",
     items: [
       { key: "clients", href: "/clients", label: "Clients", icon: Users },
-      { key: "training", href: "/training", label: "Training", icon: Dumbbell, needs: "training" },
+      { key: "training", href: "/training", label: "Training", icon: Activity, needs: "training" },
       { key: "nutrition", href: "/nutrition", label: "Nutrition", icon: Salad, needs: "nutrition" },
       { key: "content", href: "/content", label: "Content", icon: LibraryBig },
       { key: "apps", href: "/apps", label: "Apps", icon: Blocks },
@@ -44,8 +44,7 @@ export const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
 
 export const ALL_NAV = NAV_GROUPS.flatMap((g) => g.items)
 
-export const showsItem = (item: NavItem, offers: Offers) =>
-  item.needs === "training" ? coachesTraining(offers) : item.needs === "nutrition" ? coachesNutrition(offers) : true
+export const showsItem = (item: NavItem, offers: Offers) => meets(offers, item.needs)
 
 /** Bottom tab bar on phones; everything else lives under "More". */
 export const MOBILE_TABS: NavKey[] = ["home", "inbox", "clients", "calendar"]

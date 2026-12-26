@@ -16,7 +16,7 @@ import { NotificationChoices, ThisDevice } from "@/components/notifications/noti
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
+import { nutritionAppsFor, trainingAppsFor, isSoon } from "@/lib/clients"
 import { getScope, getUser } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
 import { stripeConfigured } from "@/lib/stripe"
@@ -27,7 +27,8 @@ import { formatDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { toSettings } from "@/lib/notifications"
 import { hasDevices, pushConfigured } from "@/lib/notify"
-import { coachesNutrition, coachesTraining, toOffers, type Offers } from "@/lib/offers"
+import { toOffers, type Offers } from "@/lib/offers"
+import { savedTheme } from "@/lib/profile-theme"
 import { defaultWaiver, type Question } from "@/lib/waivers"
 
 export const metadata: Metadata = { title: "Settings" }
@@ -103,7 +104,7 @@ async function General() {
       <Section id="practice" title="Practice">
         <PracticeImage owner={owner} name={workspace.name} url={workspace.logo_url} />
         <div className="h-px bg-hairline" />
-        <BusinessForm owner={owner} initial={{ name: workspace.name, handle: workspace.handle, timezone: workspace.timezone, currency: workspace.currency, offers: toOffers(workspace.offers) }} />
+        <BusinessForm owner={owner} initial={{ name: workspace.name, handle: workspace.handle, timezone: workspace.timezone, currency: workspace.currency, coaches: toOffers(workspace.coaches) }} />
       </Section>
 
       <Section id="members" title="People" description="Inviting a team is coming later. For now each practice has one owner.">
@@ -148,10 +149,10 @@ async function Waiver() {
   if (error) throw new Error("Couldn't load the waiver")
   const initial = data
     ? { agreement: data.agreement, questions: data.questions as unknown as Question[], draw: data.draw_signature ?? false }
-    : { ...defaultWaiver(toOffers(workspace.offers)), draw: false }
+    : { ...defaultWaiver(toOffers(workspace.coaches)), draw: false }
   return (
     <Section id="waiver" title="Waiver" description="What clients answer and sign before they start. They each get a private link, on their profile under Clients.">
-      <WaiverSettings practice={workspace.name} initial={initial} live={Boolean(data)} owner={workspace.role === "owner"} />
+      <WaiverSettings practice={workspace.name} logo={workspace.logo_url} theme={savedTheme(workspace)} initial={initial} live={Boolean(data)} owner={workspace.role === "owner"} />
     </Section>
   )
 }
@@ -197,7 +198,7 @@ async function Connections() {
         </ul>
       </Section>
       <Section id="coaching" title="Training and nutrition" description="The apps your clients train and log food in.">
-        <ClientApps offers={toOffers(workspace.offers)} />
+        <ClientApps offers={toOffers(workspace.coaches)} />
       </Section>
     </div>
   )
@@ -205,7 +206,7 @@ async function Connections() {
 
 /** Every app clients can use, on one card: they're looked after in Apps, not here. */
 function ClientApps({ offers }: { offers: Offers }) {
-  const apps = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter((a) => a.icon)
+  const apps = [...trainingAppsFor(offers), ...nutritionAppsFor(offers)].filter((a) => a.icon)
   const ready = apps.filter((a) => !isSoon(a)).map((a) => a.label)
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border border-hairline p-4">

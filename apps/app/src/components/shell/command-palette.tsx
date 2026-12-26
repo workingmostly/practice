@@ -2,37 +2,37 @@
 
 import { use, useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowDown, ArrowUp, CornerDownLeft, Dumbbell, FileText, Link2, Loader2, Plus, Salad, User, UserPlus, X } from "lucide-react"
+import { ArrowDown, ArrowUp, CornerDownLeft, FileText, Link2, Loader2, Plus, Salad, User, UserPlus, Activity, X } from "lucide-react"
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator,
 } from "@/components/ui/command"
 import { DialogClose } from "@/components/ui/dialog"
 import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { ALL_NAV, showsItem } from "@/lib/nav"
-import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
+import { meets, type Needs, type Offers } from "@/lib/offers"
 import { searchWorkspace, type SearchResult } from "./actions"
 import { usePalette } from "./palette-context"
 import { cn } from "@/lib/utils"
 
 const KIND = {
   client: { icon: User, href: (id: string) => `/clients?client=${id}` },
-  program: { icon: Dumbbell, href: (id: string) => `/training/${id}` },
+  program: { icon: Activity, href: (id: string) => `/training/${id}` },
   nutrition: { icon: Salad, href: (id: string) => `/nutrition/${id}` },
   content: { icon: FileText, href: (id: string) => `/content/${id}` },
 } as const
 
-const ACTIONS: { label: string; icon: typeof Plus; href: string; shortcut?: string; needs?: "training" | "nutrition" }[] = [
+const ACTIONS: { label: string; icon: typeof Plus; href: string; shortcut?: string; needs?: Needs }[] = [
   { label: "Add client", icon: UserPlus, href: "/clients?new=1", shortcut: "C" },
   { label: "New training plan", icon: Plus, href: "/training?new=1", needs: "training" },
   { label: "New nutrition plan", icon: Plus, href: "/nutrition/new", needs: "nutrition" },
-  { label: "New supplement plan", icon: Plus, href: "/nutrition/supplements/new", needs: "nutrition" },
+  { label: "New supplement set", icon: Plus, href: "/nutrition/supplements/new", needs: "supplements" },
   { label: "Create payment link", icon: Link2, href: "/billing?new=1" },
   { label: "Add content", icon: FileText, href: "/content?new=1" },
 ]
 
 export function CommandPalette({ offers: offersPromise }: { offers: Promise<Offers> }) {
   const offers = use(offersPromise)
-  const actions = ACTIONS.filter((a) => (a.needs === "training" ? coachesTraining(offers) : a.needs === "nutrition" ? coachesNutrition(offers) : true))
+  const actions = ACTIONS.filter((a) => meets(offers, a.needs))
   const pages = ALL_NAV.filter((n) => showsItem(n, offers))
   const { open, setOpen } = usePalette()
   const router = useRouter()

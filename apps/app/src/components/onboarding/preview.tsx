@@ -1,10 +1,11 @@
 import { StatusPill } from "@/components/clients/status-pill"
-import { ArrowRight, CreditCard, House, IdCard, Inbox, CalendarDays, Blocks, Dumbbell, LibraryBig, Salad, Users, Plus } from "lucide-react"
+import { ArrowRight, CreditCard, House, IdCard, Inbox, CalendarDays, Blocks, Dumbbell, LibraryBig, Salad, Users, Plus, Activity, Flame, Footprints, Leaf } from "lucide-react"
 import { PracticeLogo } from "@practice/brand/logo"
 import { WorkspaceMark } from "@/components/shell/workspace-menu"
 import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
 import { TINTED, initials, tint } from "@/lib/format"
-import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
+import { coachesNutrition, coachesTraining, type Offer, type Offers } from "@/lib/offers"
+import { SupplementIcon } from "@/components/supplements/supplement-icon"
 import type { StepKey } from "@/lib/onboarding"
 import { SourceIcon } from "@/components/clients/import-parts"
 import type { FoundClient } from "@/lib/switching/read-clients"
@@ -96,14 +97,46 @@ function Apps({ offers, apps }: Props) {
   )
 }
 
+const PART = "grid transition-[grid-template-rows,opacity] duration-300 motion-reduce:transition-none"
+const Fold = ({ on, children }: { on: boolean; children: React.ReactNode }) => <div className={cn(PART, on ? "grid-rows-[1fr]" : "grid-rows-[0fr] opacity-0")}><div className="overflow-hidden">{children}</div></div>
+const Line = ({ icon, name, note }: { icon: React.ReactNode; name: string; note: string }) => (
+  <div className="flex h-10 items-center gap-3 border-t border-hairline px-4 text-[13px]"><span className="grid w-5 shrink-0 place-items-center text-muted-foreground">{icon}</span><span className="min-w-0 flex-1 truncate font-medium">{name}</span><span className="shrink-0 text-muted-foreground tabular-nums">{note}</span></div>
+)
+
+/** Step 2: what a client of theirs would be given, a part at a time as it's ticked. */
+function WhatTheyCoach({ offers }: { offers: Offers }) {
+  const has = (o: Offer) => offers.includes(o)
+  return (
+    <div className="p-5">
+      {!offers.length ? <p className="pt-32 text-center text-sm text-muted-foreground">Tick what you coach to see it here</p> : null}
+      <Fold on={coachesTraining(offers)}>
+        <div className="mb-3 rounded-xl border border-hairline">
+          <p className="flex items-center gap-2 px-4 py-3 text-sm font-semibold"><Activity className="size-4" />Training plan</p>
+          <Fold on={has("strength")}><Line icon={<Dumbbell className="size-4" />} name="Upper body" note="5 exercises" /></Fold>
+          <Fold on={has("conditioning")}><Line icon={<Footprints className="size-4" />} name="6 × 400 m" note="40 min" /></Fold>
+          <Fold on={has("strength")}><Line icon={<Dumbbell className="size-4" />} name="Lower body" note="6 exercises" /></Fold>
+        </div>
+      </Fold>
+      <Fold on={coachesNutrition(offers)}>
+        <div className="rounded-xl border border-hairline">
+          <p className="flex items-center gap-2 px-4 py-3 text-sm font-semibold"><Salad className="size-4" />Nutrition plan</p>
+          <Fold on={has("macros")}><Line icon={<Flame className="size-4" />} name="2,100 kcal" note="160g protein" /></Fold>
+          <Fold on={has("detail")}><Line icon={<Leaf className="size-4" />} name="Iron and fibre" note="Meal ideas" /></Fold>
+          <Fold on={has("supplements")}><Line icon={<SupplementIcon id="creatine" className="size-5" />} name="Creatine" note="5 g a day" /></Fold>
+        </div>
+      </Fold>
+    </div>
+  )
+}
+
 /** Every other step: the app itself, with their name, the menu they'll have and their first client. */
 function Window({ step, name: n, photo, offers, apps, client, from, clients }: Props) {
   const nav = [
     { icon: House, label: "Home" }, { icon: Inbox, label: "Inbox" }, { icon: CalendarDays, label: "Calendar" }, { icon: Users, label: "Clients" },
-    { icon: Dumbbell, label: "Training", off: !coachesTraining(offers), hot: true }, { icon: Salad, label: "Nutrition", off: !coachesNutrition(offers), hot: true },
+    { icon: Activity, label: "Training", off: !coachesTraining(offers), hot: true }, { icon: Salad, label: "Nutrition", off: !coachesNutrition(offers), hot: true },
     { icon: LibraryBig, label: "Content" }, { icon: Blocks, label: "Apps" }, { icon: IdCard, label: "Profile" }, { icon: CreditCard, label: "Billing" },
   ]
-  const active = step === "coaching" ? "Home" : "Clients"
+  const active = "Clients"
   const who = client.trim()
   return (
     <div className="flex h-[440px] w-full max-w-[620px] overflow-hidden rounded-2xl bg-sidebar p-1.5 shadow-card ring-1 ring-border">
@@ -124,7 +157,7 @@ function Window({ step, name: n, photo, offers, apps, client, from, clients }: P
       </div>
       <div className="min-w-0 flex-1 rounded-xl bg-background shadow-pane">
         <div className="flex h-[49px] items-center justify-between border-b border-hairline px-5 text-sm font-semibold">
-          {active}
+          {step === "coaching" ? "Your client’s plans" : active}
           {step === "switch" && from ? (
             <span key={from.key} className="flex animate-in items-center gap-2 text-xs font-normal text-muted-foreground duration-300 fade-in motion-reduce:animate-none">
               <SourceIcon source={from} className="size-6 rounded-md text-[10px]" />
@@ -134,10 +167,7 @@ function Window({ step, name: n, photo, offers, apps, client, from, clients }: P
           ) : null}
         </div>
         {step === "coaching" ? (
-          <div className="p-5">
-            <div className="grid grid-cols-2 gap-3">{[0, 1].map((i) => <div key={i} className="rounded-xl border border-hairline p-4"><Bar className="w-16" /><Bar className="mt-3 h-4 w-10" /></div>)}</div>
-            <div className="mt-3 rounded-xl border border-hairline p-4"><Bar className="w-20" />{[0, 1, 2].map((i) => <div key={i} className="mt-4 flex items-center gap-3"><span className="size-7 rounded-lg bg-foreground/6" /><Bar className="w-1/2" /></div>)}</div>
-          </div>
+          <WhatTheyCoach offers={offers} />
         ) : clients ? (
           // Everyone they're bringing, arriving one after another.
           <ul className="divide-y divide-hairline px-5">

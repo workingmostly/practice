@@ -2,12 +2,12 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { createClient as createSupabase } from "@supabase/supabase-js"
-import { WorkoutPlayer } from "@/components/training/workout-player"
+import { PlanPlayer } from "@/components/training/plan-player"
 import type { SavedDay } from "@/lib/exercises/convert"
 import { toPlayerDays } from "@/lib/data/workouts"
 import { env } from "@/lib/env"
 import type { Database } from "@/lib/supabase/types"
-import type { LogEntry } from "@/lib/workout-types"
+import type { LogEntry, WorkoutLog } from "@/lib/workout-types"
 import { logSharedWorkout } from "./actions"
 
 type Shared = {
@@ -42,13 +42,14 @@ async function Plan({ params }: Pick<PageProps<"/w/[token]">, "params">) {
   const last = Object.fromEntries(Object.entries(p.last ?? {}).map(([k, v]) => [Number(k), v]))
 
   return (
-    <WorkoutPlayer
+    <PlanPlayer
+      key={token}
       title={p.program.name}
       subtitle={`${p.client ? `${p.client}'s training` : "Your training"} · ${p.practice.name}`}
       days={toPlayerDays(p.days)}
       last={last}
       storageKey={`practice:workout:${token}`}
-      onSave={async (log) => {
+      onSave={async (log: WorkoutLog) => {
         "use server"
         return logSharedWorkout(token, log)
       }}

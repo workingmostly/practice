@@ -5,10 +5,16 @@ import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
 /**
  * Light or dark for the coach's side of Practice: their device's setting until they pick one from the menu.
- * Pages clients see (profiles, workouts, payments) are outside it and always light, as the coach designed them.
+ * A client's training and food diary follow their phone (ClientTheme, below). Profiles, payments, waivers and shared
+ * folders are light or dark as the coach picked for their profile (lib/profile-theme.ts).
  */
 export function AppTheme({ children }: { children: React.ReactNode }) {
   return <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange><TabIcon /><ShareTheme />{children}</NextThemesProvider>
+}
+
+/** The same for a client's training and food diary. There's no menu there, so it's whatever their phone is set to. */
+export function ClientTheme({ children }: { children: React.ReactNode }) {
+  return <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange><TabIcon />{children}</NextThemesProvider>
 }
 
 /**

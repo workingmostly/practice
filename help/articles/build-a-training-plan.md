@@ -2,8 +2,10 @@
 title: Build a training plan
 summary: Start from a template or a blank page, then set the days, exercises, sets and rest.
 keywords: program programme workout exercise superset rest rpe warm up drop set template builder duplicate custom exercise library
-related: give-a-client-their-plan, the-workout-player, use-strong
+related: give-a-client-their-plan, conditioning-plans, the-workout-player, use-strong
 ---
+A plan is made of days. Each one can be a workout, or a [run, ride or swim](conditioning-plans).
+
 ## Start one
 **From one of our templates.** Open [Training](app:/training), scroll to **Templates** and choose one to look through. Name your copy and choose **Use this template**.
 

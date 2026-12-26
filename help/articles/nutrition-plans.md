@@ -1,7 +1,7 @@
 ---
 title: Create a nutrition plan
 short: Nutrition plans
-summary: Set calories and macros, and add nutrients, foods, meals and guides if your clients need more.
+summary: Set calories and macros, and add supplements, nutrients, foods and meals if your clients need them.
 keywords: calories macros protein carbs fat targets meal plan recipes diet kcal fibre vitamins minerals micronutrients iron salt foods to avoid nutritionist dietitian
 related: the-food-diary, supplements, give-a-client-their-plan, share-content
 ---
@@ -22,7 +22,8 @@ If the macros don’t add up to your calorie target, Practice shows you what the
 Most plans only need calories and macros. If yours needs more, it’s all on the same page:
 
 - **Vitamins, fibre and more:** choose what to add, like fibre, salt or iron. Each starts from the UK daily amount, and you can change it.
-- **How they log food:** choose **Search for foods** and you [see their nutrients](the-food-diary#the-detailed-diary), not just macros.
+- **How they log food:** choose **Search for foods** and you [see their nutrients](the-food-diary#the-detailed-diary), not just macros. Choose **No food diary** if there’s nothing for them to log.
+- **Supplements:** [what to take](supplements), with the dose and when. They count towards your targets.
 - **Foods:** what to eat more of, have less of or avoid.
 - **Meal ideas:** options for breakfast, lunch, dinner and snacks. Your client picks one.
 - **Guides and documents:** anything from [Content](share-content), including our guides to different diets.

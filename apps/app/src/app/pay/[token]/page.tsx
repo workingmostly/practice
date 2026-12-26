@@ -3,8 +3,10 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import { PayPage } from "@/components/pay/pay-page"
+import { CoachPageLoading } from "@/components/profile/coach-page"
 import { cardConfigured } from "@/lib/checkout"
 import { formatAmount, type PaymentRequest } from "@/lib/pay"
+import { normaliseTheme } from "@/lib/profile-theme"
 import { publicSupabase } from "@/lib/supabase/public"
 
 const getRequest = cache(async (token: string): Promise<PaymentRequest | null> => {
@@ -13,7 +15,7 @@ const getRequest = cache(async (token: string): Promise<PaymentRequest | null> =
   const { data, error } = await publicSupabase().rpc("get_payment_request", { p_token: token })
   if (error) throw new Error(error.message)
   const r = data as PaymentRequest | null
-  return r && { ...r, card: r.card && cardConfigured() }
+  return r && { ...r, theme: normaliseTheme(r.theme), card: r.card && cardConfigured() }
 })
 
 /** The preview in WhatsApp and elsewhere: "Pay Jess Carter Coaching · £450.00". */
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/pay/[token]">): P
 /** Where a client pays a payment request. Whoever has the link can see it and pay; nothing else. */
 export default function Page({ params }: PageProps<"/pay/[token]">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[var(--brand-paper)]" />}>
+    <Suspense fallback={<CoachPageLoading />}>
       <Pay params={params} />
     </Suspense>
   )

@@ -7,8 +7,9 @@ import { PageHeader } from "@/components/page-header"
 import { NewProgram } from "@/components/programs/new-program"
 import { TemplateGallery } from "@/components/training/template-gallery"
 import { ArchivedPlans, NoPlans, PlanCard, PlanGrid, PlanPeople, YourPlans } from "@/components/plans/plan-cards"
-import { PlanBalance } from "@/components/training/plan-balance"
+import { PlanShares, daysText } from "@/components/training/plan-shares"
 import { templateBalances } from "@/lib/data/balance"
+import { getOffers } from "@/lib/nav-meta"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
@@ -16,26 +17,17 @@ import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
 export const metadata: Metadata = { title: "Training" }
 
 /**
- * Training: the coach's programs, their own templates, and Practice's ready-made templates to start from.
- * A program is a set of training days given to any number of clients; each day can be played in the gym.
+ * Training: the coach's plans, their own templates, and Practice's ready-made ones. A plan's days can be workouts, runs, rides
+ * and swims, or some of each.
  */
 export default function Page() {
   return (
     <>
-      <PageHeader
-        title="Training"
-        actions={
-          <Suspense fallback={<Button size="sm" disabled><Plus /> New plan</Button>}>
-            <NewProgramButton />
-          </Suspense>
-        }
-      />
+      <PageHeader title="Training" actions={<Suspense fallback={<Button size="sm" disabled><Plus /> New plan</Button>}><NewProgramButton /></Suspense>} />
       <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
-        <AppsCallout kind="training" />
-        <Suspense fallback={<GridSkeleton />}>
-          <Programs />
-        </Suspense>
-        <TemplateGallery balances={templateBalances()} />
+        <Suspense fallback={null}><Callout /></Suspense>
+        <Suspense fallback={<GridSkeleton />}><Programs /></Suspense>
+        <Suspense fallback={<GridSkeleton />}><Ready /></Suspense>
       </div>
     </>
   )
@@ -44,6 +36,9 @@ export default function Page() {
 async function NewProgramButton() {
   return <NewProgram templates={await listProgramTemplates()} />
 }
+
+const Callout = async () => <AppsCallout area="training" offers={await getOffers()} />
+const Ready = async () => <TemplateGallery balances={templateBalances()} offers={await getOffers()} />
 
 type Program = Awaited<ReturnType<typeof listPrograms>>[number]
 
@@ -71,7 +66,7 @@ function ProgramGrid({ items }: { items: Program[] }) {
           footer={p.isTemplate && !p.clients.length ? "Start new plans from it" : <PlanPeople clients={p.clients} />}
           action={p.days ? <Button asChild size="sm" variant="outline"><Link href={`/training/${p.id}/play`}><Play className="size-3" /> Play</Link></Button> : null}
         >
-          {p.balance.length ? <PlanBalance days={p.balance} label={`${p.days} day${p.days === 1 ? "" : "s"}`} /> : <p className="text-sm text-muted-foreground">No days yet</p>}
+          {p.days ? <PlanShares balance={p.balance} sessions={p.sessions} label={daysText(p.days, p.sessions)} /> : <p className="text-sm text-muted-foreground">Nothing in it yet</p>}
         </PlanCard>
       ))}
     </PlanGrid>

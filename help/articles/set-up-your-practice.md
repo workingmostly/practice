@@ -23,5 +23,9 @@ Once those are done, Home suggests a few more. Hide them if they’re not for yo
 - [Add some content](share-content), such as videos and guides you often send.
 - [Set up a waiver](set-up-a-waiver) for clients to sign before you train them.
 
-## Only coach one thing?
-In [Settings](app:/settings), change **What you coach** to Training or Nutrition, and the part you don’t need disappears from the menu. Nothing’s deleted, so you can switch back.
+## Choose what you coach
+In [Settings](app:/settings#coaching), under **What you coach**, tick what you do:
+- **Training:** strength, conditioning or both.
+- **Nutrition:** calories and macros, detailed nutrition, supplements, or any mix.
+
+The parts you don’t need disappear from the menu, plans, templates and apps. Nothing’s deleted, your clients keep their plans, and you can tick more whenever you like.

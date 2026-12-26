@@ -4,9 +4,9 @@ import { notFound } from "next/navigation"
 import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
 import { StackEditor } from "@/components/supplements/stack-editor"
 import { Skeleton } from "@/components/ui/skeleton"
-import { listStackClients, listSupplements } from "@/lib/data/supplements"
+import { listSupplements } from "@/lib/data/supplements"
 
-export const metadata: Metadata = { title: "Supplement plan" }
+export const metadata: Metadata = { title: "Supplement set" }
 
 export default function Page({ params }: PageProps<"/nutrition/supplements/[id]">) {
   return (
@@ -18,8 +18,8 @@ export default function Page({ params }: PageProps<"/nutrition/supplements/[id]"
 
 async function Stack({ params }: Pick<PageProps<"/nutrition/supplements/[id]">, "params">) {
   const { id } = await params
-  const [{ stacks, own, uses }, clients] = await Promise.all([listSupplements(), listStackClients()])
+  const { stacks, own, uses } = await listSupplements()
   const stack = stacks.find((s) => s.id === id)
   if (!stack) notFound()
-  return <StackEditor key={id} stack={stack} own={own} uses={uses} clients={clients} />
+  return <StackEditor key={id} stack={stack} own={own} uses={uses} />
 }

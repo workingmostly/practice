@@ -45,13 +45,14 @@ beforeAll(async () => {
 
 describe("branding", () => {
   it("defaults to the look profiles had before", async () => {
-    expect((await profile()).theme).toEqual({ accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null, page_pattern: "plain", powered_by: true })
+    expect((await profile()).theme).toEqual({ appearance: "system", accent: "#111111", background: "grid", button_shape: "rounded", button_fill: "filled", font: "modern", cover_url: null, page_color: null, page_pattern: "plain", powered_by: true })
   })
 
   it("lets the owner change it, within the presets", async () => {
-    await asCoach(`update public.workspaces set profile_accent = '#2f6b4f', profile_background = 'night', profile_button_fill = 'outline' where id = $1`, [ws])
-    expect((await profile()).theme).toMatchObject({ accent: "#2f6b4f", background: "night", button_fill: "outline" })
+    await asCoach(`update public.workspaces set profile_accent = '#2f6b4f', profile_appearance = 'dark', profile_background = 'dots', profile_button_fill = 'outline' where id = $1`, [ws])
+    expect((await profile()).theme).toMatchObject({ accent: "#2f6b4f", appearance: "dark", background: "dots", button_fill: "outline" })
     await expect(asCoach(`update public.workspaces set profile_background = 'neon' where id = $1`, [ws])).rejects.toThrow()
+    await expect(asCoach(`update public.workspaces set profile_appearance = 'neon' where id = $1`, [ws])).rejects.toThrow()
     await expect(asCoach(`update public.workspaces set profile_accent = 'red' where id = $1`, [ws])).rejects.toThrow()
   })
 

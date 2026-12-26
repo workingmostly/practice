@@ -3,7 +3,7 @@ import { toPlanDays, type SavedDay } from "@/lib/exercises/convert"
 import { dayBalance, type DayBalance } from "@/lib/exercises/balance"
 import { EXERCISES } from "@/lib/exercises/library"
 import { starterSaved } from "@/lib/starter-programs"
-import { PRACTICE_TEMPLATES } from "@/lib/practice-templates"
+import { PLAN_TEMPLATES } from "@/lib/plan-templates"
 
 /** Each day's balance of push, pull, legs and so on, counted in working sets. */
 export function programBalance(saved: SavedDay[]): DayBalance[] {
@@ -17,5 +17,5 @@ export function programBalance(saved: SavedDay[]): DayBalance[] {
 
 /** The same for every Practice template, worked out exactly as for the program a template becomes. */
 export function templateBalances(): Record<string, DayBalance[]> {
-  return Object.fromEntries(PRACTICE_TEMPLATES.map((t) => [t.key, programBalance(starterSaved(t.key))]))
+  return Object.fromEntries(PLAN_TEMPLATES.map((t) => [t.key, programBalance(starterSaved(t.key))]))
 }

@@ -28,6 +28,8 @@ import { planMessage } from "@/lib/messages"
 import { SendLink } from "./send-link"
 import { WorkoutHistory } from "./workout-history"
 import { ClientWaiver } from "@/components/waivers/client-waiver"
+import { AlreadyTaking, alreadyTitle } from "@/components/supplements/already-taking"
+import type { Ask, Given } from "@/lib/data/give-plan"
 import { ClientSupplements } from "@/components/supplements/client-supplements"
 import { NutrientReview } from "@/components/nutrition/nutrient-review"
 import { extrasText, toExtras } from "@/lib/plan-extras"
@@ -211,12 +213,14 @@ export function OpeningPanel() {
   )
 }
 
-/** The profile's tabs, without Training or Nutrition for a practice that doesn't coach it. */
-function tabsFor(offers: Offers): [string, string][] {
+const onPlans = (d: ClientDetail) => ({ training: d.programHistory.some((p) => p.is_current), nutrition: d.nutritionHistory.some((n) => n.is_current) || d.supplements.items.length > 0 })
+
+/** The profile's tabs, without Training or Nutrition for a practice that doesn't coach it, unless the client's on a plan of that kind. */
+function tabsFor(offers: Offers, on?: { training: boolean; nutrition: boolean }): [string, string][] {
   return [
     ["overview", "Overview"],
-    ...(coachesTraining(offers) ? [["program", "Training"] as [string, string]] : []),
-    ...(coachesNutrition(offers) ? [["nutrition", "Nutrition"] as [string, string]] : []),
+    ...(coachesTraining(offers) || on?.training ? [["program", "Training"] as [string, string]] : []),
+    ...(coachesNutrition(offers) || on?.nutrition ? [["nutrition", "Nutrition"] as [string, string]] : []),
     ["check-ins", "Check-ins"],
     ["billing", "Billing"],
     ["notes", "Notes"],
@@ -235,7 +239,7 @@ export function ClientProfile({
   const { client } = detail
   // The tab is kept here and written to the address bar directly: the profile already has every tab's
   // data, so switching needs nothing from the server.
-  const tabs = tabsFor(detail.offers)
+  const tabs = tabsFor(detail.offers, onPlans(detail))
   const [tab, setTabState] = useState(() => {
     const t = params.get("tab")
     return t && tabs.some(([v]) => v === t) ? t : "overview"
@@ -366,8 +370,9 @@ function Overview({ detail, onTab }: { detail: ClientDetail; onTab: (tab: string
   const program = detail.programHistory.find((p) => p.is_current)?.programs
   const plan = detail.nutritionHistory.find((n) => n.is_current)?.nutrition_plans
   const [editing, setEditing] = useState(false)
-  const showTraining = coachesTraining(detail.offers)
-  const showNutrition = coachesNutrition(detail.offers)
+  const on = onPlans(detail)
+  const showTraining = coachesTraining(detail.offers) || on.training
+  const showNutrition = coachesNutrition(detail.offers) || on.nutrition
   const saved = (_?: string, monthly?: number | null) => { setEditing(false); planToast("Saved", monthly) }
 
   return (
@@ -492,8 +497,10 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
   )
 }
 
-function Assign({ options, current, onAssign, noun, newHref }: {
-  options: { id: string; name: string }[]; current: string | null; onAssign: (id: string | null) => Promise<void>; noun: string; newHref: string
+function Assign({ options, current, onAssign, noun, newHref, onAsk }: {
+  options: { id: string; name: string }[]; current: string | null; onAssign: (id: string | null) => Promise<Given | void>; noun: string; newHref: string
+  /** There's something to ask before it's given to them. */
+  onAsk?: (planId: string, ask: Ask) => void
 }) {
   const [pending, start] = useTransition()
   if (!options.length) {
@@ -509,7 +516,7 @@ function Assign({ options, current, onAssign, noun, newHref }: {
         disabled={pending}
         onChange={(e) => {
           const v = e.target.value || null
-          start(async () => { await onAssign(v); toast.success(v ? `${noun[0].toUpperCase() + noun.slice(1)} assigned` : `${noun[0].toUpperCase() + noun.slice(1)} removed`) })
+          start(async () => { const res = await onAssign(v); if (res?.error) { toast.error(res.error); return } if (res?.ask && v) { onAsk?.(v, res.ask); return } toast.success(v ? `${noun[0].toUpperCase() + noun.slice(1)} assigned` : `${noun[0].toUpperCase() + noun.slice(1)} removed`) })
         }}
       >
         <option value="">No {noun}</option>
@@ -524,25 +531,8 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
   const past = detail.programHistory.filter((p) => !p.is_current)
   return (
     <>
-      <Section
-        title="Current training plan"
-        action={<Assign options={detail.allPrograms} current={current?.programs?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="training plan" newHref="/training?new=1" />}
-      >
-        {current?.programs ? (
-          <Link href={`/training/${current.programs.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
-            <div className="font-medium">{current.programs.name}</div>
-            <div className="text-sm text-muted-foreground">
-              {[planSummary(current.programs), `since ${formatDay(current.starts_on)}`].filter(Boolean).join(" · ")}
-            </div>
-          </Link>
-        ) : <Empty icon={Dumbbell}>No training plan yet</Empty>}
-        {current?.programs && detail.planLink ? (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <SendLink client={detail.client} what="plan" subject="Your training plan" text={planMessage(detail.client.name.split(" ")[0], detail.planLink)} link={detail.planLink} />
-          </div>
-        ) : null}
-      </Section>
-      {current?.programs || detail.workouts.length ? (
+      <CurrentProgram detail={detail} current={current} />
+      {current || detail.workouts.length ? (
         <Section title="Workouts">
           {detail.workouts.length ? <WorkoutHistory workouts={detail.workouts} timezone={detail.timezone} /> : (
             <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-sm text-pretty text-muted-foreground">
@@ -560,21 +550,61 @@ function ProgramTab({ detail }: { detail: ClientDetail }) {
   )
 }
 
+function CurrentProgram({ detail, current }: { detail: ClientDetail; current: ClientDetail["programHistory"][number] | undefined }) {
+  const plan = current?.programs
+  return (
+    <Section
+      title="Current training plan"
+      action={<Assign options={detail.allPrograms} current={plan?.id ?? null} onAssign={(id) => assignProgram(detail.client.id, id)} noun="training plan" newHref="/training?new=1" />}
+    >
+      {current && plan ? (
+        <>
+          <Link href={`/training/${plan.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
+            <div className="font-medium">{plan.name}</div>
+            <div className="text-sm text-muted-foreground">
+              {[planSummary(plan), `since ${formatDay(current.starts_on)}`].filter(Boolean).join(" · ")}
+            </div>
+          </Link>
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <SendLink client={detail.client} what="plan" subject="Your training plan" text={planMessage(detail.client.name.split(" ")[0], current.link)} link={current.link} />
+          </div>
+        </>
+      ) : <Empty icon={Dumbbell}>No training plan yet</Empty>}
+    </Section>
+  )
+}
+
 function NutritionTab({ detail }: { detail: ClientDetail }) {
   const current = detail.nutritionHistory.find((n) => n.is_current)
   const past = detail.nutritionHistory.filter((n) => !n.is_current)
   const plan = current?.nutrition_plans
   const extras = toExtras(plan?.extras)
+  const [asking, setAsking] = useState<{ id: string; ask: Ask } | null>(null)
+  const [pending, start] = useTransition()
   return (
     <>
       <Section
         title="Current plan"
-        action={<Assign options={detail.allPlans} current={plan?.id ?? null} onAssign={(id) => assignNutrition(detail.client.id, id)} noun="nutrition plan" newHref="/nutrition/new" />}
+        action={<Assign options={detail.allPlans} current={plan?.id ?? null} onAssign={(id) => assignNutrition(detail.client.id, id)} noun="nutrition plan" newHref="/nutrition/new" onAsk={(id, ask) => setAsking({ id, ask })} />}
       >
+        {asking ? (
+          <div className="mb-3 rounded-xl border border-hairline bg-muted/40 p-4">
+            <p className="text-sm font-medium">{alreadyTitle(asking.ask.names)}</p>
+            <p className="mt-0.5 mb-3 text-sm text-muted-foreground">So does “{detail.allPlans.find((p) => p.id === asking.id)?.name}”. What should happen to theirs?</p>
+            <AlreadyTaking
+              names={asking.ask.names} pending={pending} onCancel={() => setAsking(null)}
+              onChoose={(choice) => start(async () => {
+                const res = await assignNutrition(detail.client.id, asking.id, choice)
+                if (res.error) { toast.error(res.error); return }
+                setAsking(null); toast.success("Nutrition plan assigned")
+              })}
+            />
+          </div>
+        ) : null}
         {plan ? (
           <Link href={`/nutrition/${plan.id}`} className="block rounded-xl border border-hairline px-4 py-3 hover:bg-muted/50">
             <div className="font-medium">{plan.name}</div>
-            <div className="mt-2 grid grid-cols-4 gap-2 text-sm">
+            <div className={cn("mt-2 grid grid-cols-4 gap-2 text-sm", !(plan.calories || plan.protein_g || plan.carbs_g || plan.fat_g) && extras.no_diary && "hidden")}>
               <Macro label="Calories" value={plan.calories} unit="kcal" />
               <Macro label="Protein" value={plan.protein_g} unit="g" />
               <Macro label="Carbs" value={plan.carbs_g} unit="g" />
@@ -584,11 +614,11 @@ function NutritionTab({ detail }: { detail: ClientDetail }) {
           </Link>
         ) : <Empty icon={Salad}>No nutrition plan yet</Empty>}
       </Section>
-      <ClientSupplements detail={detail} showLink={!plan} />
+      {detail.offers.includes("supplements") || detail.supplements.items.length ? <ClientSupplements detail={detail} showLink={!plan || Boolean(extras.no_diary && !detail.foods.length)} /> : null}
       {plan && detail.foods.length && (extras.targets || extras.detailed) ? (
-        <Section title="An average day"><NutrientReview logs={detail.foods} today={detail.today} plan={plan} targets={extras.targets ?? []} /></Section>
+        <Section title="An average day"><NutrientReview logs={detail.foods} today={detail.today} plan={plan} targets={extras.targets ?? []} supplements={detail.supplements.items} answer={detail.supplements.answer} /></Section>
       ) : null}
-      {plan || detail.foods.length ? (
+      {(plan && !extras.no_diary) || detail.foods.length ? (
         <Section title="Food diary" action={plan ? <CopyNutritionLink name={detail.client.name} link={detail.nutritionLink} /> : null}>
           {detail.foods.length ? <FoodLog logs={detail.foods} feelings={detail.feelings} calories={plan?.calories ?? null} protein={plan?.protein_g ?? null} /> : (
             <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-sm text-pretty text-muted-foreground">

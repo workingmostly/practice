@@ -12,7 +12,7 @@ Open [Profile](app:/profile). What you change shows in the preview as you go.
 1. Under **Content**, add your photo or logo, a headline, a bio and tags for what you do.
 2. Switch on the **Services** you want to show. You add and price them in [Billing](app:/billing?tab=services).
 3. Add your social accounts and up to 8 links.
-4. Under **Design**, choose your colour, cover, background, buttons and font.
+4. Under **Design**, choose your colour, cover, background, buttons and font. **Light or dark**: **System** matches each visitor’s device, or pick one for everyone. Your payment pages, waivers and shared folders use the same colours, buttons and font. Switch the preview to **Payment page** to see it.
 5. Choose **Save**, then turn on the switch above the preview to publish it.
 
 ## Your address

@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 import { Loader2 } from "lucide-react"
+import { ctaClass } from "@/components/profile/profile-button"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -130,7 +131,7 @@ export function WaiverForm({
           </>
         ) : <p className="mt-2 text-sm text-muted-foreground">Typing your name and tapping Sign counts as your signature.</p>}
         <div className="mt-4 flex gap-2">
-          <Button type="submit" size="lg" className="h-11 flex-1 text-base" disabled={pending || !onSign}>{pending ? <Loader2 className="animate-spin" /> : null} Sign</Button>
+          <button type="submit" className={cn(ctaClass(waiver.theme.button_fill === "outline"), "h-11 flex-1 text-base disabled:opacity-50")} disabled={pending || !onSign}>{pending ? <Loader2 className="size-4 animate-spin" /> : null} Sign</button>
           {onCancel ? <Button type="button" size="lg" variant="outline" className="h-11" disabled={pending} onClick={onCancel}>Cancel</Button> : null}
         </div>
       </section>

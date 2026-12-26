@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { GROUPS, NUTRIENT_KEYS, nutrient, ukAmount, type Group, type Nutrient } from "@/lib/nutrients"
 import { gramsFor, NUTRITION_TEMPLATES, type Split } from "@/lib/nutrition-templates"
 import type { PlanDraft, TargetRow } from "@/lib/plan-draft"
+import { suppliedBy, towards, type Supplied } from "@/lib/supplement-nutrients"
 import { cn } from "@/lib/utils"
 
 const MACROS = [
@@ -23,7 +24,7 @@ const QUICK: Nutrient[] = ["fibre", "salt", "iron", "calcium", "vitamin_d"]
 const int = (s: string) => Number.parseInt(s, 10) || 0
 
 /** Calories and macros, with where the calories come from, then any other nutrients the coach wants to set. */
-export function PlanTargets({ d, edit, split: from }: { d: PlanDraft; edit: (p: Partial<PlanDraft>) => void; /** A template's, to start from. */ split?: Split }) {
+export function PlanTargets({ d, edit, split: from, macros, detail }: { /** Which halves to show. */ macros: boolean; detail: boolean; d: PlanDraft; edit: (p: Partial<PlanDraft>) => void; /** A template's, to start from. */ split?: Split }) {
   // The grams follow the calories until the coach sets one themselves.
   const [split, setSplit] = useState(from)
   const grams = (calories: number, s: Split) => { const g = gramsFor(calories, s); return { protein_g: String(g.protein_g || ""), carbs_g: String(g.carbs_g || ""), fat_g: String(g.fat_g || "") } }
@@ -42,7 +43,7 @@ export function PlanTargets({ d, edit, split: from }: { d: PlanDraft; edit: (p: 
 
   return (
     <section aria-labelledby="targets" className="rounded-xl border border-hairline">
-      <div className="p-4 sm:p-5">
+      {macros ? <div className="p-4 sm:p-5">
         <h2 id="targets" className="text-sm font-semibold">Daily targets</h2>
         <div className="mt-4 grid grid-cols-2 gap-3 @xl:grid-cols-4">
           <Amount id="calories" label="Calories" unit="kcal" value={d.calories} onChange={set("calories")} />
@@ -63,8 +64,8 @@ export function PlanTargets({ d, edit, split: from }: { d: PlanDraft; edit: (p: 
           <span className="mr-1 text-sm text-muted-foreground">Fill in the macros</span>
           {NUTRITION_TEMPLATES.map((t) => <Chip key={t.key} active={split?.protein === t.split.protein && split.carbs === t.split.carbs} onClick={() => choose(t.split)}>{t.name}</Chip>)}
         </div>
-      </div>
-      <Nutrients rows={d.targets} onChange={(targets) => edit({ targets })} tracked={d.detailed} onTrack={() => edit({ detailed: true })} />
+      </div> : <h2 id="targets" className="px-4 pt-4 text-sm font-semibold sm:px-5 sm:pt-5">Daily targets</h2>}
+      {detail ? <Nutrients rows={d.targets} onChange={(targets) => edit({ targets })} tracked={d.detailed || d.no_diary} onTrack={() => edit({ detailed: true })} supplied={suppliedBy(d.supplements)} first={!macros} /> : null}
     </section>
   )
 }
@@ -81,7 +82,7 @@ function Amount({ id, label, unit, dot, value, onChange }: { id: string; label: 
   )
 }
 
-function Nutrients({ rows, onChange, tracked, onTrack }: { rows: TargetRow[]; onChange: (r: TargetRow[]) => void; tracked: boolean; onTrack: () => void }) {
+function Nutrients({ rows, onChange, tracked, onTrack, supplied, first }: { /** There's nothing above it. */ first: boolean; /** From the plan's supplements. */ supplied: Supplied; rows: TargetRow[]; onChange: (r: TargetRow[]) => void; tracked: boolean; onTrack: () => void }) {
   const [group, setGroup] = useState<Group>("women")
   const start = (n: Nutrient, g: Group): TargetRow => {
     const uk = ukAmount(n, g)?.toString() ?? ""
@@ -103,7 +104,7 @@ function Nutrients({ rows, onChange, tracked, onTrack }: { rows: TargetRow[]; on
   )
 
   return (
-    <div className="border-t border-hairline p-4 sm:p-5">
+    <div className={cn("p-4 sm:p-5", first ? "pt-2 sm:pt-2" : "border-t border-hairline")}>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div><h3 className="text-sm font-semibold">Vitamins, fibre and more</h3>{rows.length ? null : <p className="mt-0.5 text-sm text-muted-foreground">Optional. Each starts from the UK daily amount.</p>}</div>
         {rows.length ? (
@@ -116,7 +117,7 @@ function Nutrients({ rows, onChange, tracked, onTrack }: { rows: TargetRow[]; on
       {rows.length ? (
         <ul className="mt-2 divide-y divide-hairline">
           {rows.map((r, i) => {
-            const t = nutrient(r.n)
+            const t = nutrient(r.n), also = towards(r.n, Number(r.min) || null, supplied)
             return (
               <li key={r.n} className="flex flex-wrap items-center gap-2 py-2">
                 <span className="min-w-28 flex-1 basis-full text-sm font-medium @md:basis-0">{t.label}</span>
@@ -127,6 +128,7 @@ function Nutrients({ rows, onChange, tracked, onTrack }: { rows: TargetRow[]; on
                 {r.between ? <span className="text-sm text-muted-foreground">and</span> : null}
                 {r.between || t.aim === "max" ? box(`${t.label}: up to`, t.unit, r.max, (max) => edit(i, { max })) : null}
                 <RemoveButton label={`Remove ${t.label.toLowerCase()}`} onClick={() => onChange(rows.filter((_, j) => j !== i))} />
+                {also ? <p className="-mt-1 basis-full text-sm text-muted-foreground">{also}</p> : null}
               </li>
             )
           })}

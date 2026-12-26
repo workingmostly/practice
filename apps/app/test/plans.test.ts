@@ -3,7 +3,7 @@ import { parseRest, toPlanDays, toSavePayload, type SavedDay } from "@/lib/exerc
 import { EXERCISES } from "@/lib/exercises/library"
 import { drawFigure, poseByName, poseFor } from "@/lib/exercises/figure"
 import { searchExercises } from "@/lib/exercises/search"
-import { PRACTICE_TEMPLATES } from "@/lib/practice-templates"
+import { PLAN_TEMPLATES } from "@/lib/plan-templates"
 import { starterDays, starterSaved } from "@/lib/starter-programs"
 
 const legacy: SavedDay[] = [{
@@ -39,7 +39,7 @@ describe("plans saved before sets", () => {
 
 describe("starting points", () => {
   it("only use library exercises", () => {
-    const unmatched = PRACTICE_TEMPLATES.flatMap((t) => toPlanDays(starterSaved(t.key), EXERCISES).customs.map((c) => c.name))
+    const unmatched = PLAN_TEMPLATES.flatMap((t) => toPlanDays(starterSaved(t.key), EXERCISES).customs.map((c) => c.name))
     expect(unmatched).toEqual([])
     expect(starterDays("upper_lower")[0].exercises.every((e) => e.set_list.length > 0)).toBe(true)
   })

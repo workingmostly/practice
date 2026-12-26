@@ -1,58 +1,33 @@
 "use client"
 
-import { Dumbbell, Salad } from "lucide-react"
-import { OFFERS, type Offers } from "@/lib/offers"
+import { Activity, Salad } from "lucide-react"
+import { Checkbox } from "@/components/ui/checkbox"
+import { COACHING, type Offer, type Offers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
 
-const ICONS = { training: [Dumbbell], nutrition: [Salad], both: [Dumbbell, Salad] } as const
+const ICONS = { training: Activity, nutrition: Salad }
 
-/**
- * "What do you coach?": a row per choice, backed by real radio buttons, so it works inside a plain
- * form (onboarding) and as a controlled field (Settings).
- */
-export function OffersPicker({
-  name = "offers", value, onChange, disabled,
-}: { name?: string; value: Offers; onChange: (v: Offers) => void; disabled?: boolean }) {
+/** "What do you coach?": tick everything that applies. Used when they sign up, and in Settings. */
+export function OffersPicker({ value, onChange, disabled }: { value: Offers; onChange: (v: Offer[]) => void; disabled?: boolean }) {
+  const toggle = (o: Offer) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o])
   return (
-    <div role="radiogroup" aria-label="What you coach" className="grid gap-2">
-      {OFFERS.map((o) => {
-        const checked = value === o.value
+    <div className="grid gap-4">
+      {COACHING.map((g) => {
+        const Icon = ICONS[g.area]
         return (
-          <label
-            key={o.value}
-            className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-xl border bg-background px-3 py-2.5 transition-[border-color,box-shadow]",
-              "has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
-              checked ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-input hover:border-foreground/30",
-              disabled && "cursor-default opacity-60",
-            )}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={checked}
-              disabled={disabled}
-              onChange={() => onChange(o.value)}
-              className="sr-only"
-            />
-            <span className={cn("flex w-9 shrink-0 justify-center gap-0.5", checked ? "text-foreground" : "text-muted-foreground")}>
-              {ICONS[o.value].map((Icon, i) => <Icon key={i} className="size-4" />)}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{o.label}</span>
-              <span className="block text-xs text-muted-foreground">{o.description}</span>
-            </span>
-            <span
-              aria-hidden
-              className={cn(
-                "grid size-4 shrink-0 place-items-center rounded-full border",
-                checked ? "border-foreground bg-foreground" : "border-input",
-              )}
-            >
-              {checked ? <span className="size-1.5 rounded-full bg-background" /> : null}
-            </span>
-          </label>
+          <div key={g.area} role="group" aria-labelledby={`coach-${g.area}`}>
+            <p id={`coach-${g.area}`} className="mb-1.5 flex items-center gap-2 text-sm font-medium"><Icon className="size-4 text-muted-foreground" />{g.label}</p>
+            <ul className="divide-y divide-hairline overflow-hidden rounded-xl border border-input bg-background">
+              {g.items.map((i) => (
+                <li key={i.value}>
+                  <label className={cn("flex items-start gap-3 px-3.5 py-3 transition-colors", disabled ? "opacity-60" : "cursor-pointer hover:bg-muted/40")}>
+                    <Checkbox checked={value.includes(i.value)} disabled={disabled} onCheckedChange={() => toggle(i.value)} className="mt-0.5" />
+                    <span className="min-w-0"><span className="block text-sm font-medium">{i.label}</span><span className="block text-xs text-pretty text-muted-foreground">{i.description}</span></span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
         )
       })}
     </div>

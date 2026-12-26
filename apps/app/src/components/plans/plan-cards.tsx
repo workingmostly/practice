@@ -4,7 +4,7 @@ import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/di
 import { TemplateLabel } from "./template-label"
 
 /**
- * How plans look, whatever they're for. Training, Food and Supplements each have the coach's own plans and then
+ * How plans look, whatever they're for. Training and Nutrition plans, and supplement sets, each have the coach's own and then
  * templates, on the same cards. Only the picture of what's inside differs: what it trains, a macro split or some supplements.
  */
 export const PlanGrid = ({ children }: { children: React.ReactNode }) => <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">{children}</ul>
@@ -46,10 +46,10 @@ export function YourPlans({ children, title = "Your plans" }: { children: React.
   return <section><h2 className="mb-3 text-base font-semibold">{title}</h2>{children}</section>
 }
 
-export function NoPlans({ children }: { children: React.ReactNode }) {
+export function NoPlans({ children, title = "No plans yet" }: { children: React.ReactNode; title?: string }) {
   return (
     <div className="rounded-xl border border-dashed border-input px-5 py-8 text-center">
-      <p className="font-medium">No plans yet</p>
+      <p className="font-medium">{title}</p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-pretty text-muted-foreground">{children}</p>
     </div>
   )
@@ -65,11 +65,12 @@ export function ArchivedPlans({ count, children }: { count: number; children: Re
 }
 
 /** Practice's own templates, under the coach's plans. */
-export function Templates({ children, more }: { children: React.ReactNode; more?: React.ReactNode }) {
+export function Templates({ children, more, filter }: { children: React.ReactNode; more?: React.ReactNode; /** Chips to narrow them down. */ filter?: React.ReactNode }) {
   return (
     <section>
       <h2 className="text-base font-semibold">Templates</h2>
       <p className="mt-0.5 mb-3 text-sm text-muted-foreground">A head start. Each becomes your own copy to change.</p>
+      {filter ? <div className="mb-4 flex flex-wrap gap-1.5">{filter}</div> : null}
       <PlanGrid>{children}</PlanGrid>
       {more}
     </section>

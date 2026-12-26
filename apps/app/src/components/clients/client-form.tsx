@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { NativeSelect } from "@/components/ui/native-select"
-import { CONTACT_METHODS, NUTRITION_APPS, TRAINING_APPS } from "@/lib/clients"
-import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
+import { CONTACT_METHODS, nutritionAppsFor, TRAINING_APPS, trainingAppsFor } from "@/lib/clients"
+import { ALL_OFFERS, coachesFood, coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 import type { Tables } from "@/lib/supabase/types"
 import type { PlanGate } from "@/lib/plan"
 import type { FormState } from "@/app/(app)/clients/actions"
@@ -20,7 +20,7 @@ import { GoalsPicker } from "./goals-picker"
 export type Option = { id: string; name: string }
 
 export function ClientForm({
-  action, client, programs, plans, submitLabel, onDone, onGate, note, draft, offers = "both",
+  action, client, programs, plans, submitLabel, onDone, onGate, note, draft, offers = ALL_OFFERS,
 }: {
   action: (state: FormState, form: FormData) => Promise<FormState>
   client?: Partial<Tables<"clients">>
@@ -94,12 +94,12 @@ export function ClientForm({
       <Row>
         {training ? (
           <Field label="Training app" htmlFor="training_app">
-            <AppSelect id="training_app" name="training_app" apps={TRAINING_APPS} defaultValue={client?.training_app ?? null} />
+            <AppSelect id="training_app" name="training_app" apps={keep(trainingAppsFor(offers), TRAINING_APPS, client?.training_app)} defaultValue={client?.training_app ?? null} />
           </Field>
         ) : <input type="hidden" name="training_app" value={client?.training_app ?? ""} />}
-        {nutrition ? (
+        {coachesFood(offers) ? (
           <Field label="Nutrition app" htmlFor="nutrition_app">
-            <AppSelect id="nutrition_app" name="nutrition_app" apps={NUTRITION_APPS} defaultValue={client?.nutrition_app ?? null} />
+            <AppSelect id="nutrition_app" name="nutrition_app" apps={nutritionAppsFor(offers)} defaultValue={client?.nutrition_app ?? null} />
           </Field>
         ) : <input type="hidden" name="nutrition_app" value={client?.nutrition_app ?? ""} />}
       </Row>
@@ -146,6 +146,9 @@ export function ClientForm({
     </form>
   )
 }
+
+/** The one they already use stays in the list, even if it goes with something the practice has stopped coaching. */
+const keep = <T extends { value: string }>(apps: readonly T[], all: readonly T[], current?: string | null) => all.filter((a) => apps.includes(a) || a.value === current)
 
 function Row({ children }: { children: React.ReactNode }) {
   return <div className="grid gap-4 sm:grid-cols-2">{children}</div>

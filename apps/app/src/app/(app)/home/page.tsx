@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, CalendarPlus, Check, Dumbbell, Globe, Inbox, Landmark, Plus, Salad, Signature, UserPlus, Users, Video, type LucideIcon } from "lucide-react"
+import { ArrowRight, CalendarPlus, Check, Globe, Inbox, Landmark, Plus, Salad, Signature, UserPlus, Users, Video, Activity, type LucideIcon } from "lucide-react"
 import { EventIcon } from "@/components/calendar/event-icon"
 import { eventLook } from "@/components/calendar/event-kinds"
 import { ClientAvatar } from "@/components/clients/client-avatar"
@@ -121,12 +121,12 @@ async function Home() {
 
         <Card
           title="Recent clients"
-          table={clients.length > 0}
+          table={Boolean(clients?.length)}
           action={<Link href="/clients" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">All clients <ArrowRight className="size-3.5" /></Link>}
         >
-          {clients.length ? (
+          {!clients ? <p className="py-8 text-center text-sm text-muted-foreground">Your clients didn’t load. They’re safe. Refresh the page to try again.</p> : clients.length ? (
             // The clients table in small: the newest few, each row full width, no toolbar.
-            <ClientsTable rows={clients} offers={toOffers(workspace.offers)} mini={{ limit: 5 }} />
+            <ClientsTable rows={clients} offers={toOffers(workspace.coaches)} mini={{ limit: 5 }} />
           ) : (
             <EmptyState
                 size="compact"
@@ -228,7 +228,7 @@ function Card({ title, action, table = false, children }: { title: string; actio
 const OWN_TILE = "bg-[#f1efea] text-[#57534d] ring-1 ring-black/10 ring-inset dark:bg-accent dark:text-foreground dark:ring-white/10"
 // Logos that come on white have one without it for dark mode, where they sit on the same raised tile as our own icons.
 const DARK_LOGOS = new Set(["/icons/googlecalendar.png", "/icons/googlemeet.png", "/icons/googledocs.svg", "/icons/notion.png", "/icons/youtube.svg"])
-const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Dumbbell, nutrition: Salad, profile: Globe, waiver: Signature }
+const SETUP_ICONS: Record<string, LucideIcon> = { client: UserPlus, program: Activity, nutrition: Salad, profile: Globe, waiver: Signature }
 
 function Setup({ items }: { items: HomeData["setup"] }) {
   const done = items.filter((i) => i.done).length

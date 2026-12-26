@@ -9,8 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createProgram } from "@/app/(app)/training/actions"
-const BLANK = "blank"
 import { cn } from "@/lib/utils"
+
+const BLANK = "blank"
 
 /** A starting point: one of the coach's templates (copied as it is), one of Practice's, or blank. */
 type Start = { key: string; title: string; detail: string; starter?: string; template?: string }
@@ -45,7 +46,7 @@ export function NewProgram({ templates, size = "sm" }: { templates: { id: string
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>New training plan</DialogTitle>
-            <DialogDescription>Start blank, or from one of your templates. Ready-made templates are on the Training page.</DialogDescription>
+            <DialogDescription>Start blank, or from one of your templates. Ready-made templates are under your plans.</DialogDescription>
           </DialogHeader>
           {open ? <NewProgramForm templates={templates} /> : null}
         </DialogContent>

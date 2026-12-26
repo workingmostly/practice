@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { NUTRIENT_KEYS, type Nutrient } from "@/lib/nutrients"
 
 /**
  * The supplements coaches can pick from. What each one is and is used for is in
@@ -111,7 +112,7 @@ export type Answer = (typeof ANSWERS)[number]["value"]
 
 const values = <T extends readonly { value: string }[]>(o: T) => o.map((x) => x.value) as [T[number]["value"], ...T[number]["value"][]]
 
-/** At most this many in a plan, or for one client. */
+/** At most this many in a plan or a set, or for one client. */
 export const MOST = 30
 
 const Item = z.object({
@@ -123,6 +124,8 @@ const Item = z.object({
   often: z.enum(values(OFTEN)),
   when: z.enum(values(WHEN)),
   note: z.string().trim().max(200),
+  /** What one dose has in it, copied from the label. For ones where the name doesn't say, such as a multivitamin. */
+  contains: z.array(z.object({ n: z.enum(NUTRIENT_KEYS as [Nutrient, ...Nutrient[]]), v: z.number().positive().max(100000) })).max(NUTRIENT_KEYS.length).optional(),
 })
 export type SupplementItem = z.infer<typeof Item>
 export const Items = z.array(Item).max(MOST, `That's more than ${MOST} supplements.`)
@@ -135,7 +138,7 @@ export const toItems = (v: unknown): SupplementItem[] =>
 export type OwnSupplement = { id: string; name: string; link_url: string | null }
 
 /**
- * Starting points for a plan, which becomes the coach's own once saved. They say when, where that's the usual way to
+ * Starting points for a set, which becomes the coach's own once saved. They say when, where that's the usual way to
  * take it, but never how much: the coach sets that.
  */
 export const PLAN_TEMPLATES: { key: string; name: string; summary: string; items: [id: string, change?: Partial<SupplementItem>][] }[] = [
@@ -149,7 +152,7 @@ export const fromTemplate = (key: string) => {
   return t && { name: t.name, items: t.items.flatMap(([id, change]) => { const s = BY_ID.get(id); return s ? [{ ...newItem(s), ...change }] : [] }) }
 }
 
-/** How many of a coach's clients and plans each supplement is in. */
+/** How many of a coach's clients, plans and sets each supplement is in. */
 export function countUses(lists: SupplementItem[][]) {
   const uses: Record<string, number> = {}
   for (const { id } of lists.flat()) uses[id] = (uses[id] ?? 0) + 1
@@ -195,17 +198,35 @@ export const byTimeOfDay = (items: SupplementItem[]) => {
   return [...items].sort((a, b) => at(a) - at(b))
 }
 
-/** Adds a plan to what a client already takes. Anything they're already on keeps its own dose. */
+/** Adds a set, or a plan's supplements, to what's there already. Anything they're already on keeps its own dose. */
 export function addStack(has: SupplementItem[], stack: SupplementItem[]) {
   const on = new Set(has.map((i) => i.id))
   return [...has, ...stack.filter((i) => !on.has(i.id))].slice(0, MOST)
 }
-/** The plan's notes after the client's own, unless they've already got them. */
+/** A set's notes after the ones already there, unless they're in there. */
 export const addNotes = (has: string | null, more: string | null) =>
   (!more || has?.includes(more) ? has : has ? `${has}\n\n${more}` : more)?.slice(0, 4000) ?? null
 
 export const matches = (s: { name: string; aka?: string }, q: string) =>
   `${s.name} ${s.aka ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())
+
+export const sameItems = (a: SupplementItem[], b: SupplementItem[]) => JSON.stringify(a) === JSON.stringify(b)
+
+/** What happens to what a client takes when they're given a plan with supplements of its own. */
+export const CHOICES = ["keep", "add", "replace"] as const
+export type OnNewPlan = (typeof CHOICES)[number]
+/**
+ * What to save for a client who's changing plan. `own` is their own list, or null if they've been taking what was in
+ * their last plan (`was`). Nothing they take is ever dropped, or swapped for the new plan's, without the coach saying so.
+ */
+export function onNewPlan(own: SupplementItem[] | null, was: SupplementItem[], next: SupplementItem[], choice?: OnNewPlan): "ask" | "leave" | "follow" | { items: SupplementItem[] } {
+  const now = own ?? was
+  if (!now.length) return own ? "follow" : "leave"
+  if (!next.length) return own ? "leave" : { items: now }
+  if (sameItems(now, next)) return own ? "follow" : "leave"
+  if (!choice) return "ask"
+  return choice === "replace" ? "follow" : { items: choice === "add" ? addStack(now, next) : now }
+}
 
 /** What a client's link shows of it. */
 export type SharedSupplements = { items: unknown; notes: string | null; answer: string | null; answer_note: string | null; answered_at: string | null }

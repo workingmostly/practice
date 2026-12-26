@@ -7,17 +7,19 @@ import { TemplateCard, TemplateHeader, Templates } from "@/components/plans/plan
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog"
 import { DIET_TEMPLATES, gramsFor, NUTRITION_TEMPLATES, type NutritionTemplate } from "@/lib/nutrition-templates"
+import { coachesTraining, type Offers } from "@/lib/offers"
 import { extrasText } from "@/lib/plan-extras"
 import { MacroSplit } from "./macro-split"
 
-/** The ones with more than macros stay folded away unless the practice only does nutrition. */
-export function NutritionTemplates({ showAll }: { showAll: boolean }) {
-  const [all, setAll] = useState(showAll)
+/** Macro splits, and for coaches who go further, ones for diets. Those stay folded away for anyone who coaches training too. */
+export function NutritionTemplates({ offers }: { offers: Offers }) {
+  const macros = offers.includes("macros"), detail = offers.includes("detail")
+  const [all, setAll] = useState(detail && (!macros || !coachesTraining(offers)))
   const [open, setOpen] = useState<NutritionTemplate | null>(null)
   const eg = open && gramsFor(2000, open.split)
   return (
-    <Templates more={all ? null : <Button size="sm" variant="ghost" className="mt-3 -ml-2 text-muted-foreground" onClick={() => setAll(true)}><Plus /> Templates for diets, with foods, meals and nutrients</Button>}>
-      {(all ? [...NUTRITION_TEMPLATES, ...DIET_TEMPLATES] : NUTRITION_TEMPLATES).map((t) => <TemplateCard key={t.key} name={t.name} meta={t.meta} summary={t.summary} onOpen={() => setOpen(t)}><MacroSplit unit="%" {...t.split} /></TemplateCard>)}
+    <Templates more={all || !detail ? null : <Button size="sm" variant="ghost" className="mt-3 -ml-2 text-muted-foreground" onClick={() => setAll(true)}><Plus /> Templates for diets, with foods, meals and nutrients</Button>}>
+      {[...(macros ? NUTRITION_TEMPLATES : []), ...(detail && all ? DIET_TEMPLATES : [])].map((t) => <TemplateCard key={t.key} name={t.name} meta={t.meta} summary={t.summary} onOpen={() => setOpen(t)}><MacroSplit unit="%" {...t.split} /></TemplateCard>)}
       <Dialog open={open !== null} onOpenChange={(v) => { if (!v) setOpen(null) }}>
         <DialogContent className="sm:max-w-md">
           {open && eg ? (

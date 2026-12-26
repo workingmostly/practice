@@ -3,14 +3,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ChevronDown } from "lucide-react"
 import { AppButton } from "@/components/apps/app-button"
-import { DiaryCard } from "@/components/apps/diary-card"
-import { PlayerCard } from "@/components/apps/player-card"
+import { PracticeCard } from "@/components/apps/practice-card"
 import { AppIcon } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { StatusBadge } from "@/components/status-badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { APP_GUIDES } from "@/lib/app-guides"
-import { NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
+import { isSoon, nutritionAppsFor, trainingAppsFor } from "@/lib/clients"
 import { getScope } from "@/lib/dal"
 import { coachesNutrition, coachesTraining, toOffers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
@@ -44,11 +43,11 @@ export default function Page({ searchParams }: PageProps<"/apps">) {
 
 const CardsSkeleton = () => <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
 
-type App = { value: string; label: string; icon: string | null; soon?: boolean }
+type App = { value: string; label: string; icon: string | null; soon?: boolean; kind?: string }
 
 async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) {
   const [{ supabase, wsId, workspace }, sp] = await Promise.all([getScope(), searchParams])
-  const offers = toOffers(workspace.offers)
+  const offers = toOffers(workspace.coaches)
   // Only the kinds of coaching the practice offers, training first.
   const tabs = ([
     { v: "training", l: "Training", show: coachesTraining(offers) },
@@ -62,7 +61,10 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
   const clients = (data ?? []) as unknown as ({ id: string; name: string } & Record<string, string | null>)[]
   const used = new Set(workspace.apps ?? [])
   const owner = workspace.role === "owner"
-  const list = (tab === "training" ? TRAINING_APPS : NUTRITION_APPS).filter((a) => a.value !== "other" && a.value !== "none")
+  const list: App[] = (tab === "training" ? trainingAppsFor(offers) : nutritionAppsFor(offers)).filter((a) => a.value !== "other" && a.value !== "none")
+
+  const both = offers.includes("strength") && offers.includes("conditioning")
+  const card = (a: App) => <AppCard key={a.value} app={a} on={used.has(a.value)} owner={owner} clients={clients.filter((c) => c[col] === a.value)} />
 
   return (
     <>
@@ -83,18 +85,15 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
         ) : null}
       </PageHeader>
       <PageBody className="grid max-w-5xl gap-10">
-        <Section
-          description={tab === "training"
-            ? "Every client can follow their plan in Practice, or in Strong. More apps are on the way."
-            : "Every client can log their food in Practice. Other apps are on the way."}
-        >
-          {tab === "training" ? (
-            <PlayerCard />
-          ) : <DiaryCard />}
-          {list.map((a) => (
-            <AppCard key={a.value} app={a} on={used.has(a.value)} owner={owner} clients={clients.filter((c) => c[col] === a.value)} />
-          ))}
-        </Section>
+        {tab === "training" ? (
+          <>
+            <Section description="Every client can follow their plan in Practice."><PracticeCard area="training" offers={offers} /></Section>
+            {offers.includes("strength") ? <Section title={both ? "Strength" : "Other apps"} description="Clients can also follow workouts in Strong. Hevy is on the way.">{list.filter((a) => a.kind === "strength").map(card)}</Section> : null}
+            {offers.includes("conditioning") ? <Section title={both ? "Conditioning" : "Other apps"} description="Clients can follow runs, rides and swims in Practice. Sending them to a watch is on the way.">{list.filter((a) => a.kind === "conditioning").map(card)}</Section> : null}
+          </>
+        ) : (
+          <Section description={list.length ? "Every client can log their food in Practice. Other apps are on the way." : "Every client can see what to take in Practice."}><PracticeCard area="nutrition" offers={offers} />{list.map(card)}</Section>
+        )}
         <p className="text-sm text-muted-foreground">
           Set each client&rsquo;s apps on their profile. Connecting accounts, like Google and Stripe, is in{" "}
           <Link href="/settings?tab=connections" className="underline underline-offset-2">Settings</Link>.
@@ -104,9 +103,10 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
   )
 }
 
-function Section({ description, children }: { description: string; children: React.ReactNode }) {
+function Section({ title, description, children }: { title?: string; description: string; children: React.ReactNode }) {
   return (
     <section>
+      {title ? <h2 className="mb-0.5 text-base font-semibold">{title}</h2> : null}
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">{description}</p>
       <ul className="grid gap-3 md:grid-cols-2">{children}</ul>
     </section>

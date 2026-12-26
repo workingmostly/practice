@@ -6,13 +6,13 @@ import { toast } from "sonner"
 import { answerSupplements } from "@/app/n/[token]/actions"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { ANSWERS, byTimeOfDay, inLibrary, toItems, type Answer, type SharedSupplements } from "@/lib/supplements"
+import { ANSWERS, inLibrary, toItems, WHEN, type Answer, type SharedSupplements } from "@/lib/supplements"
 import { cn } from "@/lib/utils"
 import { SupplementRows } from "./supplement-rows"
 
 /** A client's supplements on their nutrition link, and one question: how are they getting on? They answer once, and change it when it changes. */
 export function MySupplements({ token, supplements: s }: { token: string; supplements: SharedSupplements }) {
-  const items = byTimeOfDay(toItems(s.items))
+  const items = toItems(s.items)
   const [answer, setAnswer] = useState(s.answer as Answer | null)
   const [sent, setSent] = useState(s.answer_note ?? "")
   const [note, setNote] = useState(sent)
@@ -33,15 +33,20 @@ export function MySupplements({ token, supplements: s }: { token: string; supple
   return (
     <section>
       <div className="rounded-2xl border border-hairline">
-        <SupplementRows items={items} />
-        {s.notes ? <p className="border-t border-hairline px-4 py-3 text-sm whitespace-pre-line text-muted-foreground">{s.notes}</p> : null}
-        <div className="grid gap-2.5 border-t border-hairline p-4">
+        {WHEN.map((w) => ({ ...w, items: items.filter((i) => i.when === w.value) })).filter((w) => w.items.length).map((w) => (
+          <div key={w.value} className="border-b border-hairline">
+            <h3 className="px-3 pt-3 text-xs font-medium text-muted-foreground">{w.label}</h3>
+            <SupplementRows items={w.items} when={false} />
+          </div>
+        ))}
+        {s.notes ? <p className="border-b border-hairline px-4 py-3 text-sm whitespace-pre-line text-muted-foreground">{s.notes}</p> : null}
+        <div className="grid gap-2.5 p-4">
           <p id="getting-on" className="text-sm font-medium">How are you getting on with these?</p>
-          <div role="group" aria-labelledby="getting-on" className="grid grid-cols-3 gap-2">
+          <div role="group" aria-labelledby="getting-on" className="grid grid-cols-[repeat(3,minmax(max-content,1fr))] gap-1.5">
             {ANSWERS.map((a) => (
               <button
                 key={a.value} type="button" aria-pressed={answer === a.value} disabled={pending} onClick={() => { if (answer !== a.value) send(a.value, sent) }}
-                className={cn("h-10 rounded-lg border border-border text-sm font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50", answer === a.value && "border-foreground bg-foreground text-background hover:bg-foreground")}
+                className={cn("h-10 rounded-lg border border-border px-2 text-[13px] font-medium outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50", answer === a.value && "border-foreground bg-foreground text-background hover:bg-foreground")}
               >{a.label}</button>
             ))}
           </div>

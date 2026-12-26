@@ -1237,7 +1237,14 @@ img.ws-logo { object-fit: cover; background: var(--soft); }
 .pl img { width: 36px; height: 36px; border-radius: 9px; background: #F5F3EF; }
 .pl b { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .pl small { font-size: 11px; color: var(--grey); }
-.pl__done { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; height: 28px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; }
+.pl__sets { display: grid; gap: 4px; margin: 10px -4px -3px; } /* the player's sets, as in the app */
+.pl__set { display: grid; grid-template-columns: 16px 1fr 1fr 24px; align-items: center; gap: 5px; padding: 3px; border-radius: 9px; }
+.pl__set small { text-align: center; font-weight: 600; }
+.pl__set b { display: grid; place-items: center; height: 24px; border-radius: 7px; background: #F5F3EF; font-size: 12px; font-weight: 500; }
+.pl__set i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #F5F3EF; color: var(--grey); }
+.pl__set.is-on { background: #ECFDF5; }
+.pl__set.is-on b { background: none; }
+.pl__set.is-on i { background: #059669; color: #fff; }
 
 /* 02 nutrition: a ring of targets, copied into each client's food app */
 .sc-food { display: flex; align-items: center; width: 640px; }

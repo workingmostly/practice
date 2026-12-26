@@ -11,6 +11,9 @@ import {
 } from "@/lib/exercises/plan"
 import { EQUIPMENT, MUSCLES, SET_KINDS, type Exercise, type ExerciseGuide, type PlanDay, type PlanExercise, type SetKind } from "@/lib/exercises/types"
 import { cn } from "@/lib/utils"
+import { SessionBuilder, SessionPreview } from "@/components/conditioning/session-builder"
+import { DayIcon } from "@/components/conditioning/session-bits"
+import { blankSession, sessionMinutes } from "@/lib/conditioning"
 import { ClientPreview } from "./client-preview"
 import { exerciseGuide } from "@/app/(app)/training/actions"
 import { ExerciseGuideDialog, hasGuide } from "./exercise-guide"
@@ -36,7 +39,7 @@ function tidySupersets(day: PlanDay) {
  * `aside` sits at the top of the right-hand column (clients on the plan, say), above the client view.
  */
 export function TrainingBuilder({
-  library, days, onDaysChange, onCreateCustom, aside, strong,
+  library, days, onDaysChange, onCreateCustom, aside, strong, kinds, after,
 }: {
   library: Exercise[]
   days: PlanDay[]
@@ -45,6 +48,10 @@ export function TrainingBuilder({
   aside?: React.ReactNode
   /** Whether the practice's clients use Strong, so days can be sent there. */
   strong: boolean
+  /** What a new day can be: a workout, a run or ride, or either. */
+  kinds: { strength: boolean; conditioning: boolean }
+  /** Under the day. */
+  after?: React.ReactNode
 }) {
   const byId = useMemo(() => new Map(library.map((e) => [e.id, e])), [library])
   const setDays = (next: PlanDay[] | ((d: PlanDay[]) => PlanDay[])) => onDaysChange(typeof next === "function" ? next(days) : next)
@@ -69,6 +76,9 @@ export function TrainingBuilder({
     d.exercises.splice(to, 0, x)
   })
 
+  const session = day.session ?? null
+  const both = kinds.strength && kinds.conditioning
+  const empty = !day.exercises.length && !session?.blocks.length
   const minutes = estimateMinutes(day, byId)
   const volume = muscleVolume(day, byId)
   const totalSets = day.exercises.reduce((n, pe) => n + pe.sets.filter((s) => s.kind !== "warmup").length, 0)
@@ -78,7 +88,7 @@ export function TrainingBuilder({
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
         {/* Days */}
-        <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Days">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Days">
           {days.map((d, i) => (
             <button
               key={d.key}
@@ -92,6 +102,7 @@ export function TrainingBuilder({
             >
               <span className={cn("tabular-nums", i === active ? "text-background/60" : "text-muted-foreground")}>{i + 1}</span>
               {d.name || `Day ${i + 1}`}
+              {both ? <DayIcon session={d.session} className={cn("size-3.5", i === active ? "text-background/60" : "text-muted-foreground")} /> : null}
             </button>
           ))}
           <Button
@@ -99,7 +110,7 @@ export function TrainingBuilder({
             size="sm"
             className="shrink-0 rounded-full"
             disabled={days.length >= 14}
-            onClick={() => { setDays((all) => [...all, { key: uid(), name: `Day ${all.length + 1}`, exercises: [] }]); setActive(days.length) }}
+            onClick={() => { setDays((all) => [...all, { key: uid(), name: `Day ${all.length + 1}`, exercises: [], session: (kinds.conditioning && session) || !kinds.strength ? blankSession(session?.sport) : null }]); setActive(days.length) }}
           >
             <Plus /> Day
           </Button>
@@ -116,9 +127,13 @@ export function TrainingBuilder({
               className="w-full rounded-md bg-transparent text-xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 focus:bg-muted/50"
             />
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <span>{day.exercises.length} exercise{day.exercises.length === 1 ? "" : "s"}</span>
-              <span>{totalSets} working set{totalSets === 1 ? "" : "s"}</span>
-              {day.exercises.length ? <span className="inline-flex items-center gap-1"><Clock className="size-3.5" /> about {minutes} min</span> : null}
+              {session ? (sessionMinutes(session) ? <span className="inline-flex items-center gap-1"><Clock className="size-3.5" /> about {sessionMinutes(session)} min</span> : <span>No steps yet</span>) : (
+                <>
+                  <span>{day.exercises.length} exercise{day.exercises.length === 1 ? "" : "s"}</span>
+                  <span>{totalSets} working set{totalSets === 1 ? "" : "s"}</span>
+                  {day.exercises.length ? <span className="inline-flex items-center gap-1"><Clock className="size-3.5" /> about {minutes} min</span> : null}
+                </>
+              )}
             </p>
           </div>
           <DropdownMenu>
@@ -141,6 +156,25 @@ export function TrainingBuilder({
           </DropdownMenu>
         </div>
 
+        {/* What kind of day it is, until there's something in it. */}
+        {both && empty ? (
+          <div role="radiogroup" aria-label="Kind of day" className="mt-5 grid grid-cols-2 gap-2">
+            {([[null, "Strength", "Exercises, sets and reps"], [blankSession(), "Conditioning", "A run, ride, swim or row"]] as const).map(([s, label, hint]) => {
+              const on = Boolean(session) === Boolean(s)
+              return (
+                <button
+                  key={label} type="button" role="radio" aria-checked={on} onClick={() => { if (!on) editDay((d) => { d.session = s && structuredClone(s) }) }}
+                  className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors", on ? "border-foreground" : "border-hairline hover:border-foreground/30")}
+                >
+                  <DayIcon session={s} className={cn("size-4 shrink-0", !on && "text-muted-foreground")} />
+                  <span className="min-w-0"><span className="block text-sm font-medium">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+
+        {session ? <div className="mt-5"><SessionBuilder key={day.key} session={session} onChange={(s) => editDay((d) => { d.session = s })} /></div> : <>
         {/* What the day works */}
         {volume.length ? (
           <div className="mt-4">
@@ -228,13 +262,15 @@ export function TrainingBuilder({
           <Plus className="size-4" /> {day.exercises.length ? "Add exercises" : "Add the first exercises"}
         </button>
         {strong ? <StrongLink key={day.key} day={day} name={day.name || `Day ${active + 1}`} byId={byId} onChange={(link) => editDay((d) => { d.strong = link })} /> : null}
+        </>}
+        {after}
       </div>
 
       {/* Who it's for first, where it's seen; then how the day looks on a client's phone. */}
       <aside className="grid gap-6 max-lg:-order-1 lg:sticky lg:top-20">
         {aside}
         <div className="hidden xl:block">
-          <ClientPreview day={day} dayIndex={active} byId={byId} minutes={minutes} strong={strong} />
+          {session ? <SessionPreview name={day.name} position={active} session={session} /> : <ClientPreview day={day} dayIndex={active} byId={byId} minutes={minutes} strong={strong} />}
         </div>
       </aside>
 

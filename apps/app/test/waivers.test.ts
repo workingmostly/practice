@@ -1,3 +1,4 @@
+import { ALL_OFFERS, type Offer, type Offers } from "@/lib/offers"
 import { beforeAll, describe, expect, it } from "vitest"
 import { defaultWaiver, waiverConsent, waiverParty, waiverRights, waiverState, type SharedWaiver } from "../src/lib/waivers"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
@@ -147,16 +148,16 @@ describe("waivers", () => {
 
 describe("the starting waiver", () => {
   it("asks about food only for nutrition, and movement only for training", () => {
-    const ids = (o: "training" | "nutrition" | "both") => defaultWaiver(o).questions.map((x) => x.id)
-    expect(ids("training")).toContain("chest")
-    expect(ids("training")).not.toContain("allergy")
-    expect(ids("nutrition")).toContain("allergy")
-    expect(ids("nutrition")).not.toContain("chest")
-    expect(new Set(ids("both")).size).toBe(ids("both").length)
+    const ids = (...o: Offer[]) => defaultWaiver(o).questions.map((x) => x.id)
+    expect(ids("strength")).toContain("chest")
+    expect(ids("strength")).not.toContain("allergy")
+    expect(ids("macros")).toContain("allergy")
+    expect(ids("macros")).not.toContain("chest")
+    expect(new Set(ids(...ALL_OFFERS)).size).toBe(ids(...ALL_OFFERS).length)
   })
 
   it("never asks clients to give up a claim", () => {
-    for (const o of ["training", "nutrition", "both"] as const) expect(defaultWaiver(o).agreement).not.toMatch(/liab|release|waive|negligen|indemni/i)
+    for (const o of [["conditioning"], ["supplements"], ALL_OFFERS] as Offers[]) expect(defaultWaiver(o).agreement).not.toMatch(/liab|release|waive|negligen|indemni/i)
   })
 })
 

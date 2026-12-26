@@ -49,7 +49,7 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
 
 async function AddClientButton() {
   const [{ programs, plans }, workspace, plan] = await Promise.all([listAssignables(), getWorkspace(), getPlan()])
-  return <AddClient plan={plan} programs={programs} plans={plans} offers={toOffers(workspace.offers)} />
+  return <AddClient plan={plan} programs={programs} plans={plans} offers={toOffers(workspace.coaches)} />
 }
 
 async function Usage() {
@@ -62,6 +62,7 @@ async function Notice() {
 
 async function ClientsList() {
   const [rows, workspace] = await Promise.all([listClients(), getWorkspace()])
+  if (!rows) return <EmptyState icon={Users} title="Your clients didn’t load">They’re safe. Refresh the page to try again.</EmptyState>
   if (!rows.length) {
     return (
       <EmptyState icon={Users} title="Add your first client">
@@ -70,7 +71,7 @@ async function ClientsList() {
       </EmptyState>
     )
   }
-  return <ClientsTable rows={rows} offers={toOffers(workspace.offers)} />
+  return <ClientsTable rows={rows} offers={toOffers(workspace.coaches)} />
 }
 
 async function Panel({ searchParams }: { searchParams: PageProps<"/clients">["searchParams"] }) {

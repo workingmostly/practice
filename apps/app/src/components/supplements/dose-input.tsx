@@ -17,7 +17,7 @@ export function DoseInput({ item, onChange }: { item: SupplementItem; onChange: 
     onChange(Number(n) > 0 ? `${n} ${u}` : "")
   }
   return (
-    <div className="relative col-span-2 sm:col-span-1">
+    <div className="relative col-span-2 @md:col-span-1">
       <Input
         aria-label={`Dose of ${item.name}`} placeholder="Dose" inputMode="decimal" autoComplete="off" className="h-9 pr-18" value={amount}
         onChange={(e) => {

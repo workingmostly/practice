@@ -30,6 +30,14 @@ describe("payment pages", () => {
     for (const secret of ["Dan", "dan@example.com", client, r.id, ws]) expect(JSON.stringify(p)).not.toContain(secret)
   })
 
+  it("carry the coach's look, and their note until it's paid", async () => {
+    await run(COACH, `update public.workspaces set profile_accent = '#2f6b4f', profile_appearance = 'dark', payment_note = 'Due before your first session.' where id = $1`, [ws])
+    expect(await page((await request("{bank}")).pay_token)).toMatchObject({ theme: { accent: "#2f6b4f", appearance: "dark" }, note: "Due before your first session." })
+    expect(await page((await request("{bank}", "paid")).pay_token)).toMatchObject({ note: null })
+    await expect(run(null, `select public.practice_look(w) from public.workspaces w`)).rejects.toThrow()
+    await expect(run(COACH, `update public.workspaces set payment_note = repeat('a', 301) where id = $1`, [ws])).rejects.toThrow()
+  })
+
   it("offer only the ways the coach chose, and card only once Stripe is ready", async () => {
     const both = await request("{card,bank}"), bank = await request("{bank}"), card = await request("{card}")
     expect((await page(both.pay_token))?.card).toBe(false)

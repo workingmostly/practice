@@ -8,24 +8,29 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Stack } from "@/lib/data/supplements"
+import { needsLabel, supplementNotes } from "@/lib/supplement-nutrients"
 import { MOST, OFTEN, WHEN, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
 import { DoseInput } from "./dose-input"
+import { LabelAmounts } from "./label-amounts"
 import { SupplementIcon } from "./supplement-icon"
 import { SupplementPicker } from "./supplement-picker"
 
-/** A list of supplements with the dose, how often and when for each. For a plan, or for one client. */
-export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onStacks }: {
+/** A list of supplements with the dose, how often and when for each. For a plan, a set or one client. */
+export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onStacks, bare = false }: {
   items: SupplementItem[]; onChange: (items: SupplementItem[]) => void; own: OwnSupplement[]; uses: Record<string, number>
-  /** Offered in the picker too, when it's for a client. */
+  /** Sets, offered in the picker too. */
   stacks?: Stack[]; onStacks?: (stacks: Stack[]) => void
+  /** Somewhere that already says what it's for, so it needs no more than the button when it's empty. */
+  bare?: boolean
 }) {
   const [picking, setPicking] = useState(false)
   const [noting, setNoting] = useState<string[]>([])
   const set = (id: string, change: Partial<SupplementItem>) => onChange(items.map((i) => (i.id === id ? { ...i, ...change } : i)))
+  const notes = supplementNotes(items)
   const add = <Button type="button" size="sm" variant="outline" disabled={items.length >= MOST} onClick={() => setPicking(true)}><Plus /> Add supplements</Button>
 
   return (
-    <div>
+    <div className="@container">
       {items.length ? (
         <>
           <ul className="divide-y divide-hairline rounded-xl border border-hairline">
@@ -39,7 +44,7 @@ export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onS
                   )}
                   <IconButton tip="Remove" label={`Remove ${i.name}`} onClick={() => onChange(items.filter((x) => x.id !== i.id))}><X /></IconButton>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 @md:grid-cols-3">
                   <DoseInput item={i} onChange={(dose) => set(i.id, { dose })} />
                   <NativeSelect aria-label={`How often to take ${i.name}`} value={i.often} onChange={(e) => set(i.id, { often: e.target.value as SupplementItem["often"] })}>
                     {OFTEN.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -51,12 +56,14 @@ export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onS
                 {i.note || noting.includes(i.id) ? (
                   <Input aria-label={`Note about ${i.name}`} placeholder="Brand, form or how to take it" autoFocus={!i.note} maxLength={200} value={i.note} onChange={(e) => { if (!noting.includes(i.id)) setNoting((n) => [...n, i.id]); set(i.id, { note: e.target.value }) }} />
                 ) : null}
+                {needsLabel(i.id) ? <LabelAmounts item={i} onChange={(contains) => set(i.id, { contains })} /> : null}
               </li>
             ))}
           </ul>
+          {notes.length ? <ul className="mt-2.5 grid gap-1.5 rounded-lg bg-muted/60 px-3 py-2.5 text-sm text-pretty">{notes.map((n) => <li key={n}>{n}</li>)}</ul> : null}
           <div className="mt-2.5">{add}</div>
         </>
-      ) : (
+      ) : bare ? add : (
         <EmptyState icon={Pill} title="No supplements yet" size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6" actions={add} />
       )}
       {picking ? <SupplementPicker has={items} own={own} uses={uses} stacks={stacks} onClose={() => setPicking(false)} onAdd={(next, used) => { onChange(next); onStacks?.(used) }} /> : null}

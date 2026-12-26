@@ -5,7 +5,7 @@ import { uploadImage } from "@/app/(app)/profile/actions"
 import { getScope } from "@/lib/dal"
 import { handleProblem, spareHandles } from "@/lib/handle"
 import { KNOWN_APPS } from "@/lib/clients"
-import { toOffers } from "@/lib/offers"
+import { isOffer } from "@/lib/offers"
 import { createClient } from "@/lib/supabase/server"
 import { tellTeam } from "@/lib/team"
 
@@ -68,15 +68,16 @@ export async function createPractice(form: FormData): Promise<{ error?: string }
   return {}
 }
 
-export async function saveOffers(value: string): Promise<{ error?: string }> {
-  return save({ offers: toOffers(value) })
+export async function saveOffers(value: string[]): Promise<{ error?: string }> {
+  const coaches = [...new Set(value)].filter(isOffer)
+  return coaches.length ? save({ coaches }) : { error: "Tick at least one thing you coach." }
 }
 
 export async function saveApps(apps: string[]): Promise<{ error?: string }> {
   return save({ apps: [...new Set(apps)].filter((a) => KNOWN_APPS.has(a)) })
 }
 
-async function save(patch: { offers?: string; apps?: string[] }): Promise<{ error?: string }> {
+async function save(patch: { coaches?: string[]; apps?: string[] }): Promise<{ error?: string }> {
   const { supabase, wsId, workspace } = await getScope()
   if (workspace.role !== "owner") return { error: "Only the practice owner can change this." }
   const { error } = await supabase.from("workspaces").update(patch).eq("id", wsId)

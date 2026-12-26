@@ -1,80 +1,34 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react"
-import Link from "next/link"
+import { useEffect, useRef, useState, useTransition } from "react"
 import {
-  ArrowLeft, ArrowRight, Check, ChevronRight, CirclePlay, Clock, ExternalLink, Link2, Loader2, Minus, Plus, Timer, Trophy, X,
+  ArrowLeft, ArrowRight, Check, ChevronRight, CirclePlay, Clock, Link2, Loader2, Minus, Plus, Timer, Trophy, X,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { estimateMinutes, restLabel, summariseSets, usesReps, usesTime, usesWeight } from "@/lib/exercises/plan"
-import { SET_KINDS, type Exercise, type PlanDay } from "@/lib/exercises/types"
+import { restLabel, summariseSets, usesReps, usesTime, usesWeight } from "@/lib/exercises/plan"
+import { SET_KINDS, type Exercise } from "@/lib/exercises/types"
+import { beep, clock, useWakeLock } from "@/lib/player-tools"
 import type { DoneSet, LogEntry, PlayerDay, WorkoutLog } from "@/lib/workout-types"
 import { cn } from "@/lib/utils"
 import { ExerciseTile } from "./exercise-bits"
 import { ExerciseGuideDialog, hasGuide } from "./exercise-guide"
+import { SaveTo, loadPlaying, type SaveLog } from "./player-shell"
 
 type Props = {
-  /** The program's name, shown at the top. */
-  title: string
-  /** Who it's for or whose it is: "with Dan", or the practice's name on a client's link. */
-  subtitle?: string
-  days: PlayerDay[]
-  /** What was logged last time for each day, by day position, to show and prefill. */
-  last: Record<number, LogEntry[]>
-  initialDay?: number | null
+  day: PlayerDay
+  /** What was logged last time, to show and prefill. */
+  last?: LogEntry[]
   /** Where an in-progress workout is kept on this device, so closing the page doesn't lose it. */
   storageKey: string
-  /** The coach's way out, back to the program. A client's link has none. */
-  exitHref?: string
-  /** Saves the finished workout; without it the player is follow-along only. */
-  onSave?: (log: WorkoutLog, clientId: string | null) => Promise<{ error?: string }>
-  /** The clients a coach can save to when they played without one, and the one they played with. */
-  clients?: { id: string; name: string }[]
-  clientId?: string | null
-  /** The practice's colour on a client's link. */
-  accent?: string
+  onSave?: SaveLog
+  clients: { id: string; name: string }[]
+  clientId: string | null
+  /** Back to the plan's days. */
+  onLeave: () => void
 }
 
-/** Apps a client can copy a program into, in order. Hevy joins them once it's ready. */
-const PROGRAM_APPS = [
-  { value: "strong", label: "Strong" },
-] as const
-type ProgramApp = (typeof PROGRAM_APPS)[number]["value"]
-
-type Saved = { day: number; current: number; startedAt: number; values: DoneSet[][] }
-
-const isClient = () => true
-const subscribeNoop = () => () => {}
-
-/**
- * The workout player. Mounts only in the browser: an in-progress workout lives in localStorage, and reading it
- * while the page first renders would make the server's HTML and the browser's disagree.
- */
-export function WorkoutPlayer(props: Props) {
-  const ready = useSyncExternalStore(subscribeNoop, isClient, () => false)
-  return (
-    <div
-      className="flex min-h-dvh flex-col bg-sidebar md:items-center md:py-6"
-      style={{ "--player-accent": props.accent ?? "#111111" } as React.CSSProperties}
-    >
-      <div className="flex w-full flex-1 flex-col bg-background md:h-[min(860px,calc(100dvh-3rem))] md:max-w-md md:flex-none md:overflow-hidden md:rounded-[28px] md:shadow-pane">
-        {ready ? <Player {...props} /> : <div className="flex-1" />}
-      </div>
-    </div>
-  )
-}
-
-const load = (key: string): Saved | null => {
-  try {
-    const s = JSON.parse(localStorage.getItem(key) ?? "null") as Saved | null
-    // A workout left more than 12 hours ago is over.
-    return s && Date.now() - s.startedAt < 12 * 3600 * 1000 ? s : null
-  } catch {
-    return null
-  }
-}
+export type SavedWorkout = { day: number; current: number; startedAt: number; values: DoneSet[][] }
 
 /** The sets to fill in for a day: weights from the plan, or what was lifted last time. */
 function blankValues(day: PlayerDay, last: LogEntry[] | undefined): DoneSet[][] {
@@ -92,33 +46,22 @@ function blankValues(day: PlayerDay, last: LogEntry[] | undefined): DoneSet[][] 
 
 const firstNumber = (s: string) => s.match(/\d+(?:\.\d+)?/)?.[0] ?? ""
 const pretty = (s: string) => s.replace(/-/g, "–")
-const clock = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const sec = String(s % 60).padStart(2, "0")
-  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`
-}
 
-function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref, onSave, clients = [], clientId = null }: Props) {
-  const offered = PROGRAM_APPS
-  const saved = useMemo(() => load(storageKey), [storageKey])
-  const startDay = saved?.day ?? (initialDay != null && days[initialDay] ? initialDay : null)
-  const [day, setDay] = useState<number | null>(startDay)
-  const [phase, setPhase] = useState<"pick" | "workout" | "done">(startDay === null ? "pick" : "workout")
-  const [values, setValues] = useState<DoneSet[][]>(() => saved?.values ?? (startDay !== null ? blankValues(days[startDay], last[startDay]) : []))
+/** Playing a workout in the gym, set by set. Starts straight away, or carries on from where it was left. */
+export function WorkoutPlayer({ day: d, last, storageKey, onSave, clients, clientId, onLeave }: Props) {
+  const day = d.position
+  const [saved] = useState(() => { const s = loadPlaying(storageKey); return s && "values" in s && s.day === day && s.values.length === d.exercises.length ? s : null })
+  const [phase, setPhase] = useState<"workout" | "done">("workout")
+  const [values, setValues] = useState<DoneSet[][]>(() => saved?.values ?? blankValues(d, last))
   const [current, setCurrent] = useState(saved?.current ?? 0)
-  const [startedAt, setStartedAt] = useState(() => saved?.startedAt ?? Date.now())
+  const [startedAt] = useState(() => saved?.startedAt ?? Date.now())
   const [rest, setRest] = useState<{ until: number; total: number } | null>(null)
   const [now, setNow] = useState(() => Date.now())
-  const [guide, setGuide] = useState(false)
   const [howTo, setHowTo] = useState(false)
-
-  const d = day !== null ? days[day] : null
 
   // Keep the workout on this device as it goes.
   useEffect(() => {
-    if (phase === "workout" && day !== null) localStorage.setItem(storageKey, JSON.stringify({ day, current, startedAt, values } satisfies Saved))
+    if (phase === "workout") localStorage.setItem(storageKey, JSON.stringify({ day, current, startedAt, values } satisfies SavedWorkout))
   }, [phase, day, current, startedAt, values, storageKey])
 
   // The clock, and the end of a rest: a buzz and a beep.
@@ -140,45 +83,11 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
     }
   }, [rest, restLeft])
 
-  // Keep the screen on while training.
-  useEffect(() => {
-    if (phase !== "workout" || !("wakeLock" in navigator)) return
-    let lock: WakeLockSentinel | null = null
-    const take = () => navigator.wakeLock.request("screen").then((l) => { lock = l }).catch(() => {})
-    take()
-    const again = () => { if (document.visibilityState === "visible") take() }
-    document.addEventListener("visibilitychange", again)
-    return () => { document.removeEventListener("visibilitychange", again); lock?.release().catch(() => {}) }
-  }, [phase])
+  useWakeLock(phase === "workout")
 
-  const begin = (i: number) => {
-    setDay(i)
-    setValues(blankValues(days[i], last[i]))
-    setCurrent(0)
-    setStartedAt(Date.now())
-    setRest(null)
-    setPhase("workout")
-  }
-  const quit = () => {
+  const leave = () => {
     localStorage.removeItem(storageKey)
-    setRest(null)
-    setPhase("pick")
-  }
-
-  if (phase === "pick" || !d) {
-    return (
-      <DayPicker
-        title={title}
-        subtitle={subtitle}
-        days={days}
-        last={last}
-        exitHref={exitHref}
-        onPick={begin}
-        offered={offered}
-        onGuide={() => setGuide(true)}
-        guide={offered.length ? <AppGuide open={guide} onOpenChange={setGuide} days={days} offered={offered} /> : null}
-      />
-    )
+    onLeave()
   }
 
   if (phase === "done") {
@@ -190,7 +99,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
         onSave={onSave}
         clients={clients}
         clientId={clientId}
-        onClose={() => { localStorage.removeItem(storageKey); setPhase("pick") }}
+        onClose={leave}
         onBack={() => setPhase("workout")}
       />
     )
@@ -198,7 +107,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
 
   const pe = d.exercises[current]
   const sets = values[current] ?? []
-  const lastEntry = last[day!]?.find((e) => e.name === pe?.exercise.name)
+  const lastEntry = last?.find((e) => e.name === pe?.exercise.name)
   const doneCount = values.flat().filter((s) => s.done).length
   const total = values.flat().length
 
@@ -267,7 +176,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
           size="icon"
           variant="ghost"
           aria-label="End workout"
-          onClick={() => { if (!doneCount || confirm("End this workout without finishing? What you've done won't be saved.")) quit() }}
+          onClick={() => { if (!doneCount || confirm("End this workout without finishing? What you've done won't be saved.")) leave() }}
         >
           <X />
         </Button>
@@ -275,7 +184,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
           <p className="truncate text-sm font-semibold">{d.name}</p>
           <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground tabular-nums"><Clock className="size-3" /> {clock(now - startedAt)}</p>
         </div>
-        <Button size="sm" variant={allDone ? "default" : "ghost"} onClick={() => setPhase("done")} className={cn(allDone && "bg-[var(--player-accent)] text-white hover:bg-[var(--player-accent)]/90")}>
+        <Button size="sm" variant={allDone ? "default" : "ghost"} onClick={() => setPhase("done")} className={cn(allDone && "bg-[var(--client-accent)] text-[var(--on-client-accent)] hover:bg-[var(--client-accent)]/90")}>
           Finish
         </Button>
       </header>
@@ -293,7 +202,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
               aria-label={`${x.exercise.name}, ${done} of ${row.length} sets`}
               className={cn("h-1.5 flex-1 overflow-hidden rounded-full bg-muted", i === current && "ring-2 ring-foreground/15 ring-offset-1 ring-offset-background")}
             >
-              <span className="block h-full rounded-full bg-[var(--player-accent)] transition-[width]" style={{ width: `${row.length ? (done / row.length) * 100 : 0}%` }} />
+              <span className="block h-full rounded-full bg-[var(--client-accent)] transition-[width]" style={{ width: `${row.length ? (done / row.length) * 100 : 0}%` }} />
             </button>
           )
         })}
@@ -319,7 +228,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
               {summariseSets(pe.sets, pe.exercise.measure)}{pe.restSeconds ? ` · rest ${restLabel(pe.restSeconds)}` : ""}
             </p>
             {hasGuide(pe.exercise, pe.guide) ? (
-              <button type="button" onClick={() => setHowTo(true)} className="-mb-1 flex h-8 items-center gap-1.5 text-sm font-medium text-[var(--player-accent)] hover:underline">
+              <button type="button" onClick={() => setHowTo(true)} className="-mb-1 flex h-8 items-center gap-1.5 text-sm font-medium text-[var(--client-accent)] hover:underline">
                 <CirclePlay className="size-4" /> How to do it
               </button>
             ) : null}
@@ -361,7 +270,7 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
               <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
                 <circle cx="18" cy="18" r="16" fill="none" className="stroke-muted" strokeWidth="3" />
                 <circle
-                  cx="18" cy="18" r="16" fill="none" stroke="var(--player-accent)" strokeWidth="3" strokeLinecap="round"
+                  cx="18" cy="18" r="16" fill="none" stroke="var(--client-accent)" strokeWidth="3" strokeLinecap="round"
                   strokeDasharray={100.5} strokeDashoffset={100.5 * (1 - Math.max(0, restLeft) / (rest.total * 1000))}
                 />
               </svg>
@@ -381,11 +290,11 @@ function Player({ title, subtitle, days, last, initialDay, storageKey, exitHref,
               <ArrowLeft /> Back
             </Button>
             {current < d.exercises.length - 1 ? (
-              <Button size="lg" className="flex-1 bg-[var(--player-accent)] text-white hover:bg-[var(--player-accent)]/90" onClick={() => setCurrent(current + 1)}>
+              <Button size="lg" className="flex-1 bg-[var(--client-accent)] text-[var(--on-client-accent)] hover:bg-[var(--client-accent)]/90" onClick={() => setCurrent(current + 1)}>
                 Next <ArrowRight />
               </Button>
             ) : (
-              <Button size="lg" className="flex-1 bg-[var(--player-accent)] text-white hover:bg-[var(--player-accent)]/90" onClick={() => setPhase("done")}>
+              <Button size="lg" className="flex-1 bg-[var(--client-accent)] text-[var(--on-client-accent)] hover:bg-[var(--client-accent)]/90" onClick={() => setPhase("done")}>
                 Finish <Check />
               </Button>
             )}
@@ -415,7 +324,7 @@ function SetTable({ exercise, plan, sets, last, onEdit, onTick }: {
     if (!s?.done) return "–"
     return [weight && s.weight ? `${s.weight} kg` : null, reps && s.reps ? `× ${s.reps}` : null, time && s.time ? s.time : null].filter(Boolean).join(" ") || "–"
   }
-  const field = "h-11 w-full min-w-0 rounded-xl bg-muted/60 text-center text-base font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground/70 focus:bg-background focus:ring-2 focus:ring-[var(--player-accent)]/40"
+  const field = "h-11 w-full min-w-0 rounded-xl bg-muted/60 text-center text-base font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground/70 focus:bg-background focus:ring-2 focus:ring-[var(--client-accent)]/40"
 
   return (
     <div className="mt-5">
@@ -484,152 +393,12 @@ function SetTable({ exercise, plan, sets, last, onEdit, onTick }: {
   )
 }
 
-function DayPicker({ title, subtitle, days, last, exitHref, offered, onPick, onGuide, guide }: {
-  offered: readonly { value: ProgramApp; label: string }[]
-  title: string
-  subtitle?: string
-  days: PlayerDay[]
-  last: Record<number, LogEntry[]>
-  exitHref?: string
-  onPick: (i: number) => void
-  onGuide: () => void
-  guide: React.ReactNode
-}) {
-  return (
-    <div className="flex min-h-dvh flex-1 flex-col md:min-h-0 md:overflow-y-auto">
-      <header className="px-4 pt-[max(env(safe-area-inset-top),16px)]">
-        {exitHref ? (
-          <Button asChild size="sm" variant="ghost" className="-ml-2 text-muted-foreground">
-            <Link href={exitHref}><ArrowLeft /> Back to plan</Link>
-          </Button>
-        ) : null}
-        <p className="mt-3 text-sm text-muted-foreground">{subtitle}</p>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Pick today&rsquo;s workout.</p>
-      </header>
-      <ol className="grid gap-2.5 px-4 pt-5">
-        {days.map((d, i) => {
-          const minutes = estimateMinutes(asPlanDay(d), new Map(d.exercises.map((x) => [x.exercise.id, x.exercise])))
-          return (
-            <li key={i} className="overflow-hidden rounded-2xl border border-hairline">
-              <button
-                type="button"
-                onClick={() => onPick(i)}
-                disabled={!d.exercises.length}
-                className="flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-muted/40 disabled:opacity-50"
-              >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--player-accent)] text-sm font-semibold text-white">{i + 1}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{d.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {d.exercises.length ? `${d.exercises.length} exercise${d.exercises.length === 1 ? "" : "s"} · about ${minutes} min${last[i] ? " · done before" : ""}` : "No exercises yet"}
-                  </span>
-                </span>
-                <ChevronRight className="size-4 text-muted-foreground" />
-              </button>
-              {/* On the client's own link only: it adds the day to the phone it's tapped on. */}
-              {d.strongUrl && !exitHref && offered.some((a) => a.value === "strong") ? (
-                <a href={d.strongUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 border-t border-hairline px-3.5 py-2.5 text-sm font-medium transition-colors hover:bg-muted/40">
-                  <img src="/icons/strong.png" alt="" className="size-6 rounded-md" /> <span className="flex-1">Add to Strong</span> <ExternalLink className="size-4 text-muted-foreground" />
-                </a>
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
-      <div className="mt-auto px-4 pt-8 pb-[max(env(safe-area-inset-bottom),20px)]">
-        {offered.length ? (
-          <button type="button" onClick={onGuide} className="flex w-full items-center gap-3 rounded-2xl bg-muted/50 p-3.5 text-left hover:bg-muted">
-            <span className="flex -space-x-1.5">
-              {offered.map((a) => <img key={a.value} src={`/icons/${a.value}.png`} alt="" className="size-8 rounded-lg ring-2 ring-background" />)}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">Prefer your own app?</span>
-              <span className="block text-xs text-muted-foreground">Set these workouts up in {offered.map((a) => a.label).join(" or ")}</span>
-            </span>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </button>
-        ) : null}
-      </div>
-      {guide}
-    </div>
-  )
-}
-
-/** For the time estimate, which works on the builder's day shape. */
-const asPlanDay = (d: PlayerDay): PlanDay => ({
-  key: String(d.position), name: d.name,
-  exercises: d.exercises.map((x) => ({ key: x.key, exerciseId: x.exercise.id, sets: x.sets, restSeconds: x.restSeconds, notes: x.notes, superset: x.superset })),
-})
-
-/**
- * Setting the program up in Strong: each exercise by the name it has in that app, so it's quick to
- * find, with its sets. For days without a link of their own: see lib/strong.ts.
- */
-function AppGuide({ open, onOpenChange, days, offered }: {
-  open: boolean
-  onOpenChange: (v: boolean) => void
-  days: PlayerDay[]
-  offered: readonly { value: ProgramApp; label: string }[]
-}) {
-  const [app, setApp] = useState<ProgramApp>(offered[0].value)
-  const label = offered.find((a) => a.value === app)?.label ?? app
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Use your own app</DialogTitle>
-          <DialogDescription>
-            In {label}, make a routine for each day and add these exercises. They&rsquo;re named as {label} names them.
-          </DialogDescription>
-        </DialogHeader>
-        {offered.length > 1 ? (
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-            {offered.map((a) => (
-              <button
-                key={a.value}
-                type="button"
-                onClick={() => setApp(a.value)}
-                aria-pressed={app === a.value}
-                className={cn("flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium", app === a.value ? "bg-background shadow-sm" : "text-muted-foreground")}
-              >
-                <img src={`/icons/${a.value}.png`} alt="" className="size-5 rounded" /> {a.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <div className="grid gap-3">
-          {days.map((d) => (
-            <div key={d.position} className="rounded-xl border border-hairline">
-              <p className="border-b border-hairline px-3 py-2 text-sm font-semibold">{d.name}</p>
-              <ol className="divide-y divide-hairline">
-                {d.exercises.map((x) => {
-                  const name = x.exercise.apps[app]
-                  return (
-                    <li key={x.key} className="px-3 py-2 text-sm">
-                      <p className="font-medium">{name ?? x.exercise.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {summariseSets(x.sets, x.exercise.measure)}
-                        {name ? "" : ` · not in ${label}'s list, so add it as a custom exercise`}
-                      </p>
-                    </li>
-                  )
-                })}
-              </ol>
-            </div>
-          ))}
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 /** The end: what was done, and saving it to the client's record. */
 function Finished({ day, values, startedAt, onSave, clients, clientId, onClose, onBack }: {
   day: PlayerDay
   values: DoneSet[][]
   startedAt: number
-  onSave?: Props["onSave"]
+  onSave?: SaveLog
   clients: { id: string; name: string }[]
   clientId: string | null
   onClose: () => void
@@ -666,7 +435,7 @@ function Finished({ day, values, startedAt, onSave, clients, clientId, onClose, 
   return (
     <div className="flex min-h-dvh flex-1 flex-col px-5 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),20px)] md:min-h-0 md:overflow-y-auto">
       <div className="mt-8 text-center">
-        <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--player-accent)] text-white"><Trophy className="size-7" /></span>
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--client-accent)] text-[var(--on-client-accent)]"><Trophy className="size-7" /></span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">{savedOk ? "Saved" : "Workout done"}</h1>
         <p className="text-sm text-muted-foreground">{day.name}</p>
       </div>
@@ -703,20 +472,10 @@ function Finished({ day, values, startedAt, onSave, clients, clientId, onClose, 
         ) : (
           <>
             {needsClient ? (
-              <label className="grid gap-1.5 text-sm">
-                <span className="text-muted-foreground">Save to</span>
-                <select
-                  value={who ?? ""}
-                  onChange={(e) => setWho(e.target.value || null)}
-                  className="h-11 rounded-xl border border-input bg-background px-3"
-                >
-                  <option value="">Choose a client</option>
-                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </label>
+              <SaveTo clients={clients} value={who} onChange={setWho} />
             ) : null}
             {onSave ? (
-              <Button size="lg" disabled={!canSave || pending} onClick={save} className="bg-[var(--player-accent)] text-white hover:bg-[var(--player-accent)]/90">
+              <Button size="lg" disabled={!canSave || pending} onClick={save} className="bg-[var(--client-accent)] text-[var(--on-client-accent)] hover:bg-[var(--client-accent)]/90">
                 {pending ? <Loader2 className="animate-spin" /> : <Check />} Save workout
               </Button>
             ) : null}
@@ -731,23 +490,4 @@ function Finished({ day, values, startedAt, onSave, clients, clientId, onClose, 
       </div>
     </div>
   )
-}
-
-/** A short, soft beep for the end of a rest. */
-function beep() {
-  try {
-    const ctx = new AudioContext()
-    const o = ctx.createOscillator()
-    const g = ctx.createGain()
-    o.frequency.value = 880
-    g.gain.setValueAtTime(0.0001, ctx.currentTime)
-    g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35)
-    o.connect(g).connect(ctx.destination)
-    o.start()
-    o.stop(ctx.currentTime + 0.4)
-    o.onended = () => ctx.close()
-  } catch {
-    // No sound where audio isn't allowed; the buzz and the screen still say it.
-  }
 }

@@ -3,7 +3,7 @@ import { Fragment } from "react"
 import { ArrowRight, ArrowUpRight, BadgeCheck, Globe, MapPin } from "lucide-react"
 import { formatMoney, initials } from "@/lib/format"
 import { INTERVAL_LABEL, socialLinks, type PublicProfile, type PublicQualification } from "@/lib/profile"
-import { DEFAULT_THEME, themeStyle } from "@/lib/profile-theme"
+import { themeCss } from "@/lib/profile-theme"
 import { registerFor, verifiedLabel } from "@/lib/qualifications"
 import { cn } from "@/lib/utils"
 import { AcceptingBadge } from "./accepting-badge"
@@ -34,15 +34,14 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
   const socials = socialLinks(p.socials)
   // The cover: the website's 20px grid by default, or dots, or plain.
   const pattern =
-    t.background === "grid" || t.background === "night" ? { backgroundImage: "linear-gradient(var(--pp-line) 1px, transparent 1px), linear-gradient(90deg, var(--pp-line) 1px, transparent 1px)", backgroundSize: "20px 20px" }
+    t.background === "grid" ? { backgroundImage: "linear-gradient(var(--pp-line) 1px, transparent 1px), linear-gradient(90deg, var(--pp-line) 1px, transparent 1px)", backgroundSize: "20px 20px" }
       : t.background === "dots" ? { backgroundImage: "radial-gradient(var(--pp-dot) 1px, transparent 1px)", backgroundSize: "16px 16px" }
         : {}
 
   return (
     <div
-      className={cn(profileFontVars, "min-h-full bg-[var(--pp-page)] px-3 pt-3 text-[13px] leading-[1.55] text-[var(--pp-text)] antialiased", !preview && "sm:px-5 sm:pt-10")}
+      className={cn(profileFontVars, "pp-theme min-h-full bg-[var(--pp-page)] px-3 pt-3 text-[13px] leading-[1.55] text-[var(--pp-text)] antialiased", !preview && "sm:px-5 sm:pt-10")}
       style={{
-        ...themeStyle(t),
         fontFamily: "var(--pp-font)",
         // An optional pattern behind the card (the website hero's dots, or a grid); it stays put as the page scrolls.
         ...(t.page_pattern === "plain" ? {} : {
@@ -53,6 +52,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
         }),
       }}
     >
+      <style>{themeCss(t, preview)}</style>
       <div className={cn("mx-auto max-w-[440px]", !preview && "min-[1101px]:[zoom:1.14]")}>
         {/* The page as one card on the coach's background, like a link-in-bio page. */}
         <article className="overflow-hidden rounded-[18px] border border-[var(--pp-line)] bg-[var(--pp-card)] shadow-[0_1px_2px_rgb(0_0_0/.04),0_8px_24px_-12px_rgb(0_0_0/.12)]">
@@ -71,7 +71,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
               {p.logo_url ? (
                 <img src={p.logo_url} alt="" className="size-16 rounded-full border-[3px] border-[var(--pp-card)] bg-[var(--pp-soft)] object-cover" />
               ) : (
-                <div className="grid size-16 place-items-center rounded-full border-[3px] border-[var(--pp-card)] text-xl font-semibold tracking-[.02em]" style={t.accent === DEFAULT_THEME.accent && t.background !== "night" ? { background: "#E3DFD8", color: "#111111b3" } : { background: "var(--pp-accent-soft)", color: "var(--pp-ink)" }}>
+                <div className="grid size-16 place-items-center rounded-full border-[3px] border-[var(--pp-card)] text-xl font-semibold tracking-[.02em]" style={{ background: "var(--pp-avatar)", color: "color-mix(in srgb, var(--pp-ink) 75%, transparent)" }}>
                   {initials(p.name)}
                 </div>
               )}
@@ -231,7 +231,7 @@ function QualificationRow({ q }: { q: PublicQualification }) {
         ) : null}
       </div>
       {q.verified ? (
-        <span className="mt-px inline-flex shrink-0 items-center gap-1 rounded-md bg-[#E8F6EE] px-1.5 py-px text-[11px]/[1.55] font-medium text-[#157A43]">
+        <span className="mt-px inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--pp-ok-soft)] px-1.5 py-px text-[11px]/[1.55] font-medium text-[var(--pp-ok)]">
           <BadgeCheck className="size-3" /> Verified
         </span>
       ) : null}

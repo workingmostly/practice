@@ -16,6 +16,8 @@ They choose **Add** under Breakfast, Lunch, Dinner or Snacks, say what they ate 
 
 They can go back up to 6 days to fill in anything they missed.
 
+It’s light or dark to match their phone.
+
 The simple diary suits clients who read the numbers off a packet or already know them. If you want them to search for foods instead, turn on the detailed diary.
 
 ## The detailed diary

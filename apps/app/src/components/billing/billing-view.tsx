@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Check, Copy, ExternalLink, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Send, Trash2 } from "lucide-react"
+import { Check, Copy, ExternalLink, Eye, Loader2, MoreHorizontal, Plus, Receipt, SearchX, Send, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -15,8 +15,10 @@ import { createPaymentRequest, deleteInvoice, setInvoiceStatus } from "@/app/(ap
 import { messageHref } from "@/lib/clients"
 import { ContactIcon } from "@/components/clients/contact-icon"
 import type { BankDetails } from "@/lib/banks"
-import { payMessage, wayLabel } from "@/lib/pay"
+import { payMessage, wayLabel, type PayPractice, type PaymentRequest } from "@/lib/pay"
 import type { Reminder } from "@/lib/reminders"
+import { PayPreview } from "@/components/pay/pay-preview"
+import { transferReference, type Interval } from "@/lib/subscriptions"
 import { RemindButton, RemindDialog } from "./remind-dialog"
 import { formatMoney } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -48,8 +50,8 @@ const STATUS: Record<string, { label: string; className: string }> = {
 /** The client says they've sent it: time to check the bank, then mark it paid. */
 const TRANSFER_SENT = { label: "Transfer sent", className: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" }
 
-export function BillingView({ invoices, clients, services, currency, stripeReady, bank, notice }: {
-  invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null
+export function BillingView({ invoices, clients, services, currency, stripeReady, bank, practice, notice }: {
+  invoices: Invoice[]; clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: PayPractice
   /** Shown under the toolbar, above the list: ways to get paid still to set up. */
   notice?: React.ReactNode
 }) {
@@ -133,7 +135,7 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
       )}
 
       {reminding ? <RemindDialog reminder={reminding} onClose={() => setReminding(null)} /> : null}
-      {creating ? <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} defaultClient={params.get("client")} onClose={close} /> : null}
+      {creating ? <RequestDialog clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} practice={practice} defaultClient={params.get("client")} onClose={close} /> : null}
     </div>
   )
 }
@@ -142,8 +144,8 @@ export function BillingView({ invoices, clients, services, currency, stripeReady
  * Requests a payment, once or repeating (a subscription). Billing's Payments tab opens it as a one-off;
  * Subscriptions opens it repeating monthly.
  */
-export function RequestDialog({ clients, services, currency, stripeReady, bank, defaultClient, defaultRepeat = "one_off", onClose }: {
-  clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; defaultClient: string | null
+export function RequestDialog({ clients, services, currency, stripeReady, bank, practice, defaultClient, defaultRepeat = "one_off", onClose }: {
+  clients: Client[]; services: Service[]; currency: string; stripeReady: boolean; bank: BankDetails | null; practice: PayPractice; defaultClient: string | null
   defaultRepeat?: Repeat; onClose: () => void
 }) {
   const [repeat, setRepeat] = useState<Repeat>(defaultRepeat)
@@ -158,11 +160,20 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
   const method = repeating && picked === "either" ? "stripe" : picked
   const [made, setMade] = useState<{ url: string; message: string; send?: { href: string; label: string; method: string } | null } | null>(null)
   const [pending, start] = useTransition()
+  // On a small screen the page they'll get takes the form's place, rather than sitting beside it.
+  const [looking, setLooking] = useState(false)
+  const page: PaymentRequest | null = method === "manual" ? null : {
+    ...practice, currency, description: description.trim() || "What it's for", amount_pence: Math.round((Number.parseFloat(amount) || 0) * 100), status: "open",
+    due_on: method === "stripe" && repeating ? null : due || null, interval: repeating ? (repeat as Interval) : null,
+    card: method !== "bank", bank: method === "stripe" ? null : bank, transfer_sent: false,
+    // The last four characters are picked when the link is made.
+    reference: method === "stripe" ? null : transferReference(clients.find((c) => c.id === client)?.name ?? null).replace(/.{4}$/, "••••"),
+  }
   const symbol = currency === "GBP" ? "£" : currency === "EUR" ? "€" : "$"
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] overflow-y-auto sm:max-w-md md:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{made ? "Payment link ready" : repeating ? "Start a subscription" : "Request a payment"}</DialogTitle>
           <DialogDescription>
@@ -175,10 +186,11 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
               : "Practice makes a page for your client to pay on. The money goes straight to you."}
           </DialogDescription>
         </DialogHeader>
+        <div className="grid min-w-0 gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
         {made ? (
-          <div className="grid gap-3">
+          <div className="grid min-w-0 content-start gap-3">
             <Input readOnly aria-label="Payment link" value={made.url} onFocus={(e) => e.target.select()} />
-            <DialogFooter>
+            <DialogFooter className="mx-0 mt-1 mb-0 border-0 bg-transparent p-0">
               <Button variant="outline" asChild><a href={made.url} target="_blank" rel="noreferrer"><ExternalLink /> See the page</a></Button>
               <Button variant={made.send ? "outline" : "default"} onClick={() => { navigator.clipboard.writeText(made.url); toast.success("Link copied") }}><Copy /> Copy link</Button>
               {made.send ? <Button asChild><a href={made.send.href} target={made.send.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer"><ContactIcon method={made.send.method} /> Send by {made.send.label}</a></Button> : null}
@@ -186,7 +198,7 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
           </div>
         ) : (
           <form
-            className="grid gap-4"
+            className={cn("grid min-w-0 content-start gap-4", looking && "max-md:hidden")}
             onSubmit={(e) => {
               e.preventDefault()
               start(async () => {
@@ -262,11 +274,22 @@ export function RequestDialog({ clients, services, currency, stripeReady, bank, 
                 <option value="manual">Another way, like cash</option>
               </NativeSelect>
             </div>
-            <DialogFooter>
+            <DialogFooter className="mx-0 mt-1 mb-0 border-0 bg-transparent p-0">
+              {page ? <Button type="button" variant="outline" className="md:hidden" onClick={() => setLooking(true)}><Eye /> Preview</Button> : null}
               <Button type="submit" disabled={pending}>{pending ? <Loader2 className="animate-spin" /> : null} {method === "manual" ? (repeating ? "Start subscription" : "Record request") : "Create link"}</Button>
             </DialogFooter>
           </form>
         )}
+        {/* What the client gets, as it's filled in. As tall as the form beside it. */}
+        <div className={cn("relative min-h-[460px]", (!looking || made) && "max-md:hidden")}>
+          <div className="flex h-full flex-col gap-3 md:absolute md:inset-0 md:[zoom:0.86]">
+            {page ? <PayPreview className="h-auto max-h-none min-h-0 max-w-none flex-1 shadow-none max-md:h-[60dvh] max-md:flex-none" request={page} /> : (
+              <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-border px-8 text-center text-sm text-balance text-muted-foreground">There&apos;s no page to send for this one. Mark it paid yourself once you have the money.</div>
+            )}
+            <Button type="button" variant="outline" className="md:hidden" onClick={() => setLooking(false)}>Back to the details</Button>
+          </div>
+        </div>
+        </div>
       </DialogContent>
     </Dialog>
   )

@@ -1,4 +1,4 @@
-import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
+import { meets, type Offers } from "@/lib/offers"
 
 /**
  * Common tags for a coach's profile, to pick from instead of typing. Coaches can still add their
@@ -38,8 +38,7 @@ export type TagGroup = { name: string; tags: readonly string[] }
 
 /** The groups in the order that suits the practice: what it coaches first, the rest after. */
 export function tagGroupsFor(offers: Offers): TagGroup[] {
-  const fits = (g: (typeof TAG_GROUPS)[number]) =>
-    g.needs === "training" ? coachesTraining(offers) : g.needs === "nutrition" ? coachesNutrition(offers) : true
+  const fits = (g: (typeof TAG_GROUPS)[number]) => meets(offers, g.needs)
   return [...TAG_GROUPS.filter(fits), ...TAG_GROUPS.filter((g) => !fits(g))]
 }
 

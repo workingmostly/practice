@@ -8,7 +8,7 @@ related: set-up-payments, client-subscriptions, track-payments
 
    ![Requesting a payment](request.webp)
 2. Choose the client, then a service, or a custom amount.
-3. Set how often it repeats, when it’s due and how they can pay.
+3. Set how often it repeats, when it’s due and how they can pay. The preview shows the page they’ll get.
 4. Choose **Create link**, then send it on WhatsApp, by email or by text, or copy it.
 
 You press send in your own app, so the message comes from you.

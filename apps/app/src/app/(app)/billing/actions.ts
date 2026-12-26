@@ -8,7 +8,7 @@ import { accountNumberValid, bankForIban, bankForSortCode, ibanValid, normaliseI
 import { cardConfigured, closeCard } from "@/lib/checkout"
 import { messageHref } from "@/lib/clients"
 import { env } from "@/lib/env"
-import { payLink, payMessage, type Way } from "@/lib/pay"
+import { MAX_PAYMENT_NOTE, payLink, payMessage, type Way } from "@/lib/pay"
 import { stripe, stripeConfigured } from "@/lib/stripe"
 import { addInterval, todayIn, transferReference, type Interval } from "@/lib/subscriptions"
 
@@ -160,6 +160,18 @@ export async function removeBankDetails(): Promise<{ error?: string }> {
   if (workspace.role !== "owner") return { error: "Only the practice owner can change the bank details." }
   const { error } = await supabase.from("bank_accounts").delete().eq("workspace_id", wsId)
   if (error) return { error: "Couldn't remove the bank details." }
+  revalidatePath("/billing")
+  return {}
+}
+
+/** The note on every payment page, or none. Owner only, like the bank details. */
+export async function savePaymentNote(input: string): Promise<{ error?: string }> {
+  const parsed = z.string().trim().max(MAX_PAYMENT_NOTE, `Keep the note under ${MAX_PAYMENT_NOTE} characters.`).safeParse(input)
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+  const { supabase, wsId, workspace } = await getScope()
+  if (workspace.role !== "owner") return { error: "Only the practice owner can change the note." }
+  const { error } = await supabase.from("workspaces").update({ payment_note: parsed.data || null }).eq("id", wsId)
+  if (error) return { error: "Couldn't save the note." }
   revalidatePath("/billing")
   return {}
 }

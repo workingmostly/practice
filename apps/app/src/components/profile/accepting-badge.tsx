@@ -17,12 +17,11 @@ export function AcceptingDot({ on = true, className }: { on?: boolean; className
 }
 
 /**
- * The profile's "Taking clients" badge: a white pill with dark text and the pulsing green pip. White
- * on every page colour, Night included, so it always reads the same.
+ * The profile's "Taking clients" badge: a pill in the card's own light or dark, with the pulsing green pip.
  */
 export function AcceptingBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-white py-[3px] pr-2.5 pl-1.5 text-xs/[1.4] font-medium text-neutral-900 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.08)]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pp-pill)] py-[3px] pr-2.5 pl-1.5 text-xs/[1.4] font-medium text-[var(--pp-ink)] shadow-[inset_0_0_0_1px_var(--pp-line)]">
       <AcceptingDot />
       Taking clients
     </span>

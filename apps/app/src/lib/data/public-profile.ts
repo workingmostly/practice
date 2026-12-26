@@ -60,7 +60,7 @@ export async function getOwnHiddenProfile(handle: string): Promise<PublicProfile
     name: w.name, handle: w.handle, logo_url: w.logo_url, headline: w.headline, bio: w.bio, location: w.location,
     specialisms: w.specialisms ?? [], online: w.offers_online, accepting_clients: w.accepting_clients, links: (w.links as PublicProfile["links"] | null) ?? [], socials: normaliseSocials(w.socials), booking_url: w.booking_url, currency: w.currency,
     verified_at: check?.status === "verified" && check.checked_name === w.name ? check.reviewed_at : null,
-    theme: normaliseTheme({ accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font, cover_url: w.profile_cover_url, page_color: w.profile_page_color, page_pattern: w.profile_page_pattern, powered_by: w.profile_powered_by || !hasPro(plan?.status, w.unlimited) } as Partial<PublicProfile["theme"]>),
+    theme: normaliseTheme({ appearance: w.profile_appearance, accent: w.profile_accent, background: w.profile_background, button_shape: w.profile_button_shape, button_fill: w.profile_button_fill, font: w.profile_font, cover_url: w.profile_cover_url, page_color: w.profile_page_color, page_pattern: w.profile_page_pattern, powered_by: w.profile_powered_by || !hasPro(plan?.status, w.unlimited) } as Partial<PublicProfile["theme"]>),
     services: (services ?? []) as PublicProfile["services"],
     qualifications: (quals ?? []).map((q) => {
       const verified = q.status === "verified"

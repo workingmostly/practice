@@ -71,7 +71,7 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("get_program", {
     title: "Get a training plan",
-    description: "A training plan in full: each day with its exercises, sets, reps, load, rest and notes. Give a plan name, or a client to get their current plan.",
+    description: "A training plan in full: each day with its exercises, sets, reps, load, rest and notes, or for a run, ride or swim, its steps and how hard each is. Give a plan name, or a client to get what they’re on now.",
     inputSchema: z.object({
       program: z.string().max(120).optional().describe("The training plan's name (or part of it) or id."),
       client: z.string().max(120).optional().describe("A client's name or id, to get the training plan they're on now."),
@@ -81,7 +81,7 @@ export function registerTools(server: McpServer) {
 
   server.registerTool("list_nutrition_plans", {
     title: "List nutrition plans",
-    description: "The coach's nutrition plans and templates: calories, macros, notes, anything extra (more targets, foods to eat more or less of, meals) and which clients are on each.",
+    description: "The coach's nutrition plans and templates: calories, macros, notes, anything extra (more targets, foods to eat more or less of, meals), supplements and which clients are on each.",
     inputSchema: z.object({}),
     annotations: READ_ONLY,
   }, (_args, ctx) => answer(ctx, (s) => data.listNutritionPlans(s)))

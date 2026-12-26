@@ -16,10 +16,11 @@ export function ClientSupplements({ detail, showLink }: { detail: ClientDetail; 
   const { client, supplements: s } = detail
   const edit = `/clients/${client.id}/supplements${usePathname() === "/clients" ? "" : "?from=page"}`
   const first = client.name.split(" ")[0]
+  const from = s.adjusted ? `Changed for ${first}, so it’s no longer what’s in the plan.` : s.inPlan ? "From their plan. Edit to change them for this client only." : null
   return (
     <section className="mb-7">
       <div className="mb-2.5 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold">Supplements</h3>
+        <h3 className="flex items-center gap-2 text-sm font-semibold">Supplements{s.adjusted ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Adjusted</span> : null}</h3>
         {s.items.length ? (
           <div className="flex gap-2">
             {showLink ? <CopyNutritionLink name={client.name} link={detail.nutritionLink} /> : null}
@@ -27,6 +28,7 @@ export function ClientSupplements({ detail, showLink }: { detail: ClientDetail; 
           </div>
         ) : null}
       </div>
+      {from ? <p className="-mt-1 mb-2.5 text-sm text-muted-foreground">{from}</p> : null}
       {s.items.length ? (
         <div className="rounded-xl border border-hairline">
           <SupplementRows items={byTimeOfDay(s.items)} />

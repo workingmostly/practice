@@ -137,6 +137,10 @@
   --hairline: #2A2826;
 }
 
+/* The coach's colour on the pages clients use, light or dark (lib/client-accent). */
+.client-accent { --client-accent: var(--accent-light); --on-client-accent: var(--on-accent-light); }
+.dark .client-accent { --client-accent: var(--accent-dark); --on-client-accent: var(--on-accent-dark); }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

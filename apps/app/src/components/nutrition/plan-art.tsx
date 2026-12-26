@@ -1,4 +1,5 @@
 import { Check, Coffee, Minus, Plus, Salad, Search, Soup } from "lucide-react"
+import { SupplementIcon } from "@/components/supplements/supplement-icon"
 import { DOTTED_PAPER } from "@/lib/paper"
 import { cn } from "@/lib/utils"
 
@@ -34,4 +35,8 @@ export const SearchArt = () => (
       <Slip className="justify-between"><span>Salmon, baked</span><Check className="size-3" /></Slip>
     </span>
   </Paper>
+)
+/** What to take, with nothing to fill in. */
+export const NoDiaryArt = () => (
+  <Paper className="h-20"><Slip className="w-44 py-1"><SupplementIcon id="vitamin-d" className="size-6" />Vitamin D<span className="ml-auto font-normal text-muted-foreground">Daily</span></Slip></Paper>
 )

@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { AlreadyTaking, alreadyTitle } from "@/components/supplements/already-taking"
+import type { Ask, Given } from "@/lib/data/give-plan"
+import type { OnNewPlan } from "@/lib/supplements"
 import { formatDay } from "@/lib/format"
 import { EmptyState } from "@/components/empty-state"
 
@@ -23,15 +26,26 @@ export function AssignClients({
   actions?: (person: Person) => React.ReactNode
   assigned: Person[]
   clients: { id: string; name: string }[]
-  onAssign: (ids: string[]) => Promise<void>
+  /** Can come back with something to ask, which becomes the dialog's next step. */
+  onAssign: (ids: string[], choice?: OnNewPlan) => Promise<Given | void>
   onRemove: (id: string) => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const [q, setQ] = useState("")
+  const [ask, setAsk] = useState<Ask | null>(null)
   const [pending, start] = useTransition()
   const onIt = useMemo(() => new Set(assigned.map((a) => a.id)), [assigned])
   const options = clients.filter((c) => !onIt.has(c.id) && c.name.toLowerCase().includes(q.trim().toLowerCase()))
+
+  const close = () => { setOpen(false); setPicked([]); setQ(""); setAsk(null) }
+  const assign = (choice?: OnNewPlan) => start(async () => {
+    const res = await onAssign(picked, choice)
+    if (res?.error) { toast.error(res.error); return }
+    if (res?.ask) { setAsk(res.ask); return }
+    toast.success(`Assigned to ${picked.length} client${picked.length === 1 ? "" : "s"}`)
+    close()
+  })
 
   return (
     <section>
@@ -63,8 +77,17 @@ export function AssignClients({
         <EmptyState icon={Users} title={`No clients on this ${noun} yet`} size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6" />
       )}
 
-      <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setPicked([]); setQ("") } }}>
+      <Dialog open={open} onOpenChange={(o) => { if (o) setOpen(true); else close() }}>
         <DialogContent className="sm:max-w-md">
+          {ask ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>{alreadyTitle(ask.names)}</DialogTitle>
+                <DialogDescription>{ask.names.length > 1 ? `${new Intl.ListFormat("en-GB").format(ask.names)}. ` : ""}So does this plan. What should happen to theirs?</DialogDescription>
+              </DialogHeader>
+              <AlreadyTaking names={ask.names} pending={pending} onChoose={assign} onCancel={close} />
+            </>
+          ) : (<>
           <DialogHeader>
             <DialogTitle>Assign this {noun}</DialogTitle>
             <DialogDescription>It becomes each client&apos;s current {noun}, replacing the one they&apos;re on.</DialogDescription>
@@ -93,17 +116,13 @@ export function AssignClients({
           <DialogFooter>
             <Button
               disabled={!picked.length || pending}
-              onClick={() => start(async () => {
-                await onAssign(picked)
-                toast.success(`Assigned to ${picked.length} client${picked.length === 1 ? "" : "s"}`)
-                setOpen(false)
-                setPicked([])
-              })}
+              onClick={() => assign()}
             >
               {pending ? <Loader2 className="animate-spin" /> : null}
               Assign{picked.length ? ` to ${picked.length}` : ""}
             </Button>
           </DialogFooter>
+          </>)}
         </DialogContent>
       </Dialog>
     </section>

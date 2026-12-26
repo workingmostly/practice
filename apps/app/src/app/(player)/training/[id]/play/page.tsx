@@ -1,7 +1,7 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { WorkoutPlayer } from "@/components/training/workout-player"
+import { PlanPlayer } from "@/components/training/plan-player"
 import { logWorkout } from "@/app/(app)/training/actions"
 import { getProgram } from "@/lib/data/programs"
 import { latestByDay, toPlayerDays } from "@/lib/data/workouts"
@@ -37,7 +37,7 @@ async function Play({ params, searchParams }: Pick<PageProps<"/training/[id]/pla
   const day = typeof sp.day === "string" && /^\d+$/.test(sp.day) ? Number(sp.day) : null
 
   return (
-    <WorkoutPlayer
+    <PlanPlayer
       title={data.program.name}
       subtitle={client ? `With ${client.name}` : "Following along"}
       days={toPlayerDays(data.days)}

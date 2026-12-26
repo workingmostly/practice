@@ -1,17 +1,26 @@
 import type { Interval } from "@/lib/subscriptions"
 import type { BankDetails } from "@/lib/banks"
+import type { ProfileTheme } from "@/lib/profile-theme"
 
 export type Way = "card" | "bank"
 
 /** What a payment page shows, from get_payment_request(). */
 export type PaymentRequest = {
   practice: { name: string; logo_url: string | null }
+  theme: ProfileTheme
+  /** From the coach, to every client who pays. */
+  note: string | null
   description: string; amount_pence: number; currency: string
   status: "open" | "failed" | "paid" | "void"
   due_on: string | null; interval: Interval | null
   card: boolean; bank: BankDetails | null
   reference: string | null; transfer_sent: boolean
 }
+
+/** The coach's side of a payment page, for previews of it. */
+export type PayPractice = Pick<PaymentRequest, "practice" | "theme" | "note">
+
+export const MAX_PAYMENT_NOTE = 300
 
 /** Payment pages are shared at ourpractice.co/pay/…; the website passes them on to the app. */
 export const payOrigin = (siteUrl: string) => siteUrl.replace("://app.", "://").replace(/\/$/, "")

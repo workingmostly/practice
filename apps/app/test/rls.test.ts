@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
-import { PRACTICE_TEMPLATES } from "@/lib/practice-templates"
+import { PLAN_TEMPLATES } from "@/lib/plan-templates"
 import { starterDays } from "@/lib/starter-programs"
 
 const JESS = "11111111-1111-4111-8111-111111111111"
@@ -147,11 +147,11 @@ describe("migrations", () => {
 describe("what a practice coaches", () => {
   it("starts as both, and the owner can change it to training or nutrition only", async () => {
     await asUser(db, JESS, async () => {
-      expect((await db.query<{ offers: string }>(`select offers from public.workspaces where id = $1`, [jessWs])).rows[0].offers).toBe("both")
-      await db.query(`update public.workspaces set offers = 'nutrition' where id = $1`, [jessWs])
-      expect((await db.query<{ offers: string }>(`select offers from public.workspaces where id = $1`, [jessWs])).rows[0].offers).toBe("nutrition")
-      await expect(db.query(`update public.workspaces set offers = 'physio' where id = $1`, [jessWs])).rejects.toThrow(/check/)
-      await db.query(`update public.workspaces set offers = 'both' where id = $1`, [jessWs])
+      expect((await db.query<{ coaches: string[] | null }>(`select coaches from public.workspaces where id = $1`, [jessWs])).rows[0].coaches).toBeNull()
+      await db.query(`update public.workspaces set coaches = '{macros}' where id = $1`, [jessWs])
+      expect((await db.query<{ coaches: string[] | null }>(`select coaches from public.workspaces where id = $1`, [jessWs])).rows[0].coaches).toEqual(["macros"])
+      await expect(db.query(`update public.workspaces set coaches = '{physio}' where id = $1`, [jessWs])).rejects.toThrow(/check/)
+      await db.query(`update public.workspaces set coaches = null where id = $1`, [jessWs])
     })
   })
 })
@@ -282,7 +282,7 @@ describe("programs", () => {
   ])
 
   it("save every built-in starting point in full", async () => {
-    for (const { key } of PRACTICE_TEMPLATES) {
+    for (const { key } of PLAN_TEMPLATES) {
       const starter = starterDays(key)
       const programId = await asUser(db, JESS, async () =>
         (await db.query<{ id: string }>(`insert into public.programs (workspace_id, name) values ($1, $2) returning id`, [jessWs, key])).rows[0].id,

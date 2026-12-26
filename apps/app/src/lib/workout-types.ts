@@ -1,3 +1,4 @@
+import type { DoneSession, Session } from "@/lib/conditioning"
 import type { Exercise, ExerciseGuide, PlanSet } from "@/lib/exercises/types"
 
 /**
@@ -18,6 +19,8 @@ export type PlayerDay = {
   position: number
   name: string
   exercises: PlayerExercise[]
+  /** A run, ride or swim, in place of exercises. */
+  session: Session | null
   /** Adds the day to Strong, while what's there still matches. */
   strongUrl: string | null
 }
@@ -25,7 +28,7 @@ export type PlayerDay = {
 /** One set as it was done. */
 export type DoneSet = { kind: PlanSet["kind"]; reps: string; weight: string; time: string; done: boolean }
 /** One exercise in a finished workout, as saved in workout_logs.entries. */
-export type LogEntry = { exercise_id: string | null; name: string; measure: Exercise["measure"]; sets: DoneSet[] }
+export type LogEntry = { exercise_id: string | null; name: string; measure: Exercise["measure"]; sets: DoneSet[]; /** A run, ride or swim, in place of sets. */ session?: DoneSession }
 
 /** What a finished workout saves. */
 export type WorkoutLog = { dayPosition: number; dayName: string; startedAt: string; entries: LogEntry[] }

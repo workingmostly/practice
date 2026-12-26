@@ -20,6 +20,8 @@ export const Extras = z.object({
   detailed: z.boolean().optional(),
   /** The client logs food without seeing calories, macros or targets. */
   hide_numbers: z.boolean().optional(),
+  /** Nothing to log: the client only gets what's in the plan, such as supplements. */
+  no_diary: z.boolean().optional(),
 })
 export type Extras = z.infer<typeof Extras>
 export type FoodLine = z.infer<typeof FoodLine>
@@ -43,8 +45,11 @@ export function trimExtras(e: Extras): Extras {
   if (e.foods && Object.values(e.foods).some((l) => l.length)) out.foods = e.foods
   if (e.meals && Object.values(e.meals).some((l) => l.length)) out.meals = e.meals
   if (e.content?.length) out.content = e.content
-  if (e.detailed) out.detailed = true
-  if (e.detailed && e.hide_numbers) out.hide_numbers = true
+  if (e.no_diary) out.no_diary = true
+  else if (e.detailed) {
+    out.detailed = true
+    if (e.hide_numbers) out.hide_numbers = true
+  }
   return out
 }
 export const hasExtras = (e: Extras) => Object.keys(e).length > 0

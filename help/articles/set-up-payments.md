@@ -5,7 +5,7 @@ summary: Take cards through your own Stripe account, take bank transfers, or bot
 keywords: stripe connect bank details sort code iban card apple pay google pay fees commission payout
 related: request-a-payment, client-subscriptions, track-payments
 ---
-Open [Billing, Payment methods](app:/billing?tab=methods).
+Open [Billing, Payment methods](app:/billing?tab=methods). The preview shows the page your clients pay on.
 
 ![Payment methods in Billing](methods.webp)
 
@@ -25,6 +25,11 @@ Choose **Add bank details** and enter your UK account, or an IBAN. Clients see y
 
 ## Cash and anything else
 Nothing to set up. Record it when you [request a payment](request-a-payment) and choose **Another way, like cash**.
+
+## Make it yours
+The payment page uses your profile’s colours, buttons and font. Choose **Edit design** under the preview to change them.
+
+To add a line for your clients, such as when payment is due, write a **Note to clients** and choose **Save**. It shows on every payment page.
 
 ## Your services
 Add what you sell under [Services](app:/billing?tab=services), with a price and how often it’s billed. It fills in the amount when you request a payment, and you can show it on your profile.

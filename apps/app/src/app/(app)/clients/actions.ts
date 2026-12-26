@@ -4,6 +4,8 @@ import { zonedParts } from "@/lib/format"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { deleteClientPhoto, findGravatar, storeClientPhoto } from "@/lib/client-photos"
+import { givePlan, type Given } from "@/lib/data/give-plan"
+import type { OnNewPlan } from "@/lib/supplements"
 import { getScope } from "@/lib/dal"
 import { MAX_GOAL_LENGTH, MAX_GOALS } from "@/lib/clients"
 import type { PlanGate } from "@/lib/plan"
@@ -162,7 +164,7 @@ export async function deleteClient(id: string): Promise<{ monthly: number | null
   return { monthly }
 }
 
-/** Makes a program (or nutrition plan) the client's current one, ending the previous one today. */
+/** Makes a program the client's current one, ending the previous one today. */
 export async function assignProgram(clientId: string, programId: string | null) {
   const { supabase, wsId } = await getScope()
   const today = new Date().toISOString().slice(0, 10)
@@ -172,13 +174,18 @@ export async function assignProgram(clientId: string, programId: string | null) 
   revalidatePath("/", "layout")
 }
 
-export async function assignNutrition(clientId: string, planId: string | null) {
-  const { supabase, wsId } = await getScope()
-  const today = new Date().toISOString().slice(0, 10)
-  await supabase.from("client_nutrition").update({ is_current: false, ends_on: today })
-    .eq("workspace_id", wsId).eq("client_id", clientId).eq("is_current", true)
-  if (planId) await supabase.from("client_nutrition").insert({ workspace_id: wsId, client_id: clientId, nutrition_plan_id: planId })
+/** The same for a nutrition plan, unless it has supplements and so do they: then it asks what to do first. */
+export async function assignNutrition(clientId: string, planId: string | null, choice?: OnNewPlan): Promise<Given> {
+  const scope = await getScope()
+  if (planId) {
+    const res = await givePlan(scope, planId, [clientId], choice)
+    if (!res.ask) revalidatePath("/", "layout")
+    return res
+  }
+  await scope.supabase.from("client_nutrition").update({ is_current: false, ends_on: new Date().toISOString().slice(0, 10) })
+    .eq("workspace_id", scope.wsId).eq("client_id", clientId).eq("is_current", true)
   revalidatePath("/", "layout")
+  return {}
 }
 
 const Imported = z.array(z.object({

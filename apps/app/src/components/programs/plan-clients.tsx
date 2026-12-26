@@ -15,7 +15,7 @@ export function PlanClients({ planId, onPlan, clients }: {
       assigned={onPlan}
       actions={(p) => <CopyNutritionLink icon name={p.name} link={onPlan.find((o) => o.id === p.id)?.link ?? ""} />}
       clients={clients}
-      onAssign={(ids) => assignPlanTo(planId, ids)}
+      onAssign={(ids, choice) => assignPlanTo(planId, ids, choice)}
       onRemove={(id) => unassignPlan(planId, id)}
     />
   )

@@ -4,8 +4,10 @@ import { useState, useTransition } from "react"
 import { Check, Loader2, Printer } from "lucide-react"
 import { toast } from "sonner"
 import { signWaiver, withdrawConsent } from "@/app/s/[token]/actions"
+import { CoachPage, CoachPhoto, coachCard } from "@/components/profile/coach-page"
 import { Button } from "@/components/ui/button"
 import type { SharedWaiver } from "@/lib/waivers"
+import { cn } from "@/lib/utils"
 import { Signature } from "./signature"
 import { WaiverForm, type Signed } from "./waiver-form"
 
@@ -20,9 +22,9 @@ export function WaiverPage({ token, initial }: { token: string; initial: SharedW
   const signing = !data.signed || again
 
   return (
-    <div className="min-h-dvh bg-sidebar md:py-8 print:bg-white print:py-0">
-      <div className="mx-auto min-h-dvh w-full bg-background px-5 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),32px)] md:min-h-0 md:max-w-xl md:rounded-[28px] md:px-9 md:py-9 md:shadow-pane print:max-w-none print:shadow-none">
-        <p className="text-sm text-muted-foreground">{data.practice}</p>
+    <CoachPage theme={data.theme} className="print:bg-white print:p-0">
+      <div className={cn(coachCard, "mx-auto w-full max-w-xl px-5 py-6 sm:px-9 sm:py-9 print:max-w-none print:border-0 print:shadow-none")}>
+        <div className="mb-5 flex items-center gap-2.5 text-sm font-medium"><CoachPhoto name={data.practice} logo={data.logo_url} className="size-9 text-xs" /> {data.practice}</div>
         {signing ? (
           <>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight">{data.client ? `Before you start, ${data.client}` : "Before you start"}</h1>
@@ -47,7 +49,7 @@ export function WaiverPage({ token, initial }: { token: string; initial: SharedW
           <SignedView token={token} data={data} mine={mine} onAgain={() => setAgain(true)} onChange={(d) => { setData(d); setMine(null) }} />
         )}
       </div>
-    </div>
+    </CoachPage>
   )
 }
 

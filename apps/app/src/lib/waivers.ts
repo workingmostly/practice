@@ -1,3 +1,4 @@
+import type { ProfileTheme } from "@/lib/profile-theme"
 import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
 
 export type Question = { id: string; text: string }
@@ -8,6 +9,8 @@ export type Health = "shared" | "talk" | "withdrawn" | "none"
 export type SharedWaiver = {
   client: string
   practice: string
+  logo_url: string | null
+  theme: ProfileTheme
   version: number
   agreement: string
   questions: Question[]

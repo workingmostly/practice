@@ -10,7 +10,7 @@ related: the-workout-player, client-links, build-a-training-plan
 
 ![A client’s training tab](client-training.webp)
 
-To give a plan to several clients at once, open the plan, find **Clients on this plan** and choose **Assign**.
+To give a plan to several clients at once, open the plan, find the clients on it and choose **Assign**.
 
 ## Changing a plan
 Save a change and everyone on that plan has it next time they open their link. They don’t need a new one.
@@ -18,10 +18,10 @@ Save a change and everyone on that plan has it next time they open their link. T
 If you only want to change it for one client, **Duplicate** the plan first and assign them the copy.
 
 ## Moving to a new plan
-Each client has one training plan at a time. Choosing another moves the old one to **Previous plans**. The new plan has a **new link**, so send it to them.
+Each client has one training plan at a time, and it can mix workouts with [runs, rides and swims](conditioning-plans). Choosing another moves the old one to **Previous plans**. The new plan has a **new link**, so send it to them.
 
 ## Seeing what they’ve done
-Workouts they save appear on their **Training** tab, and the latest few on **Overview**. Open one for every set, weight and rep, and anything they skipped.
+Workouts they save appear on their **Training** tab, and the latest few on **Overview**. Open one for every set, weight and rep, and anything they skipped, or for a run, ride or swim, how it went.
 
 Want to know as soon as they finish? Turn on **Workouts** in [notifications](notifications).
 

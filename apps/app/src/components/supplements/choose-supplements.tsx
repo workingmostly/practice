@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 import { OwnDialog } from "./own-dialog"
 import { SupplementIcon } from "./supplement-icon"
 
-/** The first step of a new plan: tick what goes in it. */
+/** The first step of a new set: tick what goes in it. */
 export function ChooseSupplements({ own, uses }: { own: OwnSupplement[]; uses: Record<string, number> }) {
   const router = useRouter()
   const [q, setQ] = useState("")
@@ -24,7 +24,7 @@ export function ChooseSupplements({ own, uses }: { own: OwnSupplement[]; uses: R
 
   return (
     <>
-      <PageHeader crumbs={[{ label: "Nutrition", href: "/nutrition" }, { label: "Supplements", href: "/nutrition?tab=supplements" }]} title="New plan" />
+      <PageHeader crumbs={[{ label: "Nutrition", href: "/nutrition" }, { label: "Supplements", href: "/nutrition?tab=supplements" }]} title="New set" />
       <PageBody>
         <h2 className="text-base font-semibold">What’s in it?</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">Pick as many as you like. You set the doses next.</p>

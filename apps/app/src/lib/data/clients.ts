@@ -37,11 +37,11 @@ type Joined = Tables<"clients"> & {
   client_nutrition: { is_current: boolean; nutrition_plans: Pick<Tables<"nutrition_plans">, "id" | "name" | "calories" | "protein_g"> | null }[]
 }
 
-/** Every client in the workspace, with their current program, nutrition and next session. */
-export async function listClients(): Promise<ClientRow[]> {
+/** Every client in the workspace, with their current program, nutrition and next session. Null when it couldn't load, so that never looks like having no clients. */
+export async function listClients(): Promise<ClientRow[] | null> {
   const { supabase, wsId, workspace } = await getScope()
   const now = new Date()
-  const [{ data: clients }, { data: events }, { data: waiver }, { data: signed }] = await Promise.all([
+  const [{ data: clients, error }, { data: events }, { data: waiver }, { data: signed }] = await Promise.all([
     supabase
       .from("clients")
       .select("*, client_programs(is_current, programs(id, name)), client_nutrition(is_current, nutrition_plans(id, name, calories, protein_g))")
@@ -59,6 +59,11 @@ export async function listClients(): Promise<ClientRow[]> {
     supabase.from("waivers").select("workspace_id").eq("workspace_id", wsId).maybeSingle(),
     supabase.from("signed_waivers").select("client_id, signed_at, needs_review").eq("workspace_id", wsId).order("signed_at", { ascending: false }).limit(1000),
   ])
+
+  if (error) {
+    console.error("listClients", error.message)
+    return null
+  }
 
   const latest = new Map<string, { signed_at: string; needs_review: boolean }>()
   for (const s of signed ?? []) if (!latest.has(s.client_id)) latest.set(s.client_id, s)
@@ -88,6 +93,12 @@ export async function listClients(): Promise<ClientRow[]> {
       waiver: waiver ? waiverState(latest.get(c.id), now) : null,
     }
   })
+}
+
+/** Their own list if they have one, or what's in their plan. */
+function whatTheyTake(own: unknown, plan: unknown) {
+  const items = toItems(plan)
+  return { items: own ? toItems(own) : items, inPlan: items.length > 0, adjusted: Boolean(own) && items.length > 0 }
 }
 
 /** Programs and nutrition plans to pick from when assigning. */
@@ -138,22 +149,20 @@ export async function getClientDetail(id: string) {
     listAssignables(),
   ])
   if (!client) return null
-  const current = programs.data?.find((p) => p.is_current)
 
   return {
     client,
     timezone: workspace.timezone,
     today: now.toLocaleDateString("en-CA", { timeZone: workspace.timezone }),
     currency: workspace.currency,
-    offers: toOffers(workspace.offers),
-    programHistory: programs.data ?? [],
+    offers: toOffers(workspace.coaches),
+    programHistory: (programs.data ?? []).map(({ share_token, ...p }) => ({ ...p, link: `${env.siteUrl}/w/${share_token}` })),
     nutritionHistory: nutrition.data ?? [],
-    planLink: current ? `${env.siteUrl}/w/${current.share_token}` : null,
     nutritionLink: `${env.siteUrl}/n/${client.nutrition_token}`,
     foods: (foods.data ?? []).map((f) => ({ ...f, nutrients: f.nutrients as Nutrients | null })),
     feelings: feelings.data ?? [],
     supplements: {
-      items: toItems(supplements.data?.items), notes: supplements.data?.notes ?? null,
+      ...whatTheyTake(supplements.data?.items, nutrition.data?.find((n) => n.is_current)?.nutrition_plans?.supplements), notes: supplements.data?.notes ?? null,
       answer: supplements.data?.answer ?? null, answerNote: supplements.data?.answer_note ?? null, answeredAt: supplements.data?.answered_at ?? null,
     },
     workouts: (workouts.data ?? []).map(toPastWorkout),

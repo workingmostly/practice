@@ -6,7 +6,7 @@ import { z } from "zod"
 import { getScope, type CurrentWorkspace } from "@/lib/dal"
 import { handleProblem } from "@/lib/handle"
 import { listQualifications } from "@/lib/data/profile"
-import { BACKGROUNDS, PAGE_PATTERNS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
+import { APPEARANCES, BACKGROUNDS, PAGE_PATTERNS, BUTTON_FILLS, BUTTON_SHAPES, FONTS } from "@/lib/profile-theme"
 import { PHONE, WHATSAPP } from "@/lib/profile"
 
 const refresh = (ws: CurrentWorkspace) => {
@@ -34,6 +34,7 @@ const Profile = z.object({
   }),
   booking_url: url.nullable(),
   logo_url: url.nullable(),
+  profile_appearance: z.enum(APPEARANCES),
   profile_accent: z.string().trim().toLowerCase().regex(/^#[0-9a-f]{6}$/, "Pick an accent colour like #2f6b4f."),
   profile_background: z.enum(BACKGROUNDS),
   profile_button_shape: z.enum(BUTTON_SHAPES),

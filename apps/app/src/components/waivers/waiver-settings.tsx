@@ -4,11 +4,13 @@ import { useState, useTransition } from "react"
 import { Eye, Loader2, MousePointerClick, Plus, Signature, X } from "lucide-react"
 import { toast } from "sonner"
 import { saveWaiver } from "@/app/(app)/settings/waiver-actions"
+import { CoachPage, coachCard } from "@/components/profile/coach-page"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import type { ProfileTheme } from "@/lib/profile-theme"
 import { MAX_QUESTIONS, waiverConsent, waiverParty, waiverRights, type Question } from "@/lib/waivers"
 import { cn } from "@/lib/utils"
 import { WaiverForm } from "./waiver-form"
@@ -21,7 +23,7 @@ const WAYS = [
 ]
 
 /** Settings → Waiver: the questions and agreement clients sign. `live`: the coach has already chosen to use it. */
-export function WaiverSettings({ practice, initial, live, owner }: { practice: string; initial: Wording; live: boolean; owner: boolean }) {
+export function WaiverSettings({ practice, logo, theme, initial, live, owner }: { practice: string; logo: string | null; theme: ProfileTheme; initial: Wording; live: boolean; owner: boolean }) {
   const [saved, setSaved] = useState(initial)
   const [v, setV] = useState(initial)
   const [preview, setPreview] = useState(false)
@@ -95,7 +97,11 @@ export function WaiverSettings({ practice, initial, live, owner }: { practice: s
             <DialogTitle>What clients see</DialogTitle>
             <DialogDescription>Try it out. Nothing you enter here is saved.</DialogDescription>
           </DialogHeader>
-          <WaiverForm waiver={{ practice, ...clean, rights: waiverRights(practice), party: waiverParty(practice), consent: waiverConsent(practice) }} />
+          <CoachPage theme={theme} preview className="-mx-4 -mb-4 rounded-b-xl">
+            <div className={cn(coachCard, "px-5 pb-6")}>
+          <WaiverForm waiver={{ practice, logo_url: logo, theme, ...clean, rights: waiverRights(practice), party: waiverParty(practice), consent: waiverConsent(practice) }} />
+            </div>
+          </CoachPage>
         </DialogContent>
       </Dialog>
     </>

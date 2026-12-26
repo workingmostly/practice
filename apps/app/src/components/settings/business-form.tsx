@@ -14,7 +14,10 @@ import { OffersPicker } from "@/components/offers-picker"
 
 const CURRENCIES = [["GBP", "Pound sterling (£)"], ["EUR", "Euro (€)"], ["USD", "US dollar ($)"], ["AUD", "Australian dollar"], ["CAD", "Canadian dollar"], ["NZD", "New Zealand dollar"]]
 
-export function BusinessForm({ initial, owner }: { initial: { name: string; handle: string; timezone: string; currency: string; offers: Offers }; owner: boolean }) {
+/** The page streams in, so the browser has already looked for #coaching and missed it by the time this shows. */
+const scrollHere = (el: HTMLElement | null) => { if (el && location.hash === `#${el.id}`) el.scrollIntoView() }
+
+export function BusinessForm({ initial, owner }: { initial: { name: string; handle: string; timezone: string; currency: string; coaches: Offers }; owner: boolean }) {
   const [v, setV] = useState(initial)
   const [pending, start] = useTransition()
   const zones = Intl.supportedValuesOf("timeZone")
@@ -44,12 +47,12 @@ export function BusinessForm({ initial, owner }: { initial: { name: string; hand
           </div>
           {v.handle !== initial.handle ? <p className="text-xs text-muted-foreground">Links to your old address will stop working.</p> : null}
         </div>
-        <div className="grid gap-1.5">
-          <Label asChild><span>What you coach</span></Label>
-          <OffersPicker value={v.offers} onChange={(offers) => setV({ ...v, offers })} disabled={!owner} />
-          <p className="text-xs text-muted-foreground">
-            Decides whether you see Training, Nutrition or both in your Library and on clients. Nothing is deleted if you change it.
-          </p>
+        <div id="coaching" ref={scrollHere} className="grid scroll-mt-32 gap-3 py-2">
+          <div>
+            <h3 className="text-sm font-medium">What you coach</h3>
+            <p className="mt-0.5 text-sm text-pretty text-muted-foreground">You’ll only see the parts of Practice you need. Change it whenever you like: nothing is deleted, and your clients keep their plans.</p>
+          </div>
+          <OffersPicker value={v.coaches} onChange={(coaches) => setV({ ...v, coaches })} disabled={!owner} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
@@ -68,7 +71,7 @@ export function BusinessForm({ initial, owner }: { initial: { name: string; hand
       </fieldset>
       {owner ? (
         <div>
-          <Button type="submit" disabled={!dirty || pending}>{pending ? <Loader2 className="animate-spin" /> : null} Save changes</Button>
+          <Button type="submit" disabled={!dirty || pending || !v.coaches.length}>{pending ? <Loader2 className="animate-spin" /> : null} Save changes</Button>
         </div>
       ) : <p className="text-sm text-muted-foreground">Only the owner can change these.</p>}
     </form>

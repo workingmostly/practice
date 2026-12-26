@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[handle]">): Pr
 
 export default function Page({ params }: PageProps<"/p/[handle]">) {
   return (
-    <main className="grid min-h-dvh">
+    <main className="grid min-h-dvh [@media(prefers-color-scheme:dark)]:bg-[#121110] [@media(prefers-color-scheme:dark)]:[&_[data-slot=skeleton]]:bg-white/8">
       <Suspense fallback={<div className="mx-auto grid max-w-2xl gap-4 px-5 py-10"><Skeleton className="mx-auto size-24 rounded-full" /><Skeleton className="h-40" /></div>}>
         <Profile params={params} />
       </Suspense>

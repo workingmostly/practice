@@ -13,6 +13,7 @@ export function toPlayerDays(saved: SavedDay[]): PlayerDay[] {
     position,
     name: d.name || `Day ${position + 1}`,
     strongUrl: currentStrongLink(d),
+    session: d.session ?? null,
     exercises: d.exercises.flatMap((pe) => {
       const exercise = byId.get(pe.exerciseId)
       return exercise ? [{ key: pe.key, exercise, sets: pe.sets, restSeconds: pe.restSeconds, notes: pe.notes, superset: pe.superset, guide: guideFor(exercise) }] : []

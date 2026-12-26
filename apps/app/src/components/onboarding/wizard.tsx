@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ArrowRight, CalendarDays, Camera, Check, Dumbbell, IdCard, Loader2, Salad } from "lucide-react"
+import { ArrowLeft, ArrowRight, CalendarDays, Camera, Check, IdCard, Loader2, Salad, Activity } from "lucide-react"
 import { PracticeLogo } from "@practice/brand/logo"
 import { addClient, importClients } from "@/app/(app)/clients/actions"
 import { checkHandle, createPractice, saveApps, saveOffers, type HandleCheck } from "@/app/(onboarding)/onboarding/actions"
@@ -14,9 +14,9 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS, isSoon } from "@/lib/clients"
+import { LIGHT_ICONS, NUTRITION_APPS, TRAINING_APPS, isSoon, nutritionAppsFor, trainingAppsFor } from "@/lib/clients"
 import { toHandle } from "@/lib/handle"
-import { coachesNutrition, coachesTraining, type Offers } from "@/lib/offers"
+import { coachesFood, coachesTraining, type Offers } from "@/lib/offers"
 import { readContact, stepHref, STEPS, type StepKey } from "@/lib/onboarding"
 import { FREE_CLIENTS } from "@/lib/plan"
 import type { FoundClient } from "@/lib/switching/read-clients"
@@ -38,7 +38,7 @@ export function Wizard({ step, userName, practice, seats }: { step: StepKey; use
   const [name, setName] = useState(practice?.name ?? userName ?? "")
   const [handle, setHandle] = useState(practice?.handle ?? toHandle(userName ?? ""))
   const [photo, setPhoto] = useState<{ url: string; file?: File } | null>(practice?.photo ? { url: practice.photo } : null)
-  const [offers, setOffers] = useState<Offers>(practice?.offers ?? "both")
+  const [offers, setOffers] = useState<Offers>(practice?.offers ?? [])
   const [apps, setApps] = useState<string[]>(practice?.apps ?? [])
   const [client, setClient] = useState("")
   // Coming from another app: which one, everyone we found in it, and how many we brought over.
@@ -48,9 +48,9 @@ export function Wizard({ step, userName, practice, seats }: { step: StepKey; use
 
   const at = STEPS.indexOf(step)
   const go = (s: StepKey) => router.push(stepHref(s))
-  // Leaving out the apps of a kind of coaching they don't do.
-  const shown = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter((a) => a.icon && !isSoon(a))
-  const soon = [...(coachesTraining(offers) ? TRAINING_APPS : []), ...(coachesNutrition(offers) ? NUTRITION_APPS : [])].filter(isSoon)
+  // Only the apps that go with what they coach.
+  const mine = [...trainingAppsFor(offers), ...nutritionAppsFor(offers)].filter((a) => a.icon)
+  const shown = mine.filter((a) => !isSoon(a)), soon = mine.filter(isSoon)
   const chosen = shown.filter((a) => apps.includes(a.value))
   // With only one of a kind chosen, it's the one their first client will be using.
   const only = (kind: readonly { value: string }[]) => {
@@ -78,7 +78,7 @@ export function Wizard({ step, userName, practice, seats }: { step: StepKey; use
                 onDone={() => go("coaching")}
               />
             ) : step === "coaching" ? (
-              <Step title="What do you coach?" intro="We’ll only show you the parts of Practice you need." save={() => saveOffers(offers)} onDone={() => go(coachesTraining(offers) ? "apps" : "switch")}>
+              <Step title="What do you coach?" intro="Tick all that apply. We’ll only show you the parts of Practice you need, and you can change it later." disabled={!offers.length} save={() => saveOffers([...offers])} onDone={() => go(shown.length ? "apps" : "switch")}>
                 <OffersPicker value={offers} onChange={setOffers} />
               </Step>
             ) : step === "apps" ? (
@@ -108,7 +108,7 @@ export function Wizard({ step, userName, practice, seats }: { step: StepKey; use
             ) : step === "switch" ? (
               <SwitchStep
                 {...{ source, setSource, found, setFound, seats }}
-                back={coachesTraining(offers) ? "apps" : "coaching"}
+                back={shown.length ? "apps" : "coaching"}
                 onFresh={() => go("client")}
                 onDone={(n) => { setMoved(n); go("done") }}
               />
@@ -166,17 +166,17 @@ function useSave(onDone: () => void) {
   return { pending, error, run }
 }
 
-function Step({ title, intro, back, save, onDone, skip, children }: {
+function Step({ title, intro, back, save, onDone, skip, disabled, children }: {
   title: string; intro: string; back?: StepKey; save: () => Promise<{ error?: string }>; onDone: () => void
   /** What Continue says when nothing's been picked. */
-  skip?: string; children: React.ReactNode
+  skip?: string; disabled?: boolean; children: React.ReactNode
 }) {
   const { pending, error, run } = useSave(onDone)
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(save) }}>
       <Heading title={title} intro={intro} />
       <div className="mt-7">{children}</div>
-      <Foot back={back} error={error} pending={pending} label={skip ?? "Continue"} quiet={Boolean(skip)} />
+      <Foot back={back} error={error} pending={pending} label={skip ?? "Continue"} quiet={Boolean(skip)} disabled={disabled} />
     </form>
   )
 }
@@ -301,7 +301,7 @@ function PracticeStep({ name, setName, handle, setHandle, photo, setPhoto, fullN
 
 /** Practice itself, always on, so the apps below read as extras. */
 function Included({ offers }: { offers: Offers }) {
-  const does = offers === "both" ? "Clients can follow their workouts and log their food here, with no other app." : offers === "training" ? "Clients can follow and log their workouts here, with no other app." : "Clients can see their targets and log their food here, with no other app."
+  const does = !coachesFood(offers) ? "Clients can follow and log their workouts here, with no other app." : "Clients can follow their workouts and log their food here, with no other app."
   return (
     <div className="flex items-start gap-3 rounded-xl bg-foreground/[.05] p-3">
       <img src="/icons/practice-dark.svg" alt="" className="size-8 rounded-lg" />
@@ -414,8 +414,8 @@ function ClientStep({ back, name, setName, apps, onDone, onSkip }: { back: StepK
 function Done({ firstName, offers, moved }: { firstName: string; offers: Offers; moved: number }) {
   const next = [
     coachesTraining(offers)
-      ? { icon: Dumbbell, label: "Build a training plan", text: "Start from a template and make it yours", href: "/training" }
-      : { icon: Salad, label: "Create a nutrition plan", text: "Set calorie and macro targets for a client", href: "/nutrition" },
+      ? { icon: Activity, label: "Build a training plan", text: "Start from a template and make it yours", href: "/training" }
+      : { icon: Salad, label: "Create a nutrition plan", text: coachesFood(offers) ? "Set daily targets for a client" : "Set what a client takes, and when", href: "/nutrition" },
     { icon: IdCard, label: "Finish your profile", text: "Add your services, then publish it", href: "/profile" },
     { icon: CalendarDays, label: "Book a session", text: "Put your first one in the calendar", href: "/calendar?new=1" },
   ]

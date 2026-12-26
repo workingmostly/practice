@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
+import { CoachPageLoading } from "@/components/profile/coach-page"
 import { WaiverPage } from "@/components/waivers/waiver-page"
 import { getWaiver } from "./actions"
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Waiver", robots: { index: false, fol
  */
 export default function Page({ params }: PageProps<"/s/[token]">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-sidebar" />}>
+    <Suspense fallback={<CoachPageLoading />}>
       <Waiver params={params} />
     </Suspense>
   )

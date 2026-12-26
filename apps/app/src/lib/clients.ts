@@ -1,3 +1,5 @@
+import { coachesFood, coachesTraining, type Offers } from "@/lib/offers"
+
 /** Shared option lists and helpers for clients. Safe to import on the client and the server. */
 
 export const STATUSES = [
@@ -30,9 +32,9 @@ export const MAX_GOAL_LENGTH = 60
 export const LIGHT_ICONS = new Set(["/icons/cronometer.png", "/icons/typeform.png"])
 
 export const TRAINING_APPS = [
-  { value: "strong", label: "Strong", icon: "/icons/strong.png" },
-  { value: "hevy", label: "Hevy", icon: "/icons/hevy.png", soon: true },
-  { value: "garmin", label: "Garmin", icon: "/icons/garmin.png", soon: true },
+  { value: "strong", label: "Strong", icon: "/icons/strong.png", kind: "strength" },
+  { value: "hevy", label: "Hevy", icon: "/icons/hevy.png", soon: true, kind: "strength" },
+  { value: "garmin", label: "Garmin", icon: "/icons/garmin.png", soon: true, kind: "conditioning" },
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },
 ] as const
@@ -46,6 +48,10 @@ export const NUTRITION_APPS = [
   { value: "other", label: "Other", icon: null },
   { value: "none", label: "None", icon: null },
 ] as const
+
+/** The apps that go with what a practice coaches. */
+export const trainingAppsFor = (o: Offers) => (coachesTraining(o) ? TRAINING_APPS.filter((a) => !("kind" in a) || o.includes(a.kind)) : [])
+export const nutritionAppsFor = (o: Offers) => (coachesFood(o) ? [...NUTRITION_APPS] : [])
 
 /** Apps we've said are coming. They're shown, but can't be picked until plans really reach them. */
 export const isSoon = (a: { value: string; soon?: boolean }) => Boolean(a.soon)

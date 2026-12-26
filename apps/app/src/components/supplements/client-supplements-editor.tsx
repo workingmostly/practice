@@ -11,17 +11,19 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { Stack } from "@/lib/data/supplements"
-import { addNotes, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
+import { addNotes, sameItems, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
 import { SupplementsEditor } from "./supplements-editor"
 
 /** What one client takes: the supplements, doses and notes. */
 export function ClientSupplementsEditor({ client, options, back }: {
-  client: { id: string; name: string; items: SupplementItem[]; notes: string | null }
+  client: { id: string; name: string; items: SupplementItem[]; notes: string | null; plan: { name: string; items: SupplementItem[] } | null }
   options: { stacks: Stack[]; own: OwnSupplement[]; uses: Record<string, number> }; back: string
 }) {
   const router = useRouter()
   const [items, setItems] = useState(client.items)
   const [notes, setNotes] = useState(client.notes ?? "")
+  // Its boxes keep what's typed in them, so they start again when the whole list is swapped.
+  const [version, setVersion] = useState(0)
   const [pending, start] = useTransition()
   const first = client.name.split(" ")[0]
   const dirty = JSON.stringify([items, notes]) !== JSON.stringify([client.items, client.notes ?? ""])
@@ -44,8 +46,18 @@ export function ClientSupplementsEditor({ client, options, back }: {
             })
           }}
         >
-          <p className="text-sm text-muted-foreground">{first} sees these on their nutrition link.</p>
+          {client.plan ? (
+            sameItems(items, client.plan.items)
+              ? <p className="text-sm text-muted-foreground">These come from “{client.plan.name}”. If you change anything here, it’s only for {first}, and later changes to the plan’s supplements won’t reach them.</p>
+              : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1 basis-56">Changed for {first}, so it’s different from “{client.plan.name}”.</span>
+                  <Button type="button" size="sm" variant="outline" onClick={() => { setItems(client.plan!.items); setVersion((v) => v + 1) }}>Use the plan’s</Button>
+                </div>
+              )
+          ) : <p className="text-sm text-muted-foreground">{first} sees these on their nutrition link.</p>}
           <SupplementsEditor
+            key={version}
             items={items} onChange={setItems} own={options.own} uses={options.uses} stacks={options.stacks}
             onStacks={(used) => setNotes((n) => used.reduce((all, s) => addNotes(all || null, s.notes) ?? "", n))}
           />

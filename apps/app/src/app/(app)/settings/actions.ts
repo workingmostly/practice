@@ -10,6 +10,7 @@ import { handleProblem } from "@/lib/handle"
 import { profileTag } from "@/lib/data/public-profile"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
 import { env } from "@/lib/env"
+import { isOffer, toOffers } from "@/lib/offers"
 import { revokeGoogle } from "@/lib/google"
 import { disconnectGoogle, googleRefreshToken } from "@/lib/google-calendar"
 
@@ -18,7 +19,7 @@ const Business = z.object({
   handle: z.string().trim().toLowerCase(),
   timezone: z.string().refine((tz) => Intl.supportedValuesOf("timeZone").includes(tz) || tz === "UTC", "Choose a time zone."),
   currency: z.enum(["GBP", "EUR", "USD", "AUD", "CAD", "NZD"]),
-  offers: z.enum(["training", "nutrition", "both"]),
+  coaches: z.array(z.string()).transform((v) => v.filter(isOffer)).refine((v) => v.length > 0, "Tick at least one thing you coach.").transform((v) => [...toOffers(v)]),
 })
 
 export async function saveBusiness(input: z.input<typeof Business>): Promise<{ error?: string }> {

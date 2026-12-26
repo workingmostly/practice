@@ -1,0 +1,89 @@
+-- A nutrition plan can hold supplements as well as food. Clients take what's in their plan until their coach changes
+-- something for them, and then they have their own list, which the plan no longer changes.
+
+-- 1. What to take, in the same shape as a supplement set (see 20261228100000_supplements.sql). An item can also have
+--    `contains`: what the coach copied from its label, such as what's in a multivitamin.
+alter table public.nutrition_plans add column supplements jsonb not null default '[]'
+  check (jsonb_typeof(supplements) = 'array' and octet_length(supplements::text) <= 60000);
+
+-- 2. No list of their own means they take what's in their plan. The row can still hold their answer and notes.
+--    Everyone who already has a list keeps it, exactly as it is.
+alter table public.client_supplements alter column items drop not null;
+
+-- 3. The link shows whichever of the two applies.
+create or replace function public.get_shared_nutrition(p_token uuid, p_day date) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'day', p_day,
+    'client', split_part(c.name, ' ', 1),
+    'practice', jsonb_build_object('name', w.name, 'accent', w.profile_accent),
+    'plan', case when p.id is not null then
+      jsonb_build_object('name', p.name, 'calories', case when not h.hidden then p.calories end, 'protein_g', case when not h.hidden then p.protein_g end,
+                         'carbs_g', case when not h.hidden then p.carbs_g end, 'fat_g', case when not h.hidden then p.fat_g end,
+                         'link_url', p.link_url, 'notes', p.notes, 'extras', case when h.hidden then p.extras - 'targets' else p.extras end) end,
+    -- What the coach has added from their own library. Practice's guides aren't in the database until they're shared.
+    'documents', coalesce((
+      select jsonb_agg(jsonb_build_object('id', i.id, 'title', i.title, 'url', i.url, 'kind', i.kind, 'provider', i.provider) order by d.ord)
+      from jsonb_array_elements_text(case when jsonb_typeof(p.extras -> 'content') = 'array' then p.extras -> 'content' else '[]'::jsonb end) with ordinality d(id, ord)
+      join public.content_items i on i.id::text = d.id and i.workspace_id = c.workspace_id
+    ), '[]'::jsonb),
+    'supplements', case when jsonb_array_length(t.items) > 0 then
+      jsonb_build_object('items', t.items, 'notes', s.notes, 'answer', s.answer, 'answer_note', s.answer_note, 'answered_at', s.answered_at) end,
+    'entries', coalesce((
+      select jsonb_agg(jsonb_build_object('id', l.id, 'meal', l.meal, 'name', l.name, 'grams', l.grams, 'code', l.food_code)
+          || case when h.hidden then jsonb_build_object('calories', null, 'protein_g', null, 'carbs_g', null, 'fat_g', null)
+             else jsonb_build_object('calories', l.calories, 'protein_g', l.protein_g, 'carbs_g', l.carbs_g, 'fat_g', l.fat_g, 'nutrients', l.nutrients) end
+        order by l.created_at, l.id)
+      from public.nutrition_logs l where l.client_id = c.id and l.day = p_day
+    ), '[]'::jsonb),
+    'feelings', coalesce((
+      select jsonb_agg(jsonb_build_object('meal', n.meal, 'hunger', n.hunger, 'mood', n.mood, 'note', n.note))
+      from public.nutrition_notes n where n.client_id = c.id and n.day = p_day
+    ), '[]'::jsonb),
+    'recent', coalesce((
+      select jsonb_agg(jsonb_build_object('name', r.name, 'grams', r.grams, 'code', r.food_code)
+          || case when h.hidden then jsonb_build_object('calories', null, 'protein_g', null, 'carbs_g', null, 'fat_g', null)
+             else jsonb_build_object('calories', r.calories, 'protein_g', r.protein_g, 'carbs_g', r.carbs_g, 'fat_g', r.fat_g, 'nutrients', r.nutrients) end
+        order by r.created_at desc)
+      from (
+        select * from (
+          select distinct on (lower(l.name)) l.name, l.calories, l.protein_g, l.carbs_g, l.fat_g, l.grams, l.food_code, l.nutrients, l.created_at
+          from public.nutrition_logs l where l.client_id = c.id
+          order by lower(l.name), l.created_at desc
+        ) latest order by latest.created_at desc limit 60
+      ) r
+    ), '[]'::jsonb)
+  )
+  from public.clients c
+  join public.workspaces w on w.id = c.workspace_id
+  left join public.client_nutrition cn on cn.client_id = c.id and cn.is_current
+  left join public.nutrition_plans p on p.id = cn.nutrition_plan_id
+  cross join lateral (select coalesce(p.extras ->> 'hide_numbers', '') = 'true' as hidden) h
+  left join public.client_supplements s on s.client_id = c.id
+  cross join lateral (select coalesce(s.items, p.supplements, '[]'::jsonb) as items) t
+  where c.nutrition_token = p_token and c.status <> 'archived'
+    and (p.id is not null or jsonb_array_length(t.items) > 0)
+$$;
+
+-- 4. A client following their plan can say how they're getting on too, so the answer may be the first thing saved.
+create or replace function public.answer_shared_supplements(p_token uuid, p_answer text, p_note text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  c public.clients;
+  was text;
+  new_note text := nullif(left(trim(p_note), 500), '');
+begin
+  select cl.* into c from public.clients cl
+    left join public.client_supplements s on s.client_id = cl.id
+    left join public.client_nutrition cn on cn.client_id = cl.id and cn.is_current
+    left join public.nutrition_plans p on p.id = cn.nutrition_plan_id
+    where cl.nutrition_token = p_token and cl.status <> 'archived'
+      and jsonb_array_length(coalesce(s.items, p.supplements, '[]'::jsonb)) > 0;
+  if c.id is null then raise exception 'not found' using errcode = 'P0002'; end if;
+  if p_answer is null then raise exception 'no answer' using errcode = 'P0001'; end if;
+  insert into public.client_supplements (client_id, workspace_id) values (c.id, c.workspace_id) on conflict (client_id) do nothing;
+  select answer_note into was from public.client_supplements where client_id = c.id for update;
+  update public.client_supplements set answer = p_answer, answer_note = new_note, answered_at = now() where client_id = c.id;
+  return new_note is not null and new_note is distinct from was;
+end
+$$;

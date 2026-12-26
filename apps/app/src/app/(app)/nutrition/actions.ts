@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
 import { getScope } from "@/lib/dal"
+import { givePlan, type Given } from "@/lib/data/give-plan"
 import { Extras, trimExtras } from "@/lib/plan-extras"
+import { Items, type OnNewPlan } from "@/lib/supplements"
 
 export type FormState = { error?: string; ok?: boolean } | null
 
@@ -29,9 +31,10 @@ const Plan = z.object({
   is_template: z.boolean(),
   // Only sent when the coach has added something, or changed what they had.
   extras: Extras.transform(trimExtras).optional(),
+  supplements: Items.optional(),
 })
 
-function readExtras(v: FormDataEntryValue | null) {
+function readJson(v: FormDataEntryValue | null) {
   if (typeof v !== "string" || !v) return undefined
   try { return JSON.parse(v) } catch { return null }
 }
@@ -46,7 +49,8 @@ function readPlan(form: FormData) {
     link_url: blank(form.get("link_url")),
     notes: blank(form.get("notes")),
     is_template: form.get("is_template") === "on",
-    extras: readExtras(form.get("extras")),
+    extras: readJson(form.get("extras")),
+    supplements: readJson(form.get("supplements")),
   })
 }
 
@@ -76,7 +80,7 @@ export async function duplicatePlan(id: string) {
   if (!src) throw new Error("Plan not found")
   const { data } = await supabase.from("nutrition_plans").insert({
     workspace_id: src.workspace_id, calories: src.calories, protein_g: src.protein_g, carbs_g: src.carbs_g,
-    fat_g: src.fat_g, link_url: src.link_url, notes: src.notes, extras: src.extras, name: `${src.name} (copy)`.slice(0, 120), is_template: false }).select("id").single()
+    fat_g: src.fat_g, link_url: src.link_url, notes: src.notes, extras: src.extras, supplements: src.supplements, name: `${src.name} (copy)`.slice(0, 120), is_template: false }).select("id").single()
   revalidatePath("/nutrition")
   redirect(`/nutrition/${data?.id ?? ""}`)
 }
@@ -88,15 +92,13 @@ export async function deletePlan(id: string) {
   redirect("/nutrition")
 }
 
-export async function assignPlanTo(planId: string, clientIds: string[]) {
-  const { supabase, wsId } = await getScope()
-  const today = new Date().toISOString().slice(0, 10)
+/** Gives clients a plan, or asks first if some of them already take supplements. */
+export async function assignPlanTo(planId: string, clientIds: string[], choice?: OnNewPlan): Promise<Given> {
   const ids = clientIds.slice(0, 500)
-  if (!ids.length) return
-  await supabase.from("client_nutrition").update({ is_current: false, ends_on: today })
-    .eq("workspace_id", wsId).eq("is_current", true).in("client_id", ids)
-  await supabase.from("client_nutrition").insert(ids.map((client_id) => ({ workspace_id: wsId, client_id, nutrition_plan_id: planId })))
-  revalidatePath("/", "layout")
+  if (!ids.length) return {}
+  const res = await givePlan(await getScope(), planId, ids, choice)
+  if (!res.ask) revalidatePath("/", "layout")
+  return res
 }
 
 export async function unassignPlan(planId: string, clientId: string) {

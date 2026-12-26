@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import type { CardStart } from "@/lib/checkout"
+import { ctaClass } from "@/components/profile/profile-button"
+import { themeStyle, type ProfileTheme } from "@/lib/profile-theme"
 import { cn } from "@/lib/utils"
 
 /** The parts of Stripe.js used here. Its version goes with STRIPE_VERSION in lib/stripe.ts. */
@@ -32,46 +34,54 @@ function loadStripe() {
   }))
 }
 
-const appearance = {
-  theme: "stripe",
-  variables: {
-    colorPrimary: "#111111", colorText: "#1F1E1C", colorTextSecondary: "#6F6B65", colorTextPlaceholder: "#A6A19A", colorDanger: "#C2412D",
-    borderRadius: "11px", fontFamily: "Geist, system-ui, sans-serif", fontSizeBase: "16px", spacingUnit: "4px",
-  },
-  rules: {
-    ".Input": { borderColor: "#E2DED7", boxShadow: "none", padding: "13px" },
-    ".Input:focus": { borderColor: "#111111", boxShadow: "0 0 0 1px #111111" },
-    ".Label": { color: "#6F6B65", fontSize: "13px" },
-  },
+/** Stripe draws the card fields on its own page inside ours, so they need our colours handed over. */
+function stripeLook(c: { dark: boolean; accent: string; card: string; text: string; muted: string; faint: string; line: string; focus: string; danger: string; radius: string; font: string }) {
+  return {
+    theme: c.dark ? "night" : "stripe",
+    variables: {
+      colorPrimary: c.accent, colorBackground: c.card, colorText: c.text, colorTextSecondary: c.muted, colorTextPlaceholder: c.faint, colorDanger: c.danger,
+      borderRadius: c.radius, fontFamily: c.font, fontSizeBase: "16px", spacingUnit: "4px",
+    },
+    rules: {
+      ".Input": { borderColor: c.line, boxShadow: "none", padding: "13px" },
+      ".Input:focus": { borderColor: c.focus, boxShadow: `0 0 0 1px ${c.focus}` },
+      ".Label": { color: c.muted, fontSize: "13px" },
+    },
+  }
 }
 
-/** The same form on the app's dark theme. (Payment pages are always light.) */
-const dark = {
-  theme: "night",
-  variables: { ...appearance.variables, colorPrimary: "#F4F2EE", colorBackground: "#1A1918", colorText: "#ECE9E3", colorTextSecondary: "#A39E97", colorTextPlaceholder: "#7A756E", colorDanger: "#E0664F" },
-  rules: {
-    ".Input": { borderColor: "#3A3835", boxShadow: "none", padding: "13px" },
-    ".Input:focus": { borderColor: "#F4F2EE", boxShadow: "0 0 0 1px #F4F2EE" },
-    ".Label": { color: "#A39E97", fontSize: "13px" },
-  },
+const SANS = "Geist, system-ui, sans-serif"
+const APP_LIGHT = stripeLook({ dark: false, accent: "#111111", card: "#ffffff", text: "#1F1E1C", muted: "#6F6B65", faint: "#A6A19A", line: "#E2DED7", focus: "#111111", danger: "#C2412D", radius: "11px", font: SANS })
+const APP_DARK = stripeLook({ dark: true, accent: "#F4F2EE", card: "#1A1918", text: "#ECE9E3", muted: "#A39E97", faint: "#7A756E", line: "#3A3835", focus: "#F4F2EE", danger: "#E0664F", radius: "11px", font: SANS })
+
+/** The coach's look, light or dark as the page is right now. */
+function coachLook(theme: ProfileTheme) {
+  const dark = theme.appearance === "dark" || (theme.appearance === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
+  const c = themeStyle(theme, dark)
+  return stripeLook({
+    dark, accent: c["--pp-accent"], card: c["--pp-card"], text: c["--pp-text"], muted: c["--pp-muted"], faint: dark ? "#7A756E" : "#A6A19A", line: c["--pp-line"], focus: c["--pp-ink"],
+    danger: dark ? "#F08A80" : "#C2412D", radius: c["--pp-radius"],
+    // The nearest fonts already on the client's phone: Stripe can't use the ones on our page.
+    font: theme.font === "classic" ? "Georgia, serif" : theme.font === "friendly" ? "ui-rounded, system-ui, sans-serif" : SANS,
+  })
 }
 
 const LOAD_ERROR = "The card form couldn't load. Check your connection and try again."
 
 /** Apple Pay (or Google Pay) when the device has it, then card fields. The card goes to Stripe, never to us. */
-export function CardForm({ open, note, inApp = false, onDone }: {
+export function CardForm({ open, note, theme, onDone }: {
   open: () => Promise<CardStart>
   /** Under the button: what they're agreeing to. */
   note?: string
-  /** Inside the app, so it follows the app's light or dark theme. */
-  inApp?: boolean
+  /** The coach's look, on a payment page. Without it, it's inside the app and follows the app's light or dark theme. */
+  theme?: ProfileTheme
   onDone: (d: "paid" | "processing" | "closed") => void
 }) {
   const router = useRouter()
   const card = useRef<HTMLDivElement>(null)
   const wallet = useRef<HTMLDivElement>(null)
   const actions = useRef<Actions | null>(null)
-  const latest = useRef({ open, onDone, inApp })
+  const latest = useRef({ open, onDone, theme })
   const [session, setSession] = useState<Session | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
   const [hasWallet, setHasWallet] = useState(false)
@@ -81,7 +91,7 @@ export function CardForm({ open, note, inApp = false, onDone }: {
   const [paying, setPaying] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
-  useEffect(() => { latest.current = { open, onDone, inApp } })
+  useEffect(() => { latest.current = { open, onDone, theme } })
 
   async function pay(extra: Record<string, unknown>) {
     if (!actions.current) return
@@ -96,7 +106,7 @@ export function CardForm({ open, note, inApp = false, onDone }: {
       // Stripe has taken the payment, but we couldn't check (a dropped connection, say). Go by what Stripe
       // told this page, never an error that invites paying twice. Stripe tells our server separately.
       latest.current.onDone(res.session.status.paymentStatus === "paid" ? "paid" : "processing")
-      if (latest.current.inApp) router.refresh()
+      if (!latest.current.theme) router.refresh()
     } catch {
       setError("Something went wrong. Before trying again, reload this page to see if your payment went through.")
     } finally {
@@ -114,8 +124,10 @@ export function CardForm({ open, note, inApp = false, onDone }: {
       if (!live) return
       if (s.state === "error") { setError(s.error); setState("failed"); return }
       if (s.state !== "ready") return latest.current.onDone(s.state)
+      const coach = latest.current.theme
+      const look = coach ? coachLook(coach) : document.documentElement.classList.contains("dark") ? APP_DARK : APP_LIGHT
       const checkout = stripeJs(s.publishableKey, s.account ? { stripeAccount: s.account } : {})
-        .initCheckoutElementsSdk({ clientSecret: s.clientSecret, elementsOptions: { appearance: latest.current.inApp && document.documentElement.classList.contains("dark") ? dark : appearance, savedPaymentMethod: { enableSave: "never", enableRedisplay: "never" } } })
+        .initCheckoutElementsSdk({ clientSecret: s.clientSecret, elementsOptions: { appearance: look, savedPaymentMethod: { enableSave: "never", enableRedisplay: "never" } } })
       checkout.on("change", (x) => { if (live) setSession(x) })
       const loaded = await checkout.loadActions()
       if (!live) return
@@ -132,8 +144,9 @@ export function CardForm({ open, note, inApp = false, onDone }: {
 
       // Apple Pay is a bonus: if it can't be set up, the card fields still work.
       try {
+        const wallets = coach && look.theme === "night" ? "white" : "black"
         const express = checkout.createExpressCheckoutElement({
-          buttonHeight: 48, buttonTheme: { applePay: "black", googlePay: "black" }, buttonType: { applePay: "plain", googlePay: "plain" },
+          buttonHeight: 48, buttonTheme: { applePay: wallets, googlePay: wallets }, buttonType: { applePay: "plain", googlePay: "plain" },
           paymentMethods: { link: "never", amazonPay: "never", klarna: "never", paypal: "never" },
         })
         express.on("ready", (e: { availablePaymentMethods?: Record<string, boolean> }) => {
@@ -152,7 +165,7 @@ export function CardForm({ open, note, inApp = false, onDone }: {
 
   if (state === "failed") {
     return (
-      <div className={cn("grid gap-3 rounded-xl p-4 text-sm", inApp ? "bg-muted" : "bg-[#F7F5F2]")}>
+      <div className="grid gap-3 rounded-xl bg-muted p-4 text-sm">
         <p role="alert">{error}</p>
         <button type="button" onClick={() => { setError(null); setState("loading"); setAttempt((n) => n + 1) }} className="justify-self-start font-medium underline underline-offset-2">Try again</button>
       </div>
@@ -164,24 +177,24 @@ export function CardForm({ open, note, inApp = false, onDone }: {
       {/* Out of the way until we know this device has Apple Pay or Google Pay. */}
       <div className={hasWallet ? "grid gap-4" : "h-0 overflow-hidden"}>
         <div ref={wallet} />
-        <div className="flex items-center gap-3 text-sm text-[var(--brand-grey)] before:h-px before:flex-1 before:bg-[var(--brand-line-2)] after:h-px after:flex-1 after:bg-[var(--brand-line-2)]">or pay by card</div>
+        <div className="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-hairline after:h-px after:flex-1 after:bg-hairline">or pay by card</div>
       </div>
       {needsEmail ? (
-        <label className="grid gap-1 text-[13px] text-[var(--brand-grey)]">
+        <label className="grid gap-1 text-[13px] text-muted-foreground">
           Email, for your receipt
           <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
-            className="h-[46px] rounded-[11px] border border-[var(--brand-line)] bg-white px-3 text-base text-[var(--brand-text)] outline-none focus:border-[var(--brand-ink)] focus:ring-1 focus:ring-[var(--brand-ink)]" />
+            className="h-[46px] rounded-[11px] border border-border bg-background px-3 text-base text-foreground outline-none focus:border-foreground focus:ring-1 focus:ring-foreground" />
         </label>
       ) : null}
       <div className="relative min-h-40">
-        {state === "loading" ? <Loader2 aria-label="Loading the card form" className="absolute top-16 left-1/2 -ml-2.5 size-5 animate-spin text-[var(--brand-grey)]" /> : null}
+        {state === "loading" ? <Loader2 aria-label="Loading the card form" className="absolute top-16 left-1/2 -ml-2.5 size-5 animate-spin text-muted-foreground" /> : null}
         <div ref={card} />
       </div>
-      {error ? <p role="alert" className="text-sm text-[var(--brand-red)]">{error}</p> : null}
-      <button type="submit" disabled={state !== "ready" || paying} className={cn("flex h-12 items-center justify-center gap-2 rounded-xl font-medium transition-opacity hover:opacity-90 disabled:opacity-60", inApp ? "bg-primary text-primary-foreground" : "bg-[var(--brand-ink)] text-white")}>
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <button type="submit" disabled={state !== "ready" || paying} className={theme ? cn(ctaClass(theme.button_fill === "outline"), "h-12 disabled:opacity-60") : "flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"}>
         {paying ? <Loader2 className="size-4 animate-spin" /> : null} Pay {session?.total.total.amount ?? ""}
       </button>
-      {note ? <p className={cn("text-center text-xs", inApp ? "text-muted-foreground" : "text-[var(--brand-grey)]")}>{note}</p> : null}
+      {note ? <p className="text-center text-xs text-muted-foreground">{note}</p> : null}
     </form>
   )
 }

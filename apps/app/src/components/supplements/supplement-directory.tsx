@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Plus, Search, SearchX, UserPlus } from "lucide-react"
+import { Plus, Search, SearchX } from "lucide-react"
 import { EmptyState } from "@/components/empty-state"
 import { NoPlans, PlanCard, PlanGrid, TemplateCard, TemplateHeader, Templates, YourPlans } from "@/components/plans/plan-cards"
 import { Button } from "@/components/ui/button"
@@ -10,34 +10,29 @@ import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import type { Stack } from "@/lib/data/supplements"
 import { fromTemplate, libraryFor, matches, PLAN_TEMPLATES, type OwnSupplement } from "@/lib/supplements"
-import { AssignPlan } from "./assign-plan"
 import { OwnDialog } from "./own-dialog"
 import { SupplementIcon } from "./supplement-icon"
-import { SupplementRows } from "./supplement-rows"
+import { SupplementGlance, SupplementRows } from "./supplement-rows"
 import { SupplementInfoDialog } from "./supplement-info"
 
-type Person = { id: string; name: string }
-
-/** Nutrition's Supplements tab: the coach's plans, ours to start from, and a library to read up in. */
-export function SupplementDirectory({ stacks, own, clients }: { stacks: Stack[]; own: OwnSupplement[]; clients: Person[] }) {
-  const [assigning, setAssigning] = useState<Stack | null>(null)
+/** Nutrition's Supplements tab: the coach's sets, ours to start from, and a library to read up in. */
+export function SupplementDirectory({ stacks, own }: { stacks: Stack[]; own: OwnSupplement[] }) {
   return (
     <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
-      <YourPlans>
+      <YourPlans title="Your sets">
         {stacks.length ? (
           <PlanGrid>
             {stacks.map((s) => (
               <PlanCard
                 key={s.id} name={s.name} href={`/nutrition/supplements/${s.id}`} footer={count(s.items.length)}
-                action={<Button size="sm" variant="outline" aria-label={`Assign ${s.name}`} onClick={() => setAssigning(s)}><UserPlus className="size-3" /> Assign</Button>}
-              ><Inside items={s.items} /></PlanCard>
+                action={<Button asChild size="sm" variant="outline"><Link href={`/nutrition/new?set=${s.id}`} aria-label={`New plan with ${s.name}`}><Plus className="size-3" /> New plan</Link></Button>}
+              ><SupplementGlance items={s.items} /></PlanCard>
             ))}
           </PlanGrid>
-        ) : <NoPlans>Start from one of the templates below, or pick your own from the library.</NoPlans>}
+        ) : <NoPlans title="No sets yet">Save supplements you often use together, then add them to any plan in one go.</NoPlans>}
       </YourPlans>
       <SupplementTemplates />
       <Library own={own} />
-      {assigning ? <AssignPlan plan={assigning} clients={clients} onClose={() => setAssigning(null)} /> : null}
     </div>
   )
 }
@@ -49,7 +44,7 @@ function SupplementTemplates() {
   const about = (t: (typeof PLAN_TEMPLATES)[number]) => ({ name: t.name, meta: count(t.items.length), summary: t.summary })
   return (
     <Templates>
-      {PLAN_TEMPLATES.map((t) => <TemplateCard key={t.key} {...about(t)} onOpen={() => setOpen(t)}><Inside items={fromTemplate(t.key)!.items} /></TemplateCard>)}
+      {PLAN_TEMPLATES.map((t) => <TemplateCard key={t.key} {...about(t)} onOpen={() => setOpen(t)}><SupplementGlance items={fromTemplate(t.key)!.items} /></TemplateCard>)}
       <Dialog open={open !== null} onOpenChange={(v) => { if (!v) setOpen(null) }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
           {open ? (
@@ -63,16 +58,6 @@ function SupplementTemplates() {
         </DialogContent>
       </Dialog>
     </Templates>
-  )
-}
-
-/** What's in a plan at a glance: the first few, overlapping, then their names. */
-function Inside({ items }: { items: { id: string; name: string }[] }) {
-  return (
-    <div className="grid gap-2">
-      <span className="flex -space-x-2">{items.slice(0, 6).map((i) => <SupplementIcon key={i.id} id={i.id} className="size-9 shadow-[0_0_0_2px_var(--background)]" />)}</span>
-      <p className="truncate text-[11px] text-muted-foreground">{items.map((i) => i.name).join(", ")}</p>
-    </div>
   )
 }
 

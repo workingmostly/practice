@@ -20,6 +20,7 @@ It helps to do one yourself. Open any training plan and choose **Play**.
 ## Questions clients ask
 - **“Do I need an app?”** No, but they can add the page to their Home Screen to find it quickly.
 - **“I closed it halfway through.”** It’s kept on that phone for 12 hours. They can open the link and carry on.
+- **“Can I have it dark?”** Yes, it matches their phone. If the phone is in dark mode, so is this.
 - **“I can’t save it.”** They need to tick at least one set.
 - **“I want to do an extra set.”** Choose **Add a set** under the exercise.
 - **“Can I use my own app?”** Yes. [Send workouts to Strong](use-strong), or they can choose **Prefer your own app?** to see the list and set it up by hand.

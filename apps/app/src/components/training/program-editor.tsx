@@ -21,18 +21,22 @@ import type { Exercise, PlanDay } from "@/lib/exercises/types"
 import { messageHref, type ContactDetails } from "@/lib/clients"
 import { planMessage } from "@/lib/messages"
 import type { Tables } from "@/lib/supabase/types"
+import { MoreToCoach } from "@/components/more-to-coach"
+import { coachesTraining, type Offers } from "@/lib/offers"
 import { TrainingBuilder } from "./training-builder"
 
 /** A training plan's page: its details, the builder, and who's on it. Saves everything in one go. */
 export function ProgramEditor({
-  program, days: initialDays, customs: initialCustoms, onProgram, clients, strong,
+  program, days: initialDays, customs: initialCustoms, onProgram, clients, offers, strong = false,
 }: {
   program: Tables<"programs">
   days: PlanDay[]
   customs: Exercise[]
   onProgram: ({ id: string; name: string; avatar_url: string | null; since: string; link: string } & ContactDetails)[]
   clients: { id: string; name: string }[]
-  strong: boolean
+  /** What the practice coaches: a day can be either kind, or only the one they do. */
+  offers: Offers
+  strong?: boolean
 }) {
   const [meta, setMeta] = useState({
     name: program.name,
@@ -41,6 +45,11 @@ export function ProgramEditor({
     is_template: program.is_template,
   })
   const [days, setDays] = useState<PlanDay[]>(initialDays.length ? initialDays : [{ key: "d0", name: "Day 1", exercises: [] }])
+  // Whatever's already in the plan stays editable, even if they've stopped coaching it.
+  const [kinds] = useState(() => ({
+    strength: offers.includes("strength") || !coachesTraining(offers) || initialDays.some((d) => !d.session && d.exercises.length),
+    conditioning: offers.includes("conditioning") || initialDays.some((d) => d.session),
+  }))
   const [customs, setCustoms] = useState<Exercise[]>(initialCustoms)
   const [dirty, setDirty] = useState(false)
   const [saving, startSave] = useTransition()
@@ -91,6 +100,24 @@ export function ProgramEditor({
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   })
+
+  const onIt = (
+    <AssignClients
+      noun="training plan"
+      assigned={onProgram}
+      actions={(p) => (
+        <>
+          <Button size="icon-xs" variant="ghost" aria-label={`Play with ${p.name}`} title={`Play with ${p.name}`} onClick={() => play(`?client=${p.id}`)}>
+            <Play />
+          </Button>
+          <PlanLink client={on.get(p.id)} />
+        </>
+      )}
+      clients={clients}
+      onAssign={(ids) => assignProgramTo(program.id, ids)}
+      onRemove={(id) => unassignProgram(program.id, id)}
+    />
+  )
 
   return (
     <>
@@ -161,23 +188,9 @@ export function ProgramEditor({
           setCustoms((c) => (c.some((x) => x.id === ex.id) ? c : [...c, ex]))
           return ex
         }}
-        aside={
-          <AssignClients
-            noun="plan"
-            assigned={onProgram}
-            actions={(p) => (
-              <>
-                <Button size="icon-xs" variant="ghost" aria-label={`Play with ${p.name}`} title={`Play with ${p.name}`} onClick={() => play(`?client=${p.id}`)}>
-                  <Play />
-                </Button>
-                <PlanLink client={on.get(p.id)} />
-              </>
-            )}
-            clients={clients}
-            onAssign={(ids) => assignProgramTo(program.id, ids)}
-            onRemove={(id) => unassignProgram(program.id, id)}
-          />
-        }
+        aside={onIt}
+        kinds={kinds}
+        after={<MoreToCoach offers={offers} area="training" />}
       />
     </>
   )

@@ -187,7 +187,6 @@ export function PlanGateHost() {
               </div>
             ) : <CardForm
               open={() => openPlanCard(gate.adding, reserved)}
-              inApp
               note={`${pounds(cost)} today, then monthly. Your card is saved for next time.`}
               onDone={(d) => {
                 if (d === "processing") {

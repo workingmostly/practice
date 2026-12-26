@@ -12,7 +12,7 @@ import type { Stack } from "@/lib/data/supplements"
 import { addStack, GROUPS, libraryFor, matches, newItem, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
 import { SupplementIcon } from "./supplement-icon"
 
-/** Tick supplements from the library, whole plans, or type one that isn't there. */
+/** Tick supplements from the library, whole sets, or type one that isn't there. */
 export function SupplementPicker({ has, own, uses, stacks, onAdd, onClose }: {
   has: SupplementItem[]; own: OwnSupplement[]; uses: Record<string, number>; stacks: Stack[]
   onAdd: (items: SupplementItem[], stacks: Stack[]) => void; onClose: () => void
@@ -45,7 +45,7 @@ export function SupplementPicker({ has, own, uses, stacks, onAdd, onClose }: {
         <Input autoFocus placeholder="Search supplements" aria-label="Search supplements" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} />
         <div className="-mx-2 grid max-h-[min(24rem,50dvh)] gap-4 overflow-y-auto">
           {shownStacks.length ? (
-            <Group label="Your plans">
+            <Group label="Your sets">
               {shownStacks.map((s) => (
                 <Row key={s.id} checked={whole.includes(s.id)} onChange={(v) => setWhole((w) => (v ? [...w, s.id] : w.filter((x) => x !== s.id)))}>
                   <span className="flex -space-x-2">{s.items.slice(0, 3).map((i) => <SupplementIcon key={i.id} id={i.id} className="size-8 shadow-[0_0_0_2px_var(--popover)]" />)}</span>
@@ -81,7 +81,7 @@ export function SupplementPicker({ has, own, uses, stacks, onAdd, onClose }: {
             disabled={!n || pending}
             onClick={() => {
               const chosen = stacks.filter((s) => whole.includes(s.id))
-              // Plans first, so their doses win over a bare one ticked as well.
+              // Sets first, so their doses win over a bare one ticked as well.
               onAdd(addStack(chosen.reduce((all, s) => addStack(all, s.items), has), picked), chosen)
               onClose()
             }}

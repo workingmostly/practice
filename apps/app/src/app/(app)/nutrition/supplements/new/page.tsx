@@ -7,11 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { listSupplements } from "@/lib/data/supplements"
 import { fromTemplate, GROUPS, MOST, newItem } from "@/lib/supplements"
 
-export const metadata: Metadata = { title: "New supplement plan" }
+export const metadata: Metadata = { title: "New supplement set" }
 
 export default function Page({ searchParams }: PageProps<"/nutrition/supplements/new">) {
   return (
-    <Suspense fallback={<><PageHeader title="New plan" /><PageBody><Skeleton className="h-96 max-w-2xl rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<><PageHeader title="New set" /><PageBody><Skeleton className="h-96 max-w-2xl rounded-xl" /></PageBody></>}>
       <NewStack searchParams={searchParams} />
     </Suspense>
   )
@@ -22,10 +22,10 @@ async function NewStack({ searchParams }: Pick<PageProps<"/nutrition/supplements
   const { add, template } = await searchParams
   const { own, uses } = await listSupplements()
   const from = typeof template === "string" ? fromTemplate(template) : undefined
-  if (from) return <StackEditor key={`t:${template}`} own={own} uses={uses} clients={[]} start={from} />
+  if (from) return <StackEditor key={`t:${template}`} own={own} uses={uses} start={from} />
   const all = [...own.map((o) => ({ id: o.id, name: o.name, link: o.link_url })), ...GROUPS.flatMap((g) => g.items)]
   const ids = [...new Set(typeof add === "string" ? add.split(",") : [])].slice(0, MOST)
   const items = ids.flatMap((id) => { const s = all.find((x) => x.id === id); return s ? [newItem(s)] : [] })
   if (!items.length) return <ChooseSupplements own={own} uses={uses} />
-  return <StackEditor key={ids.join()} own={own} uses={uses} clients={[]} start={{ name: "", items }} />
+  return <StackEditor key={ids.join()} own={own} uses={uses} start={{ name: "", items }} />
 }

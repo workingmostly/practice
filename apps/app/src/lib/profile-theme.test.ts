@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { contrast, DEFAULT_THEME, normaliseTheme, textOn, themeStyle } from "./profile-theme"
+import { contrast, DEFAULT_THEME, normaliseTheme, textOn, themeCss, themeStyle, PAGE_COLORS } from "./profile-theme"
 import { registerFor, verifiedLabel } from "./qualifications"
 import { profileAddresses } from "./profile"
 
@@ -17,13 +17,34 @@ describe("profile theme", () => {
   })
 
   it("keeps buttons visible when the accent matches the background", () => {
-    const night = themeStyle({ ...DEFAULT_THEME, background: "night" }) as Record<string, string>
+    const night = themeStyle(DEFAULT_THEME, true)
     expect(night["--pp-accent"]).toBe("#f4f2ee")
-    const pale = themeStyle({ ...DEFAULT_THEME, accent: "#fefefe" }) as Record<string, string>
+    const pale = themeStyle({ ...DEFAULT_THEME, accent: "#fefefe" })
     expect(pale["--pp-accent"]).toBe("#111111")
-    const green = themeStyle({ ...DEFAULT_THEME, accent: "#2f6b4f" }) as Record<string, string>
+    const green = themeStyle({ ...DEFAULT_THEME, accent: "#2f6b4f" })
     expect(green["--pp-accent"]).toBe("#2f6b4f")
     expect(green["--pp-on-accent"]).toBe("#ffffff")
+  })
+})
+
+describe("light or dark", () => {
+  it("follows the visitor's device unless the coach picks one", () => {
+    expect(themeCss(DEFAULT_THEME)).toContain("@media (prefers-color-scheme:dark)")
+    expect(themeCss(DEFAULT_THEME, true)).toContain(".dark .pp-theme")
+    for (const appearance of ["light", "dark"] as const) expect(themeCss({ ...DEFAULT_THEME, appearance }, true)).toMatch(new RegExp(`^\\.pp-theme\\{[^}]*color-scheme:${appearance}\\}$`))
+    expect(themeCss({ ...DEFAULT_THEME, appearance: "dark" })).toMatch(/@media print\{\.pp-theme\{[^}]*color-scheme:light\}\}$/)
+  })
+
+  it("keeps profiles that used the Night cover dark", () => {
+    expect(normaliseTheme({ background: "night" })).toMatchObject({ appearance: "dark", background: "grid" })
+  })
+
+  it("deepens a light page colour on a dark page, and leaves a dark one", () => {
+    const page = (c: string) => themeStyle({ ...DEFAULT_THEME, page_color: c }, true)["--pp-page"]
+    expect(textOn(page("#dfe6dc"))).toBe("#ffffff")
+    expect(page("#2b2a28")).toBe("#2b2a28")
+    expect(new Set(PAGE_COLORS.map((c) => page(c.value))).size).toBe(PAGE_COLORS.length)
+    expect(page("#ffffff")).toBe("#202020")
   })
 })
 

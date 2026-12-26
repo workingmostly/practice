@@ -42,9 +42,9 @@ export async function getNavMeta(): Promise<NavMeta> {
   return meta
 }
 
-/** What the practice coaches, which decides whether Training and Nutrition are in the sidebar. */
+/** What the practice coaches, which decides what they see. */
 export async function getOffers(): Promise<Offers> {
-  return toOffers((await getWorkspace()).offers)
+  return toOffers((await getWorkspace()).coaches)
 }
 
 /** Whether this coach has approved an AI app (ChatGPT, Claude) to read their practice, so the sidebar stops suggesting it. */

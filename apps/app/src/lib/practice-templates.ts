@@ -1,3 +1,5 @@
+import type { Session } from "./conditioning"
+
 /**
  * Practice's own templates: well-known, sensible programs a coach can start from. Each is only a starting
  * point: using one copies its days and exercises into a new program that's the coach's own. Loads are left
@@ -9,15 +11,15 @@
  * Plain data, so the gallery can show them without loading the exercise library.
  */
 export type Row = [name: string, sets: number, reps: string, rest: string, notes?: string]
-export type TemplateDay = { name: string; exercises: Row[] }
+export type TemplateDay = { name: string; exercises: Row[]; /** A run, ride or swim, in place of exercises. */ session?: Session }
 
 export type PracticeTemplate = {
   key: string
   name: string
-  level: "Beginner" | "Intermediate" | "Advanced"
+  level: string
   /** Training days a week, which can be more than the number of different days (A/B alternating). */
   perWeek: number
-  equipment: string
+  equipment?: string
   summary: string
   weeks: number | null
   days: TemplateDay[]
@@ -193,5 +195,3 @@ export const PRACTICE_TEMPLATES: PracticeTemplate[] = [
     ],
   },
 ]
-
-export const practiceTemplate = (key: string) => PRACTICE_TEMPLATES.find((t) => t.key === key)

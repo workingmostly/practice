@@ -8,9 +8,12 @@ import { MySupplements } from "@/components/supplements/my-supplements"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { amount, nutrient, sumOf, type Target } from "@/lib/nutrients"
+import { clientAccent } from "@/lib/client-accent"
+import { amount, nutrient, sumOf, targetText, type Target } from "@/lib/nutrients"
 import { DAYS_BACK, MEALS, feelingText, localDay, shiftDay, total, type Food, type FoodEntry, type Meal, type PlanDocument, type SharedNutrition } from "@/lib/nutrition"
 import { toExtras } from "@/lib/plan-extras"
+import { suppliedBy, type Supplied } from "@/lib/supplement-nutrients"
+import { toItems, type SupplementItem } from "@/lib/supplements"
 import { cn } from "@/lib/utils"
 import { AddDetailedFood } from "./add-detailed-food"
 import { MealFeeling } from "./meal-feeling"
@@ -25,7 +28,7 @@ const num = (n: number | null) => (n === null ? "–" : Math.round(n).toLocaleSt
 export function FoodDiary(props: { token: string; initial: SharedNutrition }) {
   const ready = useSyncExternalStore(subscribeNoop, isClient, () => false)
   return (
-    <div className="flex min-h-dvh flex-col bg-sidebar md:items-center md:py-6" style={{ "--diary-accent": props.initial.practice.accent } as React.CSSProperties}>
+    <div className="client-accent flex min-h-dvh flex-col bg-sidebar md:items-center md:py-6" style={clientAccent(props.initial.practice.accent)}>
       <div className="flex w-full flex-1 flex-col bg-background md:h-[min(860px,calc(100dvh-3rem))] md:max-w-md md:flex-none md:overflow-y-auto md:rounded-[28px] md:shadow-pane">
         {ready ? <Diary {...props} /> : <div className="flex-1" />}
       </div>
@@ -40,14 +43,14 @@ const EXAMPLE: FoodEntry[] = [
 ]
 
 /** The same page as a client gets, for the coach to look at while they write the plan. Nothing in it can be changed. */
-export function DiaryPreview({ plan, documents, practice, view, onView }: { plan: SharedNutrition["plan"]; documents: PlanDocument[]; practice: SharedNutrition["practice"]; view: string; onView: (v: string) => void }) {
+export function DiaryPreview({ plan, supplements, documents, practice, view, onView }: { plan: SharedNutrition["plan"]; supplements: SupplementItem[]; documents: PlanDocument[]; practice: SharedNutrition["practice"]; view: string; onView: (v: string) => void }) {
   const ready = useSyncExternalStore(subscribeNoop, isClient, () => false)
   if (!ready) return <div className="h-96" />
   const detailed = Boolean(toExtras(plan?.extras).detailed)
   const entries = detailed ? EXAMPLE : EXAMPLE.map((e) => ({ ...e, grams: null, nutrients: null }))
   return (
-    <div style={{ "--diary-accent": practice.accent } as React.CSSProperties}>
-      <Diary token="" initial={{ day: localDay(new Date()), client: "", practice, plan, documents, supplements: null, entries, recent: [] }} preview={{ view, onView }} />
+    <div className="client-accent" style={clientAccent(practice.accent)}>
+      <Diary token="" initial={{ day: localDay(new Date()), client: "", practice, plan, documents, supplements: supplements.length ? { items: supplements, notes: null, answer: null, answer_note: null, answered_at: null } : null, entries, recent: [] }} preview={{ view, onView }} />
     </div>
   )
 }
@@ -91,6 +94,8 @@ function Diary({ token, initial, preview }: { token: string; initial: SharedNutr
   // Plans with something to read get a page for it. The rest stay as one.
   const readable = Boolean(extras.meals || extras.foods || documents.length)
 
+  const taking = data.supplements ? <div data-supplements><h2 className="mb-2 text-sm font-semibold">Supplements</h2><MySupplements token={token} supplements={data.supplements} /></div> : null
+
   // Only supplements: nothing changes from day to day, so there's no diary.
   if (!plan) {
     return (
@@ -98,6 +103,19 @@ function Diary({ token, initial, preview }: { token: string; initial: SharedNutr
         <p className="text-sm text-muted-foreground">{data.practice.name}</p>
         <h1 className="mt-1 mb-4 text-2xl font-semibold tracking-tight">{data.client ? `${data.client}’s supplements` : "Your supplements"}</h1>
         {data.supplements ? <MySupplements token={token} supplements={data.supplements} /> : null}
+      </div>
+    )
+  }
+
+  // The coach doesn't want a food diary, so it's one page to read.
+  if (extras.no_diary) {
+    return (
+      <div inert={Boolean(preview)} className="px-5 pt-[max(env(safe-area-inset-top),20px)] pb-[max(env(safe-area-inset-bottom),28px)]">
+        <p className="text-sm text-muted-foreground">{data.client ? `${data.client}’s nutrition` : "Your nutrition"} · {data.practice.name}</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">{plan.name}</h1>
+        <DailyTargets plan={plan} targets={extras.targets ?? []} />
+        {taking ? <div className="mt-6">{taking}</div> : null}
+        <MyPlan extras={extras} documents={documents} notes={plan.notes} link={plan.link_url} />
       </div>
     )
   }
@@ -141,7 +159,7 @@ function Diary({ token, initial, preview }: { token: string; initial: SharedNutr
             </div>
           ))}
         </div>
-        {extras.targets ? <MoreTargets targets={extras.targets} entries={entries} /> : null}
+        {extras.targets ? <MoreTargets targets={extras.targets} entries={entries} supplied={suppliedBy(toItems(data.supplements?.items))} /> : null}
       </div>
       )}
 
@@ -183,12 +201,7 @@ function Diary({ token, initial, preview }: { token: string; initial: SharedNutr
         })}
       </div>
 
-      {data.supplements ? (
-        <div className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold">Supplements</h2>
-          <MySupplements token={token} supplements={data.supplements} />
-        </div>
-      ) : null}
+      {taking ? <div className="mt-8">{taking}</div> : null}
 
       {!readable && (plan.notes || plan.link_url) ? <div className="mt-8"><FromCoach notes={plan.notes} link={plan.link_url} /></div> : null}
       {extras.detailed ? <p className="mt-8 text-xs text-pretty text-muted-foreground">Contains public sector information licensed under the Open Government Licence v3.0: McCance and Widdowson’s Composition of Foods Integrated Dataset 2021.</p> : null}
@@ -210,20 +223,32 @@ function Diary({ token, initial, preview }: { token: string; initial: SharedNutr
   )
 }
 
+/** What to aim for, when there's nothing to log against it. */
+function DailyTargets({ plan, targets }: { plan: NonNullable<SharedNutrition["plan"]>; targets: Target[] }) {
+  const rows = [
+    ...([["Calories", plan.calories, " kcal"], ["Protein", plan.protein_g, "g"], ["Carbs", plan.carbs_g, "g"], ["Fat", plan.fat_g, "g"]] as const).flatMap(([label, v, unit]) => (v ? [[label, `${num(v)}${unit}`]] : [])),
+    ...targets.map((t) => [nutrient(t.n).label, targetText(t)]),
+  ]
+  if (!rows.length) return null
+  return <dl className="mt-4 divide-y divide-hairline rounded-2xl border border-hairline text-sm">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3 px-4 py-2.5"><dt>{k}</dt><dd className="font-medium tabular-nums">{v}</dd></div>)}</dl>
+}
+
 /** Anything the coach has asked for past macros. Foods nobody has the figures for are counted, not guessed. */
-function MoreTargets({ targets, entries }: { targets: Target[]; entries: FoodEntry[] }) {
+function MoreTargets({ targets, entries, supplied }: { targets: Target[]; entries: FoodEntry[]; /** Shown as well as the food, not mixed in with it. */ supplied: Supplied }) {
   return (
     <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-hairline pt-4">
       {targets.map((t) => {
         const { label, unit } = nutrient(t.n)
         const { total: got, known, of } = sumOf(entries, t.n)
         const goal = t.min ?? t.max ?? 0
-        const over = t.max != null && got > t.max
+        const extra = supplied[t.n]?.total ?? 0
+        const over = t.max != null && got + extra > t.max
         return (
           <div key={t.n}>
             <p className="text-xs text-muted-foreground">{label}{t.min == null ? ", up to" : ""}</p>
             <p className="mt-0.5 text-sm font-medium tabular-nums">{amount(got, "")}<span className="font-normal text-muted-foreground"> / {amount(goal, "")}{t.min != null && t.max != null ? ` to ${amount(t.max, "")}` : ""}{unit}</span>{over ? <span className="font-normal text-muted-foreground"> · over</span> : null}</p>
-            {goal ? <Bar value={got} of={goal} label={label} className="mt-1.5 h-1.5" /> : null}
+            {goal ? <Bar value={got} extra={extra} of={goal} label={label} className="mt-1.5 h-1.5" /> : null}
+            {extra ? <p className="mt-1 text-xs text-muted-foreground">+ {amount(extra, unit)} from supplements</p> : null}
             {known < of ? <p className="mt-1 text-xs text-muted-foreground">Known for {known} of {of} foods</p> : null}
           </div>
         )
@@ -276,10 +301,11 @@ function Detail({ food }: { food: Food }) {
   return bits.length ? <span className="block truncate text-xs text-muted-foreground tabular-nums">{bits.join(" · ")}</span> : null
 }
 
-function Bar({ value, of, label, className }: { value: number; of: number; label: string; className?: string }) {
+function Bar({ value, extra = 0, of, label, className }: { value: number; /** Drawn after it, fainter. */ extra?: number; of: number; label: string; className?: string }) {
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={of} aria-valuenow={Math.min(value, of)} className={cn("overflow-hidden rounded-full bg-muted", className)}>
-      <div className="h-full rounded-full bg-[var(--diary-accent)] transition-[width] duration-300" style={{ width: `${Math.min(100, (value / of) * 100)}%` }} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={of} aria-valuenow={Math.min(value + extra, of)} className={cn("flex overflow-hidden rounded-full bg-muted", className)}>
+      <div className="h-full shrink-0 rounded-full bg-[var(--client-accent)] transition-[width] duration-300" style={{ width: `${Math.min(100, (value / of) * 100)}%` }} />
+      {extra ? <div className="-ml-1 h-full min-w-0 flex-[0_1_auto] rounded-r-full bg-[var(--client-accent)] opacity-35" style={{ width: `calc(${Math.min(100 - Math.min(100, (value / of) * 100), (extra / of) * 100)}% + 4px)` }} /> : null}
     </div>
   )
 }

@@ -1,20 +1,30 @@
 "use client"
 
-import { useTransition } from "react"
+import { useSyncExternalStore, useTransition } from "react"
 import { Check, ImagePlus, Loader2 } from "lucide-react"
+import { useTheme } from "next-themes"
 import { toast } from "sonner"
 import { uploadImage } from "@/app/(app)/profile/actions"
 import { Input } from "@/components/ui/input"
-import { ACCENTS, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, PAGE_COLORS, PAGE_PATTERN_LABEL, PAGE_PATTERNS, textOn, type ProfileTheme } from "@/lib/profile-theme"
+import { ACCENTS, APPEARANCE_LABEL, APPEARANCES, BACKGROUND_LABEL, BACKGROUNDS, FONT_LABEL, FONTS, PAGE_COLORS, PAGE_PATTERN_LABEL, PAGE_PATTERNS, pageColour, textOn, themeStyle, type ProfileTheme } from "@/lib/profile-theme"
 import { cn } from "@/lib/utils"
 import { profileFontVars } from "./profile-fonts"
 
-const SWATCH: Record<ProfileTheme["background"], React.CSSProperties> = {
-  paper: { background: "#f1eee9" },
-  dots: { background: "#f1eee9", backgroundImage: "radial-gradient(#cfcac2 1px, transparent 1px)", backgroundSize: "7px 7px" },
-  grid: { background: "#f1eee9", backgroundImage: "linear-gradient(#ddd8d0 1px, transparent 1px), linear-gradient(90deg, #ddd8d0 1px, transparent 1px)", backgroundSize: "9px 9px" },
-  tint: { background: "color-mix(in oklab, var(--swatch-accent) 30%, #f1eee9)" },
-  night: { background: "#121110" },
+const lines = (c: string, size: number) => ({ backgroundImage: `linear-gradient(${c} 1px, transparent 1px), linear-gradient(90deg, ${c} 1px, transparent 1px)`, backgroundSize: `${size}px ${size}px` })
+const dots = (c: string, size: number) => ({ backgroundImage: `radial-gradient(${c} 1px, transparent 1.2px)`, backgroundSize: `${size}px ${size}px` })
+
+/** A cover, small, in the colours the profile will really have. */
+function coverSwatch(theme: ProfileTheme, background: ProfileTheme["background"], dark: boolean): React.CSSProperties {
+  const c = themeStyle({ ...theme, background }, dark)
+  return { backgroundColor: c["--pp-cover"], ...(background === "dots" ? dots(c["--pp-dot"], 7) : background === "grid" ? lines(c["--pp-line"], 9) : {}) }
+}
+
+const noChange = () => () => {}
+/** Whether the profile is dark right now: picked, or on System with the dashboard dark. Light until the page has loaded, as the server can't know. */
+function useProfileDark(appearance: ProfileTheme["appearance"]) {
+  const { resolvedTheme } = useTheme()
+  const loaded = useSyncExternalStore(noChange, () => true, () => false)
+  return appearance === "dark" || (appearance === "system" && loaded && resolvedTheme === "dark")
 }
 
 const FONT_FAMILY: Record<ProfileTheme["font"], string> = {
@@ -23,8 +33,10 @@ const FONT_FAMILY: Record<ProfileTheme["font"], string> = {
   friendly: "var(--font-profile-friendly)",
 }
 
-/** The few branding choices: accent colour, cover, page colour, buttons and font. */
+/** The few branding choices: light or dark, accent colour, cover, page colour, buttons and font. */
 export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const dark = useProfileDark(theme.appearance)
+  const card = themeStyle(theme, dark)["--pp-card"]
   const [uploading, startUpload] = useTransition()
   const custom = !ACCENTS.some((a) => a.value === theme.accent)
   // Typed colour codes apply when you leave the field or press Enter; anything that isn't one is put back.
@@ -34,7 +46,11 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
     else el.value = theme.accent
   }
   return (
-    <div className={cn(profileFontVars, "grid gap-5")} style={{ "--swatch-accent": theme.accent } as React.CSSProperties}>
+    <div className={cn(profileFontVars, "grid gap-5")}>
+      <Row label="Light or dark" hint={theme.appearance === "system" ? "Matches each visitor’s device." : "For everyone who visits."}>
+        <Segmented value={theme.appearance} onChange={(v) => onChange({ appearance: v })} options={APPEARANCES.map((a) => [a, APPEARANCE_LABEL[a]])} />
+      </Row>
+
       <Row label="Accent colour" hint="Your main button and the cover.">
         <div className="flex flex-wrap items-center gap-2">
           {ACCENTS.map((a) => (
@@ -72,22 +88,22 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
         </div>
       </Row>
 
-      <Row label="Cover" hint={theme.cover_url ? "The page keeps the colours of the cover you had. For a dark page, pick Night, then Photo." : undefined}>
-        <div className="grid grid-cols-3 gap-2 @md:grid-cols-6">
+      <Row label="Cover">
+        <div className="grid grid-cols-3 gap-2 @md:grid-cols-5">
           {BACKGROUNDS.map((b) => (
             <button
               key={b}
               type="button"
               aria-pressed={!theme.cover_url && theme.background === b}
-              // A pattern replaces the photo. The photo keeps the background's colours, so pick Night first for a dark page.
+              // A pattern replaces the photo.
               onClick={() => onChange({ background: b, cover_url: null })}
               className="group grid gap-1.5 text-center text-xs outline-none"
             >
               <span
                 className="block h-12 rounded-lg border border-hairline ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-ring group-aria-pressed:ring-2 group-aria-pressed:ring-foreground"
-                style={SWATCH[b]}
+                style={coverSwatch(theme, b, dark)}
               >
-                <span className={cn("mx-auto mt-3 block h-6 w-2/3 rounded-t-md", b === "night" ? "bg-[#1c1b19]" : "bg-white")} />
+                <span className="mx-auto mt-3 block h-6 w-2/3 rounded-t-md" style={{ background: card }} />
               </span>
               <span className={!theme.cover_url && theme.background === b ? "font-medium" : "text-muted-foreground"}>{BACKGROUND_LABEL[b]}</span>
             </button>
@@ -137,8 +153,8 @@ export function BrandingEditor({ theme, onChange }: { theme: ProfileTheme; onCha
         ) : null}
       </Row>
 
-      <PageColourRow theme={theme} onChange={onChange} />
-      <PagePatternRow theme={theme} onChange={onChange} />
+      <PageColourRow theme={theme} dark={dark} onChange={onChange} />
+      <PagePatternRow theme={theme} dark={dark} card={card} onChange={onChange} />
 
       <div className="grid gap-5 @md:grid-cols-2">
         <Row label="Button corners">
@@ -198,11 +214,10 @@ function Segmented<T extends string>({ value, onChange, options }: { value: T; o
 }
 
 /**
- * The colour of the page around the card. Default follows the cover setting (light, or dark for
- * Night); a preset or any colour replaces it, and the text under the card adjusts to stay readable.
+ * The colour of the page around the card. Default follows light or dark; a preset or any colour replaces it, and the text under the card adjusts to stay readable.
  */
-function PageColourRow({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
-  const themeDefault = theme.background === "night" ? "#121110" : "#f4f2ee"
+function PageColourRow({ theme, dark, onChange }: { theme: ProfileTheme; dark: boolean; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const themeDefault = pageColour({ page_color: null }, dark)
   const current = theme.page_color ?? themeDefault
   const custom = theme.page_color !== null && !PAGE_COLORS.some((c) => c.value === theme.page_color)
   const commitHex = (el: HTMLInputElement) => {
@@ -210,15 +225,15 @@ function PageColourRow({ theme, onChange }: { theme: ProfileTheme; onChange: (pa
     if (/^#[0-9a-f]{6}$/.test(v)) onChange({ page_color: v })
     else el.value = current
   }
-  const swatch = "grid size-8 place-items-center rounded-full border border-black/10 ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
+  const swatch = "grid size-8 place-items-center rounded-full border border-black/10 dark:border-white/15 ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-foreground"
   return (
-    <Row label="Page colour" hint="Behind the card.">
+    <Row label="Page colour" hint={theme.page_color && theme.appearance !== "light" ? "Behind the card. Deeper in dark mode." : "Behind the card."}>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" aria-label="Default" title="Default" aria-pressed={theme.page_color === null} onClick={() => onChange({ page_color: null })} className={cn(swatch, "relative overflow-hidden")} style={{ background: themeDefault }}>
-          {theme.page_color === null ? <Check className="size-4 text-white mix-blend-difference" /> : <span className="text-[9px] font-medium" style={{ color: theme.background === "night" ? "#a39e97" : "#6f6b65" }}>Auto</span>}
+          {theme.page_color === null ? <Check className="size-4 text-white mix-blend-difference" /> : <span className="text-[9px] font-medium" style={{ color: dark ? "#a39e97" : "#6f6b65" }}>Auto</span>}
         </button>
         {PAGE_COLORS.map((c) => (
-          <button key={c.value} type="button" aria-label={c.name} title={c.name} aria-pressed={theme.page_color === c.value} onClick={() => onChange({ page_color: c.value })} className={swatch} style={{ background: c.value }}>
+          <button key={c.value} type="button" aria-label={c.name} title={c.name} aria-pressed={theme.page_color === c.value} onClick={() => onChange({ page_color: c.value })} className={swatch} style={{ background: pageColour({ page_color: c.value }, dark) }}>
             {theme.page_color === c.value ? <Check className="size-4 text-white mix-blend-difference" /> : null}
           </button>
         ))}
@@ -246,14 +261,10 @@ function PageColourRow({ theme, onChange }: { theme: ProfileTheme; onChange: (pa
 }
 
 /** The page behind the card: plain, dots or a grid, shown in the page colour picked above. */
-function PagePatternRow({ theme, onChange }: { theme: ProfileTheme; onChange: (patch: Partial<ProfileTheme>) => void }) {
-  const page = theme.page_color ?? (theme.background === "night" ? "#121110" : "#f4f2ee")
-  const mark = textOn(page) === "#ffffff" ? "rgb(244 242 238 / .22)" : "rgb(17 17 17 / .16)"
-  const look: Record<ProfileTheme["page_pattern"], React.CSSProperties> = {
-    plain: { background: page },
-    dots: { background: page, backgroundImage: `radial-gradient(${mark} 1px, transparent 1.2px)`, backgroundSize: "7px 7px" },
-    grid: { background: page, backgroundImage: `linear-gradient(${mark} 1px, transparent 1px), linear-gradient(90deg, ${mark} 1px, transparent 1px)`, backgroundSize: "9px 9px" },
-  }
+function PagePatternRow({ theme, dark, card, onChange }: { theme: ProfileTheme; dark: boolean; card: string; onChange: (patch: Partial<ProfileTheme>) => void }) {
+  const backgroundColor = pageColour(theme, dark)
+  const mark = textOn(backgroundColor) === "#ffffff" ? "rgb(244 242 238 / .22)" : "rgb(17 17 17 / .16)"
+  const look: Record<ProfileTheme["page_pattern"], React.CSSProperties> = { plain: { backgroundColor }, dots: { backgroundColor, ...dots(mark, 7) }, grid: { backgroundColor, ...lines(mark, 9) } }
   return (
     <Row label="Page background" hint="Behind the card.">
       <div className="grid grid-cols-3 gap-2 @md:grid-cols-6">
@@ -263,7 +274,7 @@ function PagePatternRow({ theme, onChange }: { theme: ProfileTheme; onChange: (p
               className="block h-12 rounded-lg border border-hairline ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-ring group-aria-pressed:ring-2 group-aria-pressed:ring-foreground"
               style={look[p]}
             >
-              <span className={cn("mx-auto mt-3 block h-6 w-1/2 rounded-t-md", theme.background === "night" ? "bg-[#1c1b19]" : "bg-white")} />
+              <span className="mx-auto mt-3 block h-6 w-1/2 rounded-t-md" style={{ background: card }} />
             </span>
             <span className={theme.page_pattern === p ? "font-medium" : "text-muted-foreground"}>{PAGE_PATTERN_LABEL[p]}</span>
           </button>

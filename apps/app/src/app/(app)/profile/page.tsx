@@ -9,7 +9,7 @@ import { getOwnDomain, getPlan } from "@/lib/data/plan"
 import { getProfileEditor } from "@/lib/data/profile"
 import { toOffers } from "@/lib/offers"
 import { normaliseSocials } from "@/lib/profile"
-import { normaliseTheme } from "@/lib/profile-theme"
+import { savedTheme } from "@/lib/profile-theme"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Profile" }
@@ -27,7 +27,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
   const tab = asked === "form" ? "form" : "profile"
   const { workspace: ws, services, intake, qualifications, identity } = await getProfileEditor()
   const [plan, domain] = await Promise.all([getPlan(), getOwnDomain()])
-  const theme = normaliseTheme({ accent: ws.profile_accent, background: ws.profile_background, button_shape: ws.profile_button_shape, button_fill: ws.profile_button_fill, font: ws.profile_font, cover_url: ws.profile_cover_url, page_color: ws.profile_page_color, page_pattern: ws.profile_page_pattern, powered_by: ws.profile_powered_by })
+  const theme = savedTheme(ws)
   return (
     <>
       <PageHeader title="Profile" description="Your public page and the enquiry form on it.">
@@ -66,8 +66,9 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
             services={services}
             qualifications={qualifications}
             identity={identity}
-            offers={toOffers(ws.offers)}
+            offers={toOffers(ws.coaches)}
             theme={theme}
+            paymentNote={ws.payment_note}
             plan={plan}
             domain={domain}
             design={asked === "design"}

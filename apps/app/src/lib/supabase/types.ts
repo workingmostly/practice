@@ -949,7 +949,7 @@ export type Database = {
           answer_note: string | null
           answered_at: string | null
           client_id: string
-          items: Json
+          items: Json | null
           notes: string | null
           updated_at: string
           workspace_id: string
@@ -960,7 +960,7 @@ export type Database = {
           answer_note?: string | null
           answered_at?: string | null
           client_id: string
-          items: Json
+          items?: Json | null
           notes?: string | null
           updated_at?: string
           workspace_id: string
@@ -970,7 +970,7 @@ export type Database = {
           answer_note?: string | null
           answered_at?: string | null
           client_id?: string
-          items?: Json
+          items?: Json | null
           notes?: string | null
           updated_at?: string
           workspace_id?: string
@@ -1078,6 +1078,7 @@ export type Database = {
           name: string
           notes: string | null
           protein_g: number | null
+          supplements: Json
           updated_at: string
           workspace_id: string
         }
@@ -1095,6 +1096,7 @@ export type Database = {
           name: string
           notes?: string | null
           protein_g?: number | null
+          supplements?: Json
           updated_at?: string
           workspace_id: string
         }
@@ -1111,6 +1113,7 @@ export type Database = {
           name?: string
           notes?: string | null
           protein_g?: number | null
+          supplements?: Json
           updated_at?: string
           workspace_id?: string
         }
@@ -1333,6 +1336,7 @@ export type Database = {
           name: string
           position: number
           program_id: string
+          session: Json | null
           strong_for: string | null
           strong_url: string | null
           workspace_id: string
@@ -1343,6 +1347,7 @@ export type Database = {
           name?: string
           position?: number
           program_id: string
+          session?: Json | null
           strong_for?: string | null
           strong_url?: string | null
           workspace_id: string
@@ -1352,6 +1357,7 @@ export type Database = {
           name?: string
           position?: number
           program_id?: string
+          session?: Json | null
           strong_for?: string | null
           strong_url?: string | null
           workspace_id?: string
@@ -2030,7 +2036,10 @@ export type Database = {
           name: string
           offers_online: boolean
           offers: string
+          coaches: string[] | null
+          payment_note: string | null
           profile_accent: string
+          profile_appearance: string
           profile_background: string
           profile_button_fill: string
           profile_button_shape: string
@@ -2064,7 +2073,10 @@ export type Database = {
           logo_url?: string | null
           name: string
           offers?: string
+          coaches?: string[] | null
+          payment_note?: string | null
           profile_accent?: string
+          profile_appearance?: string
           profile_background?: string
           profile_button_fill?: string
           profile_button_shape?: string
@@ -2098,7 +2110,10 @@ export type Database = {
           name?: string
           offers_online?: boolean
           offers?: string
+          coaches?: string[] | null
+          payment_note?: string | null
           profile_accent?: string
+          profile_appearance?: string
           profile_background?: string
           profile_button_fill?: string
           profile_button_shape?: string

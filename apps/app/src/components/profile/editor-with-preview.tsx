@@ -25,7 +25,7 @@ export function EditorWithPreview({ editor, preview, raised = false }: { editor:
       </div>
       <Sheet>
         <SheetTrigger asChild>
-          <Button className={cn("fixed left-1/2 z-20 -translate-x-1/2 rounded-full shadow-card @3xl:hidden", raised ? "bottom-20" : "bottom-5")}><Eye /> Preview</Button>
+          <Button className={cn("fixed left-1/2 z-20 -translate-x-1/2 rounded-full shadow-card @3xl:hidden", raised ? "bottom-20 max-md:bottom-36" : "bottom-5 max-md:bottom-20")}><Eye /> Preview</Button>
         </SheetTrigger>
         <SheetContent side="bottom" className="h-[92dvh] rounded-t-2xl bg-muted p-4 pt-10">
           <SheetTitle className="sr-only">Preview</SheetTitle>

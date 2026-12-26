@@ -43,7 +43,7 @@ async function Onboarding({ searchParams }: Pick<PageProps<"/onboarding">, "sear
       step={step}
       userName={user.name}
       seats={ws && step === "switch" ? openSeats(await getPlan()) : 0}
-      practice={ws ? { name: ws.name, handle: ws.handle, photo: ws.logo_url, offers: toOffers(ws.offers), apps: ws.apps ?? [] } : null}
+      practice={ws ? { name: ws.name, handle: ws.handle, photo: ws.logo_url, offers: ws.coaches ? toOffers(ws.coaches) : [], apps: ws.apps ?? [] } : null}
     />
   )
 }

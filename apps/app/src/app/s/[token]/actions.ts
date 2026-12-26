@@ -5,6 +5,7 @@ import { z } from "zod"
 import { env } from "@/lib/env"
 import type { Notice } from "@/lib/notifications"
 import { tell } from "@/lib/notify"
+import { normaliseTheme } from "@/lib/profile-theme"
 import { isSignature } from "@/lib/signature"
 import type { Database } from "@/lib/supabase/types"
 import type { SharedWaiver } from "@/lib/waivers"
@@ -37,7 +38,9 @@ export async function getWaiver(token: string): Promise<Result> {
   if (!Token.safeParse(token).success) return {}
   const { data, error } = await db().rpc("get_shared_waiver", { p_token: token })
   if (error) return { error: "Couldn't load your waiver. Check your connection and try again." }
-  return data ? { data: data as unknown as SharedWaiver } : {}
+  if (!data) return {}
+  const waiver = data as unknown as SharedWaiver
+  return { data: { ...waiver, theme: normaliseTheme(waiver.theme) } }
 }
 
 /** `changed`: the coach edited the wording while they were reading, so here's the new one to read before signing. */

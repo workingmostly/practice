@@ -51,6 +51,7 @@ describe("plan extras", () => {
     expect(toExtras(undefined)).toEqual({})
     expect(toExtras({ targets: [{ n: "nonsense", min: 1 }] })).toEqual({})
     expect(trimExtras({ targets: [{ n: "iron" }], foods: { more: [], limit: [], avoid: [] }, content: [], detailed: false, hide_numbers: true })).toEqual({})
+    expect(trimExtras({ no_diary: true, detailed: true, hide_numbers: true })).toEqual({ no_diary: true })
     expect(hasExtras({})).toBe(false)
     expect(extrasText({ targets: [{ n: "iron", min: 1 }], detailed: true })).toBe("1 more target · Detailed diary")
   })

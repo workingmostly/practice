@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, CheckCircle2, ExternalLink, Landmark } from "lucide-react"
+import { PaymentMethods } from "@/components/billing/payment-methods"
 import { BankDetailsCard } from "@/components/billing/bank-details"
 import { BillingView, type Invoice } from "@/components/billing/billing-view"
 import { ServicesList, type BillingService } from "@/components/billing/services-card"
@@ -13,6 +14,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getScope } from "@/lib/dal"
 import { formatDay, formatMoney, periodStarts } from "@/lib/format"
 import type { BankDetails } from "@/lib/banks"
+import { savedTheme } from "@/lib/profile-theme"
+import type { PayPractice } from "@/lib/pay"
 import { cardConfigured } from "@/lib/checkout"
 import { env } from "@/lib/env"
 import { payLink } from "@/lib/pay"
@@ -60,13 +63,14 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
     : { kind: "iban", account_name: bankRow.account_name, iban: bankRow.iban!, bic: bankRow.bic, bank_id: bankRow.bank_id }
   const stripeReady = cardConfigured() && Boolean(acct?.charges_enabled)
   const owner = workspace.role === "owner"
+  const practice: PayPractice = { practice: { name: workspace.name, logo_url: workspace.logo_url }, theme: savedTheme(workspace), note: workspace.payment_note ?? null }
 
   return (
     <>
       <PageHeader title="Billing" description="What you're paid, who's subscribed, what you sell and how clients pay you.">
-        <nav className="flex gap-5 px-4 sm:px-6">
+        <nav className="flex gap-5 overflow-x-auto px-4 sm:px-6">
           {TABS.map((t) => (
-            <Link key={t.v} href={t.href} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            <Link key={t.v} href={t.href} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium whitespace-nowrap", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {t.l}
             </Link>
           ))}
@@ -76,23 +80,21 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
       {tab === "services" ? (
         <ServicesList services={(services ?? []) as BillingService[]} currency={workspace.currency} />
       ) : tab === "subscriptions" ? (
-        <Subscriptions services={services ?? []} stripeReady={stripeReady} bank={bank} />
+        <Subscriptions services={services ?? []} stripeReady={stripeReady} bank={bank} practice={practice} />
       ) : tab === "methods" ? (
-        <div className="grid max-w-3xl gap-6 px-4 py-5 sm:px-6 sm:py-6">
-          <Section title="Card payments" description="Clients pay by card or Apple Pay on a page Practice makes for each request.">
-            <StripeCard stripeReady={stripeReady} hasAccount={Boolean(acct)} chargesEnabled={Boolean(acct?.charges_enabled)} notice={sp.stripe} />
-          </Section>
-          <Section title="Bank transfers" description="No fees. Clients see your details on the payment page, with a reference to use.">
-            <BankDetailsCard details={bank} owner={owner} currency={workspace.currency} />
-          </Section>
-          <Section title="Other payments" description="Cash or anything else: request it as a manual payment and mark it paid when it arrives." />
-          <p className="border-t border-hairline pt-5 text-sm text-muted-foreground">
-            This is how clients pay you. The card you pay for Practice with is separate, in{" "}
-            <Link href="/settings?tab=subscription" className="underline underline-offset-2">Settings → Subscription</Link>.
-          </p>
+        <div className="px-4 py-5 sm:px-6 sm:py-6">
+          <PaymentMethods practice={practice} currency={workspace.currency} card={stripeReady} bank={bank} owner={owner}>
+            <Section title="Card payments" description="Clients pay by card or Apple Pay on a page Practice makes for each request.">
+              <StripeCard stripeReady={stripeReady} hasAccount={Boolean(acct)} chargesEnabled={Boolean(acct?.charges_enabled)} notice={sp.stripe} />
+            </Section>
+            <Section title="Bank transfers" description="No fees. Clients see your details on the payment page, with a reference to use.">
+              <BankDetailsCard details={bank} owner={owner} currency={workspace.currency} />
+            </Section>
+            <Section title="Other payments" description="Cash or anything else: request it as a manual payment and mark it paid when it arrives." />
+          </PaymentMethods>
         </div>
       ) : (
-        <Payments services={services ?? []} stripeReady={stripeReady} bank={bank} />
+        <Payments services={services ?? []} stripeReady={stripeReady} bank={bank} practice={practice} />
       )}
     </>
   )
@@ -100,7 +102,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
 
 type ServiceOption = { id: string; name: string; price_pence: number; billing_interval: string }
 
-async function Payments({ services, stripeReady, bank }: { services: ServiceOption[]; stripeReady: boolean; bank: BankDetails | null }) {
+async function Payments({ services, stripeReady, bank, practice }: { services: ServiceOption[]; stripeReady: boolean; bank: BankDetails | null; practice: PayPractice }) {
   const { supabase, wsId, workspace } = await getScope()
   // Bank transfer and manual subscriptions' payments that have come due (the daily job does this too).
   await issueDuePayments(supabase, { workspaceId: wsId })
@@ -136,7 +138,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
         <StatTile label="Failed payments" value={String(failed)} warn={failed > 0} />
       </StatRow>
 
-      <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank}
+      <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={practice}
         notice={todo.length ? (
           <div className="px-4 pb-4 sm:px-6">
             <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-muted/40">
@@ -158,7 +160,7 @@ async function Payments({ services, stripeReady, bank }: { services: ServiceOpti
   )
 }
 
-async function Subscriptions({ services, stripeReady, bank }: { services: ServiceOption[]; stripeReady: boolean; bank: BankDetails | null }) {
+async function Subscriptions({ services, stripeReady, bank, practice }: { services: ServiceOption[]; stripeReady: boolean; bank: BankDetails | null; practice: PayPractice }) {
   const { supabase, wsId, workspace } = await getScope()
   await issueDuePayments(supabase, { workspaceId: wsId })
   const [{ data: subs }, { data: clients }] = await Promise.all([
@@ -172,7 +174,7 @@ async function Subscriptions({ services, stripeReady, bank }: { services: Servic
     next: s.next_due_on ? formatDay(s.next_due_on) : null, started: formatDay(s.started_on),
     client: s.clients as Subscription["client"],
   }))
-  return <SubscriptionsView subscriptions={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} />
+  return <SubscriptionsView subscriptions={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={practice} />
 }
 
 function Section({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
@@ -192,7 +194,7 @@ function StripeCard({ stripeReady, hasAccount, chargesEnabled, notice }: { strip
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-hairline px-4 py-3 text-sm">
         <img src="/icons/stripe.png" alt="" className="size-8 rounded-md" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-48 flex-1">
           <div className="flex items-center gap-1.5 font-medium"><CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" /> Stripe is connected</div>
           <div className="text-muted-foreground">Payments go straight to your own Stripe account.</div>
         </div>

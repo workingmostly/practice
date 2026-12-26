@@ -2089,7 +2089,10 @@ button.mp__cta:hover { background: var(--ink-hover); }
 .lt__list b { color: var(--ink); font-weight: 600; }
 .lt__apps { display: inline-flex; gap: 5px; margin-left: 4px; vertical-align: -5px; }
 .lt__apps img { width: 24px; height: 24px; border-radius: 6px; box-shadow: 0 0 0 1px rgb(var(--shade) / .08); }
-.lt .ab__year, .lt .ab__scene { margin: 36px calc(48px - var(--pad)); border: 1px solid var(--dot); border-radius: 20px; }
+/* the calendars and the Sunday scene sit straight on the paper: a panel in the desk's colour looks like a hole in the sheet */
+.lt .ab__year { margin: 40px 0; }
+.lt .ab__scene { margin: 36px 0; border-radius: 0; background: none; }
+html[data-theme=dark] .lt .ab__scene { --card: #2A2826; --line: #403C38; --line-2: #3A3734; --note: #4D4122; }
 .lt__sign { margin: 56px 0 0; }
 .lt__sign blockquote { margin: 0; color: var(--ink); font-size: 24px; font-weight: 500; line-height: 1.42; letter-spacing: -.02em; text-wrap: pretty; }
 .lt__sign blockquote p::before { content: '“'; margin-left: -.45em; }
@@ -2115,17 +2118,18 @@ button.mp__cta:hover { background: var(--ink-hover); }
 .lt .ab__heard li:nth-child(even) { border-radius: 22px 22px 6px 22px; }
 .lt .ab__heard p { font-size: 20px; line-height: 1.25; letter-spacing: -.02em; }
 .lt .ab__heard span { font-size: 14px; }
-.lt .ab__year { padding: 24px 24px 20px; }
-.lt .ab__year ol { gap: 12px; }
+.lt .ab__year { padding: 0; border-radius: 0; background: none; }
+.lt .ab__year ol { gap: 36px; }
+.lt .ab__year li { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .lt .ab__phase { padding: 18px; border-radius: 16px; }
 .lt .ab__phase h3 { font-size: 18px; }
 .lt .ab__phase p { font-size: 15px; line-height: 1.4; }
 .lt .ab__days { gap: 5px; margin-top: 16px; }
-.lt .ab__key { margin-top: 18px; }
-.lt .ab__scene { grid-template-columns: minmax(0, 1fr) minmax(0, 310px); gap: 28px; padding: 36px 28px; font-size: 16px; line-height: 1.5; }
+.lt .ab__key { justify-content: flex-start; margin-top: 24px; }
+.lt .ab__scene { grid-template-columns: minmax(0, 1fr) minmax(0, 310px); gap: 28px; padding: 12px 0; font-size: 16px; line-height: 1.5; }
 .lt .ab__scene .ab__note { font-size: 15px; }
 .lt .ab__free b { font-size: 32px; }
-.lt .ab__again { left: 28px; bottom: 22px; }
+.lt .ab__again { left: 0; bottom: 0; }
 .lt .ab__founding ul { justify-content: flex-start; gap: 32px 24px; margin-top: 36px; }
 .lt .ab__founding li { flex: 0 1 206px; font-size: 16px; line-height: 1.5; }
 .lt .ab__founding .ab__snap { margin-bottom: 20px; padding: 8px; }
@@ -2137,7 +2141,6 @@ button.mp__cta:hover { background: var(--ink-hover); }
   .lt { padding-top: 40px; }
   .lt .start { padding-top: 72px; }
   .lt__sheet { --pad: 64px; padding-top: 64px; }
-  .lt .ab__year, .lt .ab__scene { margin-inline: calc(28px - var(--pad)); }
 }
 @media (max-width: 760px) {
   .lt { padding-top: 12px; }
@@ -2147,9 +2150,8 @@ button.mp__cta:hover { background: var(--ink-hover); }
   .lt .lt__msgs { margin: 44px 0 48px; }
   .lt .lt__msgs h2 { margin: 0 0 18px; font-size: 20px; }
   .lt .ab__heard { grid-template-columns: minmax(0, 1fr); }
-  .lt .ab__year, .lt .ab__scene { margin-inline: calc(10px - var(--pad)); }
-  .lt .ab__year { padding: 12px 12px 18px; }
-  .lt .ab__scene { grid-template-columns: minmax(0, 1fr); padding: 24px 14px 14px; }
+  .lt .ab__year ol { gap: 28px; }
+  .lt .ab__scene { grid-template-columns: minmax(0, 1fr); padding: 0; }
   .lt__sign blockquote { font-size: 21px; }
   .lt__sign blockquote p::before { margin-left: 0; }
   .lt .start { padding-top: 56px; }

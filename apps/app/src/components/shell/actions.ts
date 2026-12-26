@@ -22,14 +22,15 @@ export async function searchWorkspace(q: string): Promise<SearchResult[]> {
   return data ?? []
 }
 
-/** Product feedback, or a request for help, from the coach. Saved for Practice's admins to read. */
-export async function sendFeedback(kind: "feedback" | "support", message: string, page: string): Promise<{ error?: string }> {
+/** Product feedback, or a request for help, from the coach. Saved for Practice's admins to read. `id` is from the iPhone app, which may send the same message twice. */
+export async function sendFeedback(kind: "feedback" | "support", message: string, page: string, id?: string): Promise<{ error?: string }> {
   const text = message.trim()
   if (!text) return { error: "Write a message first." }
   if (text.length > 5000) return { error: "That's a bit long. Keep it under 5,000 characters." }
   if (kind !== "feedback" && kind !== "support") return { error: "Something went wrong. Try again." }
   const [{ supabase, wsId, workspace }, user] = await Promise.all([getScope(), getUser()])
-  const { error } = await supabase.from("feedback").insert({ workspace_id: wsId, kind, message: text, page: page.slice(0, 300) })
+  const { error } = await supabase.from("feedback").insert({ ...(id ? { id } : null), workspace_id: wsId, kind, message: text, page: page.slice(0, 300) })
+  if (id && error?.code === "23505") return {} // already here, and already emailed
   if (error) return { error: "Couldn't send that. Try again." }
   after(async () => {
     if (!emailConfigured()) return

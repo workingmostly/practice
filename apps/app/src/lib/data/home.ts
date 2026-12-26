@@ -81,6 +81,7 @@ export async function getHome() {
       id: r.id,
       name: r.from_name || r.from_email || "Someone",
       preview: r.subject || r.body?.replace(/\s+/g, " ").slice(0, 140) || null,
+      said: r.body?.replace(/\s+/g, " ").trim().slice(0, 140) || null,
       when: formatWhen(r.received_at, workspace.timezone, now),
       unread: !r.read_at,
     })),

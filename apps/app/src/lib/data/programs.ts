@@ -69,14 +69,14 @@ export async function getPlan(id: string) {
   const { data: plan } = await supabase.from("nutrition_plans").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle()
   if (!plan) return null
   const [{ data: on }, { data: clients }] = await Promise.all([
-    supabase.from("client_nutrition").select("starts_on, clients(id, name, avatar_url, nutrition_token)").eq("nutrition_plan_id", id).eq("is_current", true),
+    supabase.from("client_nutrition").select("starts_on, clients(id, name, avatar_url, nutrition_token, preferred_contact, contact_handle, email, phone)").eq("nutrition_plan_id", id).eq("is_current", true),
     supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
   ])
   return {
     plan,
     // Each client's private nutrition link, to send them: their targets and food diary.
     onPlan: (on ?? []).filter((o) => o.clients).map((o) => {
-      const { nutrition_token, ...person } = o.clients as Person & { nutrition_token: string }
+      const { nutrition_token, ...person } = o.clients as Person & ContactDetails & { nutrition_token: string }
       return { ...person, since: o.starts_on, link: `${env.siteUrl}/n/${nutrition_token}` }
     }),
     clients: clients ?? [],

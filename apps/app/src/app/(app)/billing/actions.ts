@@ -8,6 +8,7 @@ import { accountNumberValid, bankForIban, bankForSortCode, ibanValid, normaliseI
 import { cardConfigured, closeCard } from "@/lib/checkout"
 import { messageHref } from "@/lib/clients"
 import { env } from "@/lib/env"
+import { refreshPhones } from "@/lib/notify"
 import { MAX_PAYMENT_NOTE, payLink, payMessage, type Way } from "@/lib/pay"
 import { stripe, stripeConfigured } from "@/lib/stripe"
 import { addInterval, todayIn, transferReference, type Interval } from "@/lib/subscriptions"
@@ -85,6 +86,7 @@ export async function createPaymentRequest(input: RequestInput): Promise<{ error
     if (subscriptionId) await supabase.from("subscriptions").delete().eq("id", subscriptionId)
     return { error: "Couldn't create the request." }
   }
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
   if (!ways.length) return {}
   const url = payLink(env.siteUrl, invoice.pay_token)
@@ -104,6 +106,7 @@ export async function setInvoiceStatus(id: string, status: "paid" | "void" | "op
     const account = await stripeAccount(supabase, wsId)
     if (account) await closeCard(account, inv.checkout_session_id)
   }
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
 }
 
@@ -119,6 +122,7 @@ export async function deleteInvoice(id: string) {
   await setInvoiceStatus(id, "void")
   const { supabase, wsId } = await getScope()
   await supabase.from("invoices").delete().eq("id", id).eq("workspace_id", wsId)
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
 }
 
@@ -262,6 +266,7 @@ export async function cancelSubscription(id: string): Promise<{ error?: string }
     }
   }
   await supabase.from("subscriptions").update({ status: "cancelled", cancelled_at: new Date().toISOString(), next_due_on: null }).eq("id", id)
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
   return {}
 }

@@ -2,66 +2,22 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
-import { z } from "zod"
 import { getScope } from "@/lib/dal"
 import { givePlan, type Given } from "@/lib/data/give-plan"
-import { Extras, trimExtras } from "@/lib/plan-extras"
-import { Items, type OnNewPlan } from "@/lib/supplements"
+import { newNutritionPlan, readPlan } from "@/lib/data/new-plan"
+import type { OnNewPlan } from "@/lib/supplements"
 
 export type FormState = { error?: string; ok?: boolean } | null
-
-const blank = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null)
-const int = (v: FormDataEntryValue | null) => {
-  const s = blank(v)
-  return s === null ? null : Number.parseInt(s, 10)
-}
 
 // ---------------------------------------------------------------------------
 // Nutrition plans
 // ---------------------------------------------------------------------------
 
-const Plan = z.object({
-  name: z.string().trim().min(1, "Give the plan a name.").max(120),
-  calories: z.number().int().min(0).max(10000).nullable(),
-  protein_g: z.number().int().min(0).max(1000).nullable(),
-  carbs_g: z.number().int().min(0).max(2000).nullable(),
-  fat_g: z.number().int().min(0).max(1000).nullable(),
-  link_url: z.url({ protocol: /^https?$/, error: "The link should start with https://" }).nullable(),
-  notes: z.string().max(5000).nullable(),
-  is_template: z.boolean(),
-  // Only sent when the coach has added something, or changed what they had.
-  extras: Extras.transform(trimExtras).optional(),
-  supplements: Items.optional(),
-})
-
-function readJson(v: FormDataEntryValue | null) {
-  if (typeof v !== "string" || !v) return undefined
-  try { return JSON.parse(v) } catch { return null }
-}
-
-function readPlan(form: FormData) {
-  return Plan.safeParse({
-    name: blank(form.get("name")) ?? "",
-    calories: int(form.get("calories")),
-    protein_g: int(form.get("protein_g")),
-    carbs_g: int(form.get("carbs_g")),
-    fat_g: int(form.get("fat_g")),
-    link_url: blank(form.get("link_url")),
-    notes: blank(form.get("notes")),
-    is_template: form.get("is_template") === "on",
-    extras: readJson(form.get("extras")),
-    supplements: readJson(form.get("supplements")),
-  })
-}
-
 export async function createPlan(_: FormState, form: FormData): Promise<FormState> {
-  const parsed = readPlan(form)
-  if (!parsed.success) return { error: parsed.error.issues[0].message }
-  const { supabase, wsId } = await getScope()
-  const { data, error } = await supabase.from("nutrition_plans").insert({ ...parsed.data, workspace_id: wsId }).select("id").single()
-  if (error || !data) return { error: "Couldn't create the plan. Please try again." }
+  const made = await newNutritionPlan(form)
+  if (made.error !== undefined) return made
   revalidatePath("/nutrition")
-  redirect(`/nutrition/${data.id}`)
+  redirect(`/nutrition/${made.id}`)
 }
 
 export async function updatePlan(id: string, _: FormState, form: FormData): Promise<FormState> {

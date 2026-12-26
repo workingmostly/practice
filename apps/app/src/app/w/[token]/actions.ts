@@ -23,7 +23,7 @@ export async function logSharedWorkout(token: string, log: WorkoutLog): Promise<
   tell(async (db) => {
     const { data: on } = await db.from("client_programs").select("workspace_id, clients(id, name)").eq("share_token", token).maybeSingle()
     const c = on?.clients
-    return on && c && { wsId: on.workspace_id, kind: "workout", key: `workout:${token}:${log.dayPosition}:${log.startedAt}`, title: `${c.name} finished a workout`, body: String(log.dayName || "From their training plan").slice(0, 80), path: `/clients?client=${c.id}&tab=program` }
+    return on && c && { wsId: on.workspace_id, kind: "workout", key: `workout:${token}:${log.dayPosition}:${log.startedAt}`, title: `${c.name} finished a workout`, body: String(log.dayName || "From their training plan").slice(0, 80), path: `/clients?client=${c.id}&tab=program`, phone: `clients/${c.id}` }
   })
   return {}
 }

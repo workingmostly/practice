@@ -1,8 +1,9 @@
 import "server-only"
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { env } from "@/lib/env"
-import { GoogleAccessEnded, googleConfigured, refreshGoogleToken, revokeGoogle } from "@/lib/google"
+import { CALENDAR_SCOPE, emailFromIdToken, exchangeGoogleCode, GoogleAccessEnded, googleConfigured, refreshGoogleToken, revokeGoogle } from "@/lib/google"
 import { conferenceLink, DRAFT_QUERY, draftMark, fromGoogle, googleIdFor, isDraft, toGoogle, type GoogleEvent, type IncomingEvent } from "@/lib/google-events"
+import { refreshPhones } from "@/lib/notify"
 import { createServiceClient } from "@/lib/supabase/server"
 
 /**
@@ -297,7 +298,7 @@ async function pull(c: Connection) {
   if (syncToken && from && to && Date.now() - (fullAt ?? 0) < WINDOW.renew) {
     try {
       const changes = await fetchChanges(c, { syncToken })
-      if (changes.events.length) await apply(c, changes.events, { from, to })
+      if (changes.events.length) { await apply(c, changes.events, { from, to }); refreshPhones(c.wsId, true) }
       await saveState(c, { syncToken: changes.syncToken, syncedAt: Date.now() })
       return
     } catch (e) {
@@ -309,6 +310,7 @@ async function pull(c: Connection) {
   const window = { from: new Date(started.getTime() - WINDOW.back).toISOString(), to: new Date(started.getTime() + WINDOW.ahead).toISOString() }
   const all = await fetchChanges(c, { timeMin: window.from, timeMax: window.to })
   await apply(c, all.events, window, true, started)
+  refreshPhones(c.wsId, true)
   await saveState(c, { ...window, syncToken: all.syncToken, fullAt: started.getTime(), syncedAt: Date.now() })
 }
 
@@ -357,6 +359,28 @@ export async function syncGoogle(wsId: string) {
 export async function startGoogleSync(wsId: string, email: string | null) {
   must(await createServiceClient().rpc("prepare_google_events", { p_workspace: wsId, p_account: accountOf(email) }))
   await syncGoogle(wsId)
+}
+
+/** Finishes connecting: swaps Google's code for tokens, keeps them in Vault, and brings their events in. `calendar`: they unticked it. */
+export async function connectGoogle(wsId: string, code: string): Promise<"connected" | "calendar" | "failed"> {
+  let email: string | null = null
+  try {
+    const t = await exchangeGoogleCode(code)
+    if (!t.refresh_token) return "failed"
+    const scopes = t.scope.split(" ")
+    if (!scopes.includes(CALENDAR_SCOPE)) return "calendar"
+    const secret: Secret = { refresh_token: t.refresh_token, access_token: t.access_token, expires_at: Date.now() + t.expires_in * 1000 }
+    email = emailFromIdToken(t.id_token)
+    must(await createServiceClient().rpc("store_integration_secret", {
+      p_workspace: wsId, p_provider: "google", p_secret: JSON.stringify(secret), p_label: email ?? "", p_scopes: scopes,
+    }))
+  } catch (e) {
+    console.error("Google connect failed", e)
+    return "failed"
+  }
+  // Their events are there when they land back in Practice. If this fails, opening the calendar tries again.
+  await startGoogleSync(wsId, email).catch((e) => console.error("First Google sync failed", e))
+  return "connected"
 }
 
 /** Syncs a calendar being looked at, if it hasn't been for a few minutes. */

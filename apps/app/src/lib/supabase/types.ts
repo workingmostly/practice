@@ -1251,6 +1251,28 @@ export type Database = {
         }
         Relationships: []
       }
+      phone_devices: {
+        Row: {
+          token: string
+          user_id: string
+          sandbox: boolean
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          token: string
+          user_id: string
+          sandbox?: boolean
+          created_at?: string
+        }
+        Update: {
+          token?: string
+          user_id?: string
+          sandbox?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       practice_plans: {
         Row: {
           cancel_at_period_end: boolean

@@ -174,6 +174,23 @@ async function planCustomer(admin: Db, ws: { id: string; name: string }, email: 
   return customer.id
 }
 
+/** Closes the website's card form, so it can't be paid as well as another way. `processing`: it's been filled in, and the bank hasn't answered. */
+async function closeCheckout(id: string | null) {
+  if (!id) return null
+  const old = await stripe<CheckoutSession>("GET", `checkout/sessions/${id}`)
+  if (old.status === "open") await stripe("POST", `checkout/sessions/${old.id}/expire`)
+  return old.status === "complete" && old.payment_status === "unpaid" ? "processing" as const : null
+}
+
+type Unpaid = { id: string; metadata: Record<string, string>; latest_invoice: { confirmation_secret?: { client_secret: string } | null } | null }
+/** Plans begun in the iPhone app whose first payment never went through. Ends them all but `keep`, so none can be paid later as well as another. */
+async function dropUnpaid(customer: string, keep?: (s: Unpaid) => boolean) {
+  const { data } = await stripe<{ data: Unpaid[] }>("GET", "subscriptions", { customer, status: "incomplete", limit: 10, expand: ["data.latest_invoice.confirmation_secret"] })
+  const kept = keep && data.find(keep)
+  for (const s of data) if (s !== kept) await stripe("DELETE", `subscriptions/${s.id}`)
+  return { kept, dropped: data.find((s) => s !== kept)?.id }
+}
+
 /**
  * Starts the plan on the card they've already saved. False if that card can't be charged like this, because
  * it was declined or their bank wants to check it's them: nothing has been taken, and the card form can do it.
@@ -187,11 +204,9 @@ export async function startPlanOnSavedCard(wsId: string, adding: number, reserve
   if (!row?.stripe_customer_id || !row.card_last4) return false
   const seats = await seatsToBill(admin, wsId, reserved, adding)
   if (!seats) return false
-  if (row.checkout_session_id) {
-    // A card form left open elsewhere can't be paid as well.
-    const old = await stripe<CheckoutSession>("GET", `checkout/sessions/${row.checkout_session_id}`)
-    if (old.status === "open") await stripe("POST", `checkout/sessions/${old.id}/expire`)
-  }
+  // A card form left open elsewhere can't be paid as well.
+  await closeCheckout(row.checkout_session_id)
+  await dropUnpaid(row.stripe_customer_id)
   try {
     await stripe("POST", "subscriptions", {
       customer: row.stripe_customer_id, items: [{ price: await seatPrice(), quantity: seats }],
@@ -216,7 +231,7 @@ export async function startPlan(ws: { id: string; name: string }, email: string 
     const seats = await seatsToBill(admin, ws.id, reserved, adding)
     if (!seats) return { state: "closed" }
 
-    await planCustomer(admin, ws, email)
+    await dropUnpaid(await planCustomer(admin, ws, email))
     row = await planRow(admin, ws.id)
     const ready = (s: CheckoutSession): CardStart => s.client_secret
       ? { state: "ready", clientSecret: s.client_secret, publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!, needsEmail: false }
@@ -252,6 +267,54 @@ export async function startPlan(ws: { id: string; name: string }, email: string 
     console.error("startPlan", e instanceof Error ? e.message : e)
     return { state: "error", error: "The card form couldn't load. Please try again." }
   }
+}
+
+/** What the iPhone app needs to finish something with a card that's typed into it. The secret is only good for that one thing. */
+export type CardSecret = { key: string; secret: string }
+const cardSecret = (secret: string): CardSecret => ({ key: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!, secret })
+
+/**
+ * Starts a paid plan holding `reserved` paid seats, for the iPhone app's own card form. It isn't a plan until its first
+ * payment goes through. Trying again carries on with the same one, so it can't be paid for twice.
+ */
+export async function startPlanInApp(ws: { id: string; name: string }, email: string | null, reserved: number): Promise<CardSecret | "live" | "processing"> {
+  if (!cardConfigured()) throw new Error("Card payments aren't set up")
+  const admin = createServiceClient()
+  // Straight from Stripe, so a plan already started somewhere else is never started twice.
+  if (await isUnlimited(admin, ws.id) || await refreshPlan(ws.id)) return "live"
+  const seats = await seatsToBill(admin, ws.id, reserved)
+  if (!seats) throw new Error("No seats to pay for")
+  const customer = await planCustomer(admin, ws, email)
+  if (await closeCheckout((await planRow(admin, ws.id))!.checkout_session_id) === "processing") return "processing"
+  const { kept, dropped } = await dropUnpaid(customer, (s) => s.metadata.seats === String(seats) && s.metadata.reserved === String(reserved) && Boolean(s.latest_invoice?.confirmation_secret))
+  const sub = kept ?? await stripe<Unpaid>("POST", "subscriptions", {
+    customer, items: [{ price: await seatPrice(), quantity: seats }],
+    payment_behavior: "default_incomplete", payment_settings: { save_default_payment_method: "on_subscription" },
+    metadata: { practice_workspace_id: ws.id, seats: String(seats), reserved: String(reserved) },
+    expand: ["latest_invoice.confirmation_secret"],
+  }, undefined, `plan-app-${ws.id}-${dropped ?? "first"}-${seats}-${reserved}-${Math.floor(Date.now() / 60_000)}`)
+  const secret = sub.latest_invoice?.confirmation_secret?.client_secret
+  if (!secret) throw new Error("Stripe gave no payment to make")
+  return cardSecret(secret)
+}
+
+/** To save a card typed into the iPhone app. Nothing is charged. */
+export async function newCard(ws: { id: string; name: string }, email: string | null): Promise<CardSecret> {
+  const customer = await planCustomer(createServiceClient(), ws, email)
+  const made = await stripe<{ client_secret: string }>("POST", "setup_intents", { customer, usage: "off_session", allowed_payment_method_types: ["card"], metadata: { practice_workspace_id: ws.id } })
+  return cardSecret(made.client_secret)
+}
+
+/** Makes a card they've just saved the one their bills are paid with. False if it's somebody else's, or was never finished. */
+export async function keepCard(wsId: string, setupIntent: string): Promise<boolean> {
+  const row = await planRow(createServiceClient(), wsId)
+  const made = await stripe<{ status: string; customer: string | null; payment_method: string | null }>("GET", `setup_intents/${setupIntent}`)
+  if (!row?.stripe_customer_id || made.customer !== row.stripe_customer_id || made.status !== "succeeded" || !made.payment_method) return false
+  await stripe("POST", `customers/${row.stripe_customer_id}`, { invoice_settings: { default_payment_method: made.payment_method } })
+  // A plan can have a card of its own, which would be used instead.
+  if (row.stripe_subscription_id && isLive(row.status)) await stripe("POST", `subscriptions/${row.stripe_subscription_id}`, { default_payment_method: "" })
+  await refreshPlan(wsId)
+  return true
 }
 
 /** Holds this many paid seats, filled or not, from the next bill. New ones can be used straight away. */
@@ -293,7 +356,7 @@ async function cardsOnly() {
 }
 
 /** Stripe's own page for the billing address and VAT number, or, with `card`, straight to adding or changing the card. */
-export async function planPortal(ws: { id: string; name: string }, email: string | null, card = false): Promise<string> {
+export async function planPortal(ws: { id: string; name: string }, email: string | null, card = false, back = `${env.siteUrl}/settings?tab=subscription`): Promise<string> {
   const customer = await planCustomer(createServiceClient(), ws, email)
   const { data } = await stripe<{ data: { id: string; metadata: Record<string, string> }[] }>("GET", "billing_portal/configurations", { active: true, limit: 100 })
   const config = data.find((c) => c.metadata.practice === "plan-cards") ?? await stripe<{ id: string }>("POST", "billing_portal/configurations", {
@@ -305,7 +368,6 @@ export async function planPortal(ws: { id: string; name: string }, email: string
       subscription_cancel: { enabled: false },
     },
   }, undefined, "plan-portal-cards")
-  const back = `${env.siteUrl}/settings?tab=subscription`
   const session = await stripe<{ url: string }>("POST", "billing_portal/sessions", {
     customer, configuration: config.id, return_url: back,
     ...(card ? { flow_data: { type: "payment_method_update", after_completion: { type: "redirect", redirect: { return_url: back } } } } : {}),

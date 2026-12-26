@@ -4,21 +4,19 @@ import Link from "next/link"
 import { ArrowRight, CheckCircle2, ExternalLink, Landmark } from "lucide-react"
 import { PaymentMethods } from "@/components/billing/payment-methods"
 import { BankDetailsCard } from "@/components/billing/bank-details"
-import { BillingView, type Invoice } from "@/components/billing/billing-view"
+import { BillingView } from "@/components/billing/billing-view"
 import { ServicesList, type BillingService } from "@/components/billing/services-card"
 import { SubscriptionsView, type Subscription } from "@/components/billing/subscriptions-view"
 import { StatRow, StatTile } from "@/components/billing/stat-tile"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { getScope } from "@/lib/dal"
-import { formatDay, formatMoney, periodStarts } from "@/lib/format"
+import { getPayments } from "@/lib/data/payments"
+import { formatDay, formatMoney } from "@/lib/format"
 import type { BankDetails } from "@/lib/banks"
 import { savedTheme } from "@/lib/profile-theme"
 import type { PayPractice } from "@/lib/pay"
 import { cardConfigured } from "@/lib/checkout"
-import { env } from "@/lib/env"
-import { payLink } from "@/lib/pay"
-import { toReminder } from "@/lib/reminders"
 import { stripeConfigured } from "@/lib/stripe"
 import { issueDuePayments } from "@/lib/subscriptions"
 import { BillingSkeleton } from "@/components/skeletons/business"
@@ -92,26 +90,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
 type ServiceOption = { id: string; name: string; price_pence: number; billing_interval: string }
 
 async function Payments({ services, stripeReady, bank, practice }: { services: ServiceOption[]; stripeReady: boolean; bank: BankDetails | null; practice: PayPractice }) {
-  const { supabase, wsId, workspace } = await getScope()
-  // Bank transfer and manual subscriptions' payments that have come due (the daily job does this too).
-  await issueDuePayments(supabase, { workspaceId: wsId })
-  const p = periodStarts(new Date(), workspace.timezone)
-  const [{ data: invoices }, { data: clients }] = await Promise.all([
-    supabase.from("invoices").select("*, clients(id, name, email, phone, preferred_contact, contact_handle)")
-      .eq("workspace_id", wsId).order("created_at", { ascending: false }).limit(300),
-    supabase.from("clients").select("id, name").eq("workspace_id", wsId).in("status", ["active", "paused", "lead"]).order("name"),
-  ])
-  const all = invoices ?? []
-  const paidThisMonth = all.filter((i) => i.status === "paid" && i.paid_at && new Date(i.paid_at) >= p.month).reduce((t, i) => t + i.amount_pence, 0)
-  const outstanding = all.filter((i) => ["open", "failed"].includes(i.status)).reduce((t, i) => t + i.amount_pence, 0)
-  const failed = all.filter((i) => i.status === "failed").length
-
-  const list: Invoice[] = all.map((i) => ({
-    id: i.id, description: i.description, amount_pence: i.amount_pence, currency: i.currency, status: i.status, kind: i.kind, url: i.url, link: i.ways.length ? payLink(env.siteUrl, i.pay_token) : null, ways: i.ways, transferSent: Boolean(i.transfer_sent_at), reference: i.reference, repeats: Boolean(i.subscription_id),
-    created: formatDay(i.created_at, workspace.timezone), due: i.due_on ? formatDay(i.due_on) : null,
-    client: i.clients as Invoice["client"],
-    reminder: toReminder(i, i.clients as Invoice["client"], { timeZone: workspace.timezone, siteUrl: env.siteUrl }),
-  }))
+  const { currency, invoices, clients, paidThisMonth, outstanding, failed } = await getPayments()
 
   // Ways to get paid that aren't set up yet. Once they are, they only live under Payment methods.
   const todo = [
@@ -122,12 +101,12 @@ async function Payments({ services, stripeReady, bank, practice }: { services: S
   return (
     <>
       <StatRow>
-        <StatTile label="Paid this month" value={formatMoney(paidThisMonth, workspace.currency)} />
-        <StatTile label="Outstanding" value={formatMoney(outstanding, workspace.currency)} />
+        <StatTile label="Paid this month" value={formatMoney(paidThisMonth, currency)} />
+        <StatTile label="Outstanding" value={formatMoney(outstanding, currency)} />
         <StatTile label="Failed payments" value={String(failed)} warn={failed > 0} />
       </StatRow>
 
-      <BillingView invoices={list} clients={clients ?? []} services={services} currency={workspace.currency} stripeReady={stripeReady} bank={bank} practice={practice}
+      <BillingView invoices={invoices} clients={clients} services={services} currency={currency} stripeReady={stripeReady} bank={bank} practice={practice}
         notice={todo.length ? (
           <div className="px-4 pb-4 sm:px-6">
             <ul className="divide-y divide-hairline rounded-xl border border-hairline bg-muted/40">

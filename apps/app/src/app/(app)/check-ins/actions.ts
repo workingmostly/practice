@@ -22,15 +22,24 @@ export async function saveCheckIn(id: string, patch: { notes?: string; transcrip
 
 /** A check-in that didn't happen on a call: a message thread, a form, a quick catch-up. */
 export async function logCheckIn(clientId: string) {
+  redirect(`/check-ins/${await addCheckIn(clientId)}`)
+}
+
+/** The same without going to it: the iPhone app opens it itself, under an id of its own, and maybe hours after it was written. */
+export async function addCheckIn(clientId: string, id?: string, at?: Date): Promise<string> {
   const { supabase, wsId } = await getScope()
+  if (id) {
+    const { data: saved } = await supabase.from("check_ins").select("id").eq("id", id).eq("workspace_id", wsId).maybeSingle()
+    if (saved) return saved.id
+  }
   const { data, error } = await supabase
     .from("check_ins")
-    .insert({ workspace_id: wsId, client_id: clientId, scheduled_at: new Date().toISOString(), status: "to_review" })
+    .insert({ workspace_id: wsId, client_id: clientId, scheduled_at: (at ?? new Date()).toISOString(), status: "to_review", ...(id ? { id } : {}) })
     .select("id")
     .single()
   if (error || !data) throw new Error("Couldn't log the check-in.")
   revalidatePath("/", "layout")
-  redirect(`/check-ins/${data.id}`)
+  return data.id
 }
 
 export async function deleteCheckIn(id: string) {

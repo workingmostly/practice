@@ -8,6 +8,7 @@ This repo holds everything for Practice:
 |---|---|
 | `apps/site` | The marketing site at the root of the domain. Plain HTML, CSS and JavaScript, no build step. |
 | `apps/app` | The product (not started yet). |
+| `apps/ios` | The iPhone app. See its own README. |
 | `docs` | Notes on decisions and the MVP. |
 
 ## The site

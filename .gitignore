@@ -22,3 +22,7 @@ dev/
 
 # Our own data protection records. This repository is public.
 docs/private/
+
+# Xcode
+xcuserdata/
+DerivedData/

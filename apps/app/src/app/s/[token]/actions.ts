@@ -31,7 +31,7 @@ const db = () => createSupabase<Database>(env.supabaseUrl, env.supabaseKey, { au
 /** Says that it happened, never what they answered. */
 const tellCoach = (token: string, say: (name: string) => Pick<Notice, "title" | "body">) => tell(async (admin) => {
   const { data: c } = await admin.from("clients").select("id, name, workspace_id").eq("waiver_token", token).maybeSingle()
-  return c && { wsId: c.workspace_id, kind: "waiver", key: `waiver:${crypto.randomUUID()}`, ...say(c.name), path: `/clients?client=${c.id}` }
+  return c && { wsId: c.workspace_id, kind: "waiver", key: `waiver:${crypto.randomUUID()}`, ...say(c.name), path: `/clients?client=${c.id}`, phone: `clients/${c.id}` }
 })
 
 export async function getWaiver(token: string): Promise<Result> {

@@ -2,24 +2,28 @@
 
 import { revalidatePath } from "next/cache"
 import { getScope } from "@/lib/dal"
+import { refreshPhones } from "@/lib/notify"
 import type { PlanGate } from "@/lib/plan"
 import { checkPlan, clientsChanged } from "@/lib/practice-billing"
 
 export async function markRead(id: string, read = true) {
   const { supabase, wsId } = await getScope()
   await supabase.from("inbox_items").update({ read_at: read ? new Date().toISOString() : null }).eq("id", id).eq("workspace_id", wsId)
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
 }
 
 export async function archiveItem(id: string, archived = true) {
   const { supabase, wsId } = await getScope()
   await supabase.from("inbox_items").update({ archived_at: archived ? new Date().toISOString() : null, read_at: new Date().toISOString() }).eq("id", id).eq("workspace_id", wsId)
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
 }
 
 export async function deleteItem(id: string) {
   const { supabase, wsId } = await getScope()
   await supabase.from("inbox_items").delete().eq("id", id).eq("workspace_id", wsId)
+  refreshPhones(wsId)
   revalidatePath("/", "layout")
 }
 

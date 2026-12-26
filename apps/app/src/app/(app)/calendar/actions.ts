@@ -5,6 +5,7 @@ import { z } from "zod"
 import { getScope } from "@/lib/dal"
 import { zonedMidnight, zonedParts } from "@/lib/format"
 import { discardMeetDraft, makeMeetDraft, pushEvent, type PushResult } from "@/lib/google-calendar"
+import { refreshPhones } from "@/lib/notify"
 
 export type EventState = { error?: string; ok?: boolean; warning?: string } | null
 
@@ -19,6 +20,8 @@ const EventInput = z.object({
   meet_url: z.url({ protocol: /^https$/, error: "The video link should start with https://" }).nullable(),
   notes: z.string().max(5000).nullable(),
   meet_draft: z.uuid().nullable(),
+  /** The iPhone app's own id for a new event, so sending it twice can't add it twice. */
+  new_id: z.uuid().nullable(),
 })
 
 const blank = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null)
@@ -51,6 +54,7 @@ async function readEvent(form: FormData) {
     meet_url: blank(form.get("meet_url")),
     notes: blank(form.get("notes")),
     meet_draft: blank(form.get("meet_draft")),
+    new_id: blank(form.get("new_id")),
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message } as const
   const scope = await getScope()
@@ -67,6 +71,7 @@ async function readEvent(form: FormData) {
     scope,
     // A new event whose Meet link is already made: it has to be saved under the ID Google has it by.
     meetDraft: d.meet_url ? d.meet_draft : null,
+    newId: d.new_id,
     row: {
       title,
       kind: d.kind,
@@ -105,11 +110,12 @@ export async function createEvent(_: EventState, form: FormData): Promise<EventS
   if ("error" in r) return { error: r.error }
   const { data, error } = await r.scope.supabase.from("events").insert({
     ...r.row, workspace_id: r.scope.wsId, google_dirty: true,
-    ...(r.meetDraft ? { id: r.meetDraft, google_meet: "linked" } : { google_meet: "none" }),
+    ...(r.meetDraft ? { id: r.meetDraft, google_meet: "linked" } : { google_meet: "none", ...(r.newId ? { id: r.newId } : {}) }),
   }).select("id").single()
   if (error || !data) return { error: "Couldn't save the event. Please try again." }
   await syncCheckIn(r.scope, data.id, r.row)
   const pushed = await pushEvent(r.scope.wsId, data.id)
+  refreshPhones(r.scope.wsId)
   revalidatePath("/", "layout")
   return { ok: true, warning: PUSH_WARNING[pushed] }
 }
@@ -124,6 +130,7 @@ export async function updateEvent(id: string, _: EventState, form: FormData): Pr
   if (error) return { error: "Couldn't save the event. Please try again." }
   await syncCheckIn(r.scope, id, r.row)
   const pushed = await pushEvent(r.scope.wsId, id)
+  refreshPhones(r.scope.wsId)
   revalidatePath("/", "layout")
   return { ok: true, warning: PUSH_WARNING[pushed] }
 }
@@ -133,6 +140,7 @@ export async function cancelEvent(id: string): Promise<{ error?: string }> {
   const { data, error } = await supabase.from("events").update({ status: "cancelled", google_dirty: true }).eq("id", id).eq("workspace_id", wsId).select("id")
   if (error || !data?.length) return { error: "Couldn't cancel the event. Please try again." }
   const pushed = await pushEvent(wsId, id)
+  refreshPhones(wsId)
   if (pushed !== "rejected") await supabase.from("check_ins").update({ status: "missed" }).eq("event_id", id).eq("status", "upcoming")
   revalidatePath("/", "layout")
   return pushed === "rejected" ? { error: PUSH_WARNING.rejected } : {}

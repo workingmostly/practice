@@ -6,7 +6,7 @@ import { cardConfigured } from "@/lib/checkout"
 import { getScope } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
 import { formatDay } from "@/lib/format"
-import { CAP_PENCE, cardName, LEAST_SEATS, planCost, pounds, roomFor, SEAT_PENCE, type Plan } from "@/lib/plan"
+import { CAP_PENCE, cardName, LEAST_SEATS, planCost, planProblem, pounds, roomFor, seatsLine, type Plan } from "@/lib/plan"
 import { planBills, refreshPlan } from "@/lib/practice-billing"
 import { ClimateLink } from "./climate-note"
 import { PaymentCard } from "./payment-card"
@@ -14,7 +14,6 @@ import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton }
 import { ProBadge } from "./pro-badge"
 import { ProBenefits } from "./pro-benefits"
 import { ProCard } from "./pro-card"
-import { planProblem } from "./plan-strip"
 import { SeatMeter } from "./seat-meter"
 
 /** Settings → Subscription: what the practice pays Practice, what for, and everything to change it. */
@@ -102,14 +101,6 @@ function Invoices({ bills, day, action }: { bills: Pending; day: (iso: string) =
       </div>
     </section>
   )
-}
-
-/** What the seats are made of, and how the price moves. */
-function seatsLine({ live, reserved, active, free }: Plan, room: number) {
-  if (!live) return `Your first ${free} seats are always free.`
-  if (planCost(active, reserved, free) === CAP_PENCE) return "You're at the most you'll ever pay. Any more clients are free."
-  const made = room > free ? `${free} free, ${room - free} at ${pounds(SEAT_PENCE)} each. ` : ""
-  return made + (reserved >= active - free ? "Pause a client and their seat is free for someone else." : "Pause a client and you stop paying for them.")
 }
 
 /** The card that pays Practice, beside what it pays for. It can be added before there's anything to pay. */

@@ -22,7 +22,10 @@ const isKind = (k: string): k is Kind => KINDS.some((x) => x.value === k)
 export const toSettings = (row: { email: string[]; push: string[] } | null | undefined): Settings =>
   row ? { email: row.email.filter(isKind), push: row.push.filter(isKind) } : DEFAULTS
 
-export type Notice = { title: string; body: string; /** Where in the app it opens. */ path: string }
+export type Notice = {
+  title: string; body: string; /** Where in the app it opens. */ path: string
+  /** What it opens in the iPhone app: "payments/…", as in /api/phone. */ phone?: string
+}
 
 /** A notice as an email: what happened, and one button. */
 export function noticeEmail({ title, body, path }: Notice, siteUrl: string) {

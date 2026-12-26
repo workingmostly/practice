@@ -29,6 +29,8 @@ export type Invoice = {
   /** The page the client pays on, when it has one. url is Stripe's own page, for a renewal it takes. */
   link: string | null; ways: string[]; transferSent: boolean
   url: string | null; reference: string | null; created: string; due: string | null
+  /** The day it was due, as a date. */
+  dueOn?: string | null
   /** One payment of a subscription. */
   repeats: boolean
   client: { id: string; name: string; email: string | null; phone: string | null; preferred_contact: string | null; contact_handle: string | null } | null

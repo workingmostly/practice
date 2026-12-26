@@ -2,10 +2,11 @@ import { createServerClient } from "@supabase/ssr"
 import { createClient } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
 import { ownDomain } from "@/lib/domains"
+import { APP_STATE } from "@/lib/phone-link"
 import { PROFILE_HOST } from "@/lib/profile"
 
 // Pages anyone can open without signing in.
-const PUBLIC = [/^\/login/, /^\/w\//, /^\/n\//, /^\/s\//, /^\/f\//, /^\/g\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/contact$/, /^\/api\/mcp$/, /^\/\.well-known\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/]
+const PUBLIC = [/^\/login/, /^\/w\//, /^\/n\//, /^\/s\//, /^\/f\//, /^\/g\//, /^\/pay\//, /^\/signup/, /^\/auth\//, /^\/p\//, /^\/api\/(webhooks|cron)\//, /^\/api\/contact$/, /^\/api\/mcp$/, /^\/api\/phone\//, /^\/\.well-known\//, /^\/manifest\.webmanifest$/, /^\/sw\.js$/]
 
 // The app's own top-level pages. Any other one-part path, like /jesscarter, is a coach's profile.
 const APP_PAGES = new Set([
@@ -16,6 +17,9 @@ function isProfileAddress(pathname: string) {
   const handle = /^\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])$/.exec(pathname)?.[1]
   return Boolean(handle && !APP_PAGES.has(handle))
 }
+
+/** Google sending someone back to the iPhone app, which isn't signed in here. The app checks and finishes it. */
+const forTheApp = ({ pathname, searchParams }: URL) => pathname === "/api/google/callback" && Boolean(searchParams.get("state")?.startsWith(APP_STATE))
 
 /** A coach's own domain shows their profile and nothing else: never the app, or anywhere to sign in. */
 async function profileOnly(request: NextRequest, domain: string) {
@@ -64,7 +68,7 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub)
   const { pathname } = request.nextUrl
 
-  if (!signedIn && !PUBLIC.some((re) => re.test(pathname)) && !isProfileAddress(pathname)) {
+  if (!signedIn && !PUBLIC.some((re) => re.test(pathname)) && !isProfileAddress(pathname) && !forTheApp(request.nextUrl)) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
     url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`

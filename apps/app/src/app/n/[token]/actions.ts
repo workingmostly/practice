@@ -108,7 +108,7 @@ export async function answerSupplements(token: string, answer: Answer, note: str
     const { data: c } = await admin.from("clients").select("id, name, workspace_id").eq("nutrition_token", token).maybeSingle()
     return c && {
       wsId: c.workspace_id, kind: "supplement", key: `supplement:${c.id}:${new Date().toISOString().slice(0, 10)}`,
-      title: `${c.name} left you a note`, body: "It’s about their supplements.", path: `/clients?client=${c.id}&tab=nutrition`,
+      title: `${c.name} left you a note`, body: "It’s about their supplements.", path: `/clients?client=${c.id}&tab=nutrition`, phone: `clients/${c.id}`,
     }
   })
   return {}

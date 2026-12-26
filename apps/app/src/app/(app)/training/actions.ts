@@ -8,8 +8,8 @@ import { getScope } from "@/lib/dal"
 import { guideFor } from "@/lib/exercises/guides"
 import { EXERCISES } from "@/lib/exercises/library"
 import { strongLink } from "@/lib/strong"
-import { toOffers } from "@/lib/offers"
-import { BLANK, BLANK_SESSION, isStarter, starterDays } from "@/lib/starter-programs"
+import { newProgram } from "@/lib/data/new-plan"
+import { BLANK } from "@/lib/starter-programs"
 
 export type FormState = { error?: string; ok?: boolean } | null
 
@@ -38,27 +38,10 @@ export async function createProgram(_: FormState, form: FormData): Promise<FormS
   const weeks = int(form.get("weeks"))
   if (weeks !== null && (Number.isNaN(weeks) || weeks < 1 || weeks > 52)) return { error: "Weeks should be between 1 and 52." }
   const template = blank(form.get("template_id"))
-  const { supabase, wsId, workspace } = await getScope()
-
-  let id: string
-  if (template) {
-    const { data, error } = await supabase.rpc("duplicate_program", { p_program: template, p_name: name.slice(0, 120) })
-    if (error || !data) return { error: "Couldn't copy that template." }
-    id = data
-    await supabase.from("programs").update({ is_template: false, ...(weeks ? { weeks } : {}) }).eq("id", id)
-  } else {
-    const { data, error } = await supabase
-      .from("programs")
-      .insert({ workspace_id: wsId, name: name.slice(0, 120), weeks, is_template: form.get("is_template") === "on" })
-      .select("id")
-      .single()
-    if (error || !data) return { error: "Couldn't create the plan. Try again." }
-    id = data.id
-    const days = starterDays(starter !== BLANK && isStarter(starter) ? starter : toOffers(workspace.coaches).includes("strength") ? BLANK : BLANK_SESSION)
-    await supabase.rpc("save_program_days", { p_program: id, p_days: days })
-  }
+  const made = await newProgram({ name, weeks, starter, template, isTemplate: form.get("is_template") === "on" })
+  if (made.error !== undefined) return made
   revalidatePath("/training")
-  redirect(`/training/${id}`)
+  redirect(`/training/${made.id}`)
 }
 
 const ProgramMeta = z.object({
@@ -161,6 +144,9 @@ export async function unassignProgram(programId: string, clientId: string) {
 
 const LogSet = z.object({ kind: z.enum(["warmup", "working", "drop", "failure"]), reps: short(6), weight: short(8), time: short(20), done: z.boolean() })
 const Log = z.object({
+  /** From the iPhone app, which can save a workout long after it was done, and more than once if the signal drops. */
+  id: z.uuid().optional(),
+  finishedAt: z.iso.datetime().optional(),
   dayPosition: z.number().int().min(0).max(30),
   dayName: z.string().trim().min(1).max(80),
   startedAt: z.iso.datetime(),
@@ -180,18 +166,26 @@ export async function logWorkout(programId: string, log: LogInput, clientId: str
   const parsed = Log.safeParse(log)
   if (!parsed.success) return { error: "Something in the workout couldn't be saved." }
   const { supabase, wsId } = await getScope()
-  const started = new Date(parsed.data.startedAt)
+  const now = new Date(), { id, finishedAt } = parsed.data
+  const started = new Date(Math.min(+new Date(parsed.data.startedAt), +now))
+  const finished = finishedAt ? new Date(Math.max(+started, Math.min(+new Date(finishedAt), +now))) : now
   const { error } = await supabase.from("workout_logs").insert({
+    ...(id ? { id } : {}),
     workspace_id: wsId,
     client_id: clientId,
     program_id: programId,
     day_name: parsed.data.dayName,
     day_position: parsed.data.dayPosition,
-    started_at: (started > new Date() ? new Date() : started).toISOString(),
+    started_at: started.toISOString(),
+    finished_at: finished.toISOString(),
     entries: parsed.data.entries,
     logged_by: "coach",
   })
-  if (error) return { error: "Couldn't save the workout. Try again." }
+  if (error) {
+    // It got here the first time.
+    const { data: saved } = id && error.code === "23505" ? await supabase.from("workout_logs").select("id").eq("id", id).eq("workspace_id", wsId).maybeSingle() : { data: null }
+    if (!saved) return { error: "Couldn't save the workout. Try again." }
+  }
   revalidatePath(`/clients`)
   return {}
 }

@@ -65,6 +65,11 @@ export type Plan = {
   owner: boolean
 }
 
+/** The fewest and most seats they could have in all. Seats with a client in them stay, and Pro always has one that's paid for. */
+export const roomLimits = ({ active, free }: Pick<Plan, "active" | "free">) => ({ least: Math.max(active, free + LEAST_SEATS), most: Math.max(active, free + MAX_SEATS) })
+/** The seats to hold for this much room. With none empty there's nothing to hold: what they pay follows their clients. */
+export const reservedFor = (room: number, { active, free }: Pick<Plan, "active" | "free">) => (room > active ? room - free : 0)
+
 /** What a change to the clients needs first, if anything. */
 export type PlanGate =
   | { kind: "upgrade"; active: number; adding: number; free: number }
@@ -78,4 +83,19 @@ export function gateFor(active: number, live: boolean, adding: number, confirmed
   if (adding <= 0) return null
   if (!live) return active + adding > free ? { kind: "upgrade", active, adding, free } : null
   return adding > 1 && !confirmed && planCost(active + adding, reserved, free) !== planCost(active, reserved, free) ? { kind: "confirm", active, adding, free, reserved } : null
+}
+
+/** Something about the plan the coach needs to sort out, or nothing. */
+export function planProblem(plan: Plan): string | null {
+  if (plan.pastDue) return "Your last payment for Practice didn't go through. Check your card so you can keep adding clients."
+  if (plan.over) return `You have ${plan.active} active clients and ${plan.free} free seats. Go Pro to add or reactivate clients.`
+  return null
+}
+
+/** What the seats are made of, and how the price moves. */
+export function seatsLine({ live, reserved, active, free }: Plan, room: number) {
+  if (!live) return `Your first ${free} seats are always free.`
+  if (planCost(active, reserved, free) === CAP_PENCE) return "You're at the most you'll ever pay. Any more clients are free."
+  const made = room > free ? `${free} free, ${room - free} at ${pounds(SEAT_PENCE)} each. ` : ""
+  return made + (reserved >= active - free ? "Pause a client and their seat is free for someone else." : "Pause a client and you stop paying for them.")
 }

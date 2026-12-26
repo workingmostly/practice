@@ -1,6 +1,7 @@
 import "server-only"
 import { cache } from "react"
 import { redirect } from "next/navigation"
+import { phoneToken } from "@/lib/phone-token"
 import { createClient } from "@/lib/supabase/server"
 import { markActive } from "@/lib/team"
 import type { Tables } from "@/lib/supabase/types"
@@ -8,14 +9,15 @@ import type { Tables } from "@/lib/supabase/types"
 /**
  * Data access layer: the one place that reads the session.
  * Each function is cached for the length of a request, so pages and components can call
- * them freely. They read cookies, so call them inside a <Suspense> boundary.
+ * them freely. They read cookies, so call them inside a <Suspense> boundary. (From the iPhone app they
+ * use the token it sent instead: see lib/phone.ts.)
  */
 
 export type CurrentUser = { id: string; email: string | null; name: string | null; avatarUrl: string | null }
 
 export const getUser = cache(async (): Promise<CurrentUser> => {
   const supabase = await createClient()
-  const { data } = await supabase.auth.getClaims()
+  const { data } = await supabase.auth.getClaims(phoneToken())
   const claims = data?.claims
   if (!claims?.sub) redirect("/login")
   const meta = (claims.user_metadata ?? {}) as Record<string, string | undefined>

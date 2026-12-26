@@ -15,8 +15,10 @@ export async function submitEnquiry(handle: string, answers: Record<string, stri
   if (error || !data) return { error: "Couldn't send your message. Please try again." }
   tell(async (db) => {
     const { data: ws } = await db.from("workspaces").select("id").eq("handle", handle.toLowerCase()).maybeSingle()
+    if (!ws) return null
+    const { data: item } = await db.from("inbox_items").select("id").eq("workspace_id", ws.id).eq("kind", "enquiry").eq("from_name", clean.name).order("received_at", { ascending: false }).limit(1).maybeSingle()
     // Not what they wrote: people mention injuries and health.
-    return ws && { wsId: ws.id, kind: "enquiry", key: `enquiry:${crypto.randomUUID()}`, title: `New enquiry from ${clean.name.trim().slice(0, 80)}`, body: "See what they’re looking for and reply.", path: "/inbox" }
+    return { wsId: ws.id, kind: "enquiry", key: `enquiry:${crypto.randomUUID()}`, title: `New enquiry from ${clean.name.trim().slice(0, 80)}`, body: "See what they’re looking for and reply.", path: "/inbox", phone: item ? `inbox/${item.id}` : "inbox" }
   })
   return {}
 }

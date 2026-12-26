@@ -1,4 +1,4 @@
-import { CalendarDays, Dumbbell, Handshake, MessagesSquare, type LucideIcon } from "lucide-react"
+import { Activity, CalendarDays, Handshake, MessagesSquare, type LucideIcon } from "lucide-react"
 
 /**
  * What each kind of event looks like, everywhere it shows: the calendar and its legend, the details card and
@@ -17,7 +17,7 @@ export type EventLook = {
 
 export const EVENT_KINDS: Record<"session" | "check_in" | "consult" | "other", EventLook> = {
   session: {
-    label: "Session", icon: Dumbbell, key: "bg-[#5B8BD0]", tone: "bg-[#E6EEF9] text-[#1F3A5F]",
+    label: "Session", icon: Activity, key: "bg-[#5B8BD0]", tone: "bg-[#E6EEF9] text-[#1F3A5F]",
     event: "bg-[#E6EEF9] text-[#1F3A5F] border-[#C9D8EE] border-l-3 border-l-[#5B8BD0]",
   },
   check_in: {

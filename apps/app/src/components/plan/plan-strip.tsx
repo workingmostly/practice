@@ -1,15 +1,8 @@
 import Link from "next/link"
 import { TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { planCost, pounds, roomFor, type Plan } from "@/lib/plan"
+import { planCost, planProblem, pounds, roomFor, type Plan } from "@/lib/plan"
 import { SeatRing } from "./seat-meter"
-
-/** Something about the plan the coach needs to sort out, or nothing. */
-export function planProblem(plan: Plan): string | null {
-  if (plan.pastDue) return "Your last payment for Practice didn't go through. Check your card so you can keep adding clients."
-  if (plan.over) return `You have ${plan.active} active clients and ${plan.free} free seats. Go Pro to add or reactivate clients.`
-  return null
-}
 
 /**
  * How many seats are taken, in the page's top bar. Opens the Plan page. With seats to fill, or only

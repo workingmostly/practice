@@ -14,7 +14,7 @@ struct NotificationsScreen: View {
                 if app.alerts == .off || app.alerts == .notAsked {
                     Section {
                         VStack(alignment: .leading, spacing: 12) {
-                            words("Notifications are off", app.alerts == .off ? "Allow them for Practice in your iPhone’s settings." : "Turn them on to hear about these.")
+                            words("Notifications are off", app.alerts == .off ? "Allow them for Practice in your \(Device.isPad ? "iPad" : "iPhone")’s settings." : "Turn them on to hear about these.")
                             Button(app.alerts == .off ? "Open settings" : "Turn on") {
                                 if app.alerts == .off, let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) } else { Task { await app.askForAlerts() } }
                             }.buttonStyle(SecondaryButton(small: true))
@@ -26,7 +26,7 @@ struct NotificationsScreen: View {
                     Section {
                         Choice("Before events", $lead, [(0, "Off"), (5, "5 minutes"), (15, "15 minutes"), (30, "30 minutes"), (60, "1 hour"), (120, "2 hours")]).onPanel()
                         Toggle(isOn: $overdue) { words("Overdue payments", "The morning after one was due") }.onPanel()
-                        Toggle(isOn: $rest) { words("Rest timer", "When a rest ends and your phone’s locked") }.onPanel()
+                        Toggle(isOn: $rest) { words("Rest timer", "When a rest ends and your \(Device.name)’s locked") }.onPanel()
                     } header: { SectionTitle("Reminders") }
 
                     Section {

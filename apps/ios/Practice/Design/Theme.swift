@@ -37,6 +37,12 @@ extension UIColor {
     }
 }
 
+/// What to call what it's running on.
+enum Device {
+    static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    static var name: String { isPad ? "iPad" : "phone" }
+}
+
 /// Geist, Practice's typeface, at the sizes the app uses. They grow with the phone's text size.
 enum Geist {
     static func register() {

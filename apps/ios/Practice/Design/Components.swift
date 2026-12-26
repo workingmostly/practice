@@ -314,13 +314,13 @@ extension View {
     }
     /// Practice's lists: panels, or rows with a line between them, on the page.
     func practiceList() -> some View {
-        listStyle(.insetGrouped).scrollContentBackground(.hidden).background(Color.card)
+        listStyle(.insetGrouped).scrollContentBackground(.hidden).background(Color.card).modifier(Readable())
             .environment(\.defaultMinListRowHeight, 48)
             .scrollEdgeEffectStyle(.soft, for: .all)
     }
     func onPanel() -> some View { listRowBackground(Color.panel).listRowSeparatorTint(.line) }
-    /// Straight on the page, with a line under it.
-    func onRow() -> some View { listRowBackground(Color.clear).listRowSeparatorTint(.line).listRowInsets(.init(top: 10, leading: 4, bottom: 10, trailing: 4)).alignmentGuide(.listRowSeparatorTrailing) { $0.width + 24 } }
+    /// Straight on the page, with a line under it. On an iPad, the one that's open beside the list is filled in.
+    func onRow(_ route: Route? = nil) -> some View { listRowBackground(RowGround(route: route)).listRowSeparatorTint(.line).modifier(RowInsets(opens: route != nil)).alignmentGuide(.listRowSeparatorTrailing) { $0.width + 24 } }
     /// A heading or a picture: straight on the page, and no line.
     func plain(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
         listRowBackground(Color.clear).listRowSeparator(.hidden).listRowInsets(.init(top: top, leading: 4, bottom: bottom, trailing: 4))
@@ -333,6 +333,28 @@ extension View {
             if problem.wrappedValue?.code == "plan" { Button("Add a seat") { AppModel.shared.adding = nil; AppModel.shared.push(.seats) } }
             Button(problem.wrappedValue?.code == "plan" ? "Not now" : "OK", role: .cancel) {}
         } message: { Text(problem.wrappedValue?.message ?? "") }
+    }
+}
+
+private struct RowGround: View {
+    let route: Route?
+    @Environment(\.openBeside) private var open
+    var body: some View { if let route, route == open { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.soft) } else { Color.clear } }
+}
+/// A little further in where the row can be filled in.
+private struct RowInsets: ViewModifier {
+    let opens: Bool
+    @Environment(\.onDesk) private var desk
+    func body(content: Content) -> some View { let side: CGFloat = desk && opens ? 10 : 4; content.listRowInsets(.init(top: 10, leading: side, bottom: 10, trailing: side)) }
+}
+
+/// Keeps a list to a width that's easy to read across, in the middle of a page that's wider than that.
+private struct Readable: ViewModifier {
+    @State private var wide: CGFloat = 0
+    private static var most: CGFloat { 680 }
+    func body(content: Content) -> some View {
+        content.contentMargins(.horizontal, wide > Self.most + 40 ? (wide - Self.most) / 2 : nil, for: .scrollContent)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
     }
 }
 

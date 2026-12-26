@@ -48,7 +48,7 @@ struct ClientRow: View {
             Row(title: c.name, detail: c.next.map { "Next: \($0.replacing(/^To/, with: "to"))" } ?? c.program ?? c.nutrition) { Avatar(name: c.name, url: c.avatarUrl) } trail: {
                 if c.review { Pill(text: "Check health", tone: .waiting) } else if c.status != "active" && status { Pill(text: statusLabel(c.status)) }
             }
-        }.onRow()
+        }.onRow(.client(c.id))
     }
 }
 

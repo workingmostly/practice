@@ -29,9 +29,10 @@ struct PlanRow: View {
     let plan: PlanList.Row
     let kind: PlansScreen.Kind
     var body: some View {
-        NavigationLink(value: kind == .training ? Route.program(plan.id, nil) : .nutritionPlan(plan.id)) {
+        let route = kind == .training ? Route.program(plan.id, nil) : .nutritionPlan(plan.id)
+        NavigationLink(value: route) {
             Row(title: plan.name, detail: plan.detail) { EmptyView() } trail: { Faces(people: plan.clients) }
-        }.onRow()
+        }.onRow(route)
     }
 }
 

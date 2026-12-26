@@ -1,6 +1,6 @@
-# Practice for iPhone
+# Practice for iPhone and iPad
 
-A coach's practice in their pocket. It does what's worth doing on a phone, between sessions and during them, and leaves the rest to the web.
+A coach's practice in their pocket, or on an iPad in the gym. It does what's worth doing on a phone, between sessions and during them, and leaves the rest to the web.
 
 | In the app | On the web only |
 |---|---|
@@ -25,7 +25,7 @@ A coach's practice in their pocket. It does what's worth doing on a phone, betwe
 Open `Practice.xcodeproj` in Xcode 27 and press Run. It needs iOS 26.1 or later. The first time, Xcode fetches the one library it uses, [Stripe's](https://github.com/stripe/stripe-ios-spm) (about 71 MB), at the version the project names.
 
 - **In the simulator** it talks to `localhost:3000`, so start `apps/app` first. That uses whatever database `apps/app/.env.local` points to.
-- **On an iPhone, or in a release build,** it talks to `app.ourpractice.co`. To run it on an iPhone, plug one in and choose it in Xcode.
+- **On an iPhone or iPad, or in a release build,** it talks to `app.ourpractice.co`. To run it on one, plug it in and choose it in Xcode.
 - `-server http://localhost:3100` as a launch argument points it somewhere else (debug builds only).
 
 Coaches sign in with Google, or with a code sent to the email address they use on the web, however they signed up. On the phone, the button in that email signs them in too (`/auth/app`, which opens the app because of `Practice.entitlements` and the server's `apple-app-site-association`). `apple-review@ourpractice.co` has a password instead, because Apple's reviewers can't open an inbox.
@@ -53,6 +53,12 @@ The second signs it, gives it the next build number and uploads it. `PrivacyInfo
 - `Screens` has a file for each part of the app.
 
 **Getting around.** There are three tabs, Home, Inbox and Calendar, with search beside them: it looks through everything kept on the phone. The plus at the top of Home adds anything, and other pages have their own for what they list. Clients, billing, training and nutrition are the tiles on Home, settings is the cog, and the picture opposite opens a menu with the coach's profile, AI assistants, the web app, help, support and feedback. That menu is drawn by the app (`Screens/PracticeMenu.swift`), because iOS's own grow out of their button and would cover the picture. The enquiry form is part of the profile (`Screens/ProfileScreen.swift`), and opens from the top of the Inbox too. Preview shows the real page from the website, `/p/<handle>/preview`, which opens only with the coach's token and sends nothing. Every place the app can go is a `Route`, and `AppModel.push` goes there. Inside clients, billing, training or nutrition (an `Area`) the tabs make way for a search of just that list, and a workout that’s under way sits above it. The calendar shows a day or a week (`HoursView`, with one date or seven), keeps to whichever was used last, and the month at the top goes back to today.
+
+**On an iPad** it does the same things with more room (`App/Desk.swift`). The tabs become a rail down the left, with search still floating at the bottom right. The rail also has the practice menu, settings and any workout under way. A list stays put while what's opened from it shows beside it: `AppModel.left(in:)` says how much of the path is the list. The calendar starts on the week, and the workout player shows the exercises, the sets and how to do them all at once. A window too narrow for that, side by side with another app, gets the iPhone's layout.
+
+- From a list, open things with `AppModel.show`, which replaces what's beside it. `push` goes further in.
+- To close a page whose thing has gone, call `AppModel.leave(route)`, not `dismiss()`, which would close the list too.
+- Try new screens upright, on their side and in a narrow window.
 
 **Without a connection.** Everything the app loads is kept on the phone (`Core/Vault.swift`), and it opens from there. `Core/Sync.swift` tops that up in the background through `/api/phone/many`, so plans, exercise guides and the calendar are there before they're needed. A change that can wait is made on the phone straight away (`Core/Edits.swift`), queued (`Core/Outbox.swift`) and sent, in order, when there's a connection.
 

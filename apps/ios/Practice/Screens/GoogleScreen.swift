@@ -103,7 +103,7 @@ struct GoogleButton: View {
     let google: GoogleStanding
     @Environment(AppModel.self) private var app
     var body: some View {
-        Button { app.push(.google) } label: {
+        Button { app.show(.google) } label: {
             GoogleCalendarIcon(size: 24).saturation(google.state == .off ? 0 : 1).opacity(google.state == .off ? 0.6 : 1)
                 .overlay(alignment: .bottomTrailing) {
                     if google.state != .off {

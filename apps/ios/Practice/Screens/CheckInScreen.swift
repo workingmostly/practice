@@ -47,7 +47,7 @@ private struct Editor: View {
                 TextField("How did the week go?\nWins, struggles, weight and energy\nChanges to training or nutrition\nActions for next week", text: $text, axis: .vertical)
                     .font(.text).foregroundStyle(Color.words).lineLimit(8...).focused($typing).onPanel()
             } header: {
-                HStack { SectionTitle("Notes"); Spacer(); Text(state == "Saved" && waiting ? "Saved on this phone" : state).font(.small).foregroundStyle(Color.faint).textCase(nil) }
+                HStack { SectionTitle("Notes"); Spacer(); Text(state == "Saved" && waiting ? "Saved on this \(Device.name)" : state).font(.small).foregroundStyle(Color.faint).textCase(nil) }
             }
 
             if checkIn.status != "done" {

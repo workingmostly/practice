@@ -2,6 +2,7 @@ import SwiftUI
 
 struct InboxScreen: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.onDesk) private var desk
     @State private var filter = "all"
     @State private var problem: Problem?
     @State private var form = false
@@ -15,13 +16,13 @@ struct InboxScreen: View {
                 }
             } else {
                 List(inbox.items) { item in
-                    NavigationLink(value: Route.message(item.id)) { row(item) }.onRow()
+                    NavigationLink(value: Route.message(item.id)) { row(item) }.onRow(.message(item.id))
                         .modifier(ClearAway(id: item.id, archived: item.archived))
                         .swipeActions(edge: .leading) {
                             Button(item.unread ? "Read" : "Unread", systemImage: item.unread ? "envelope.open" : "envelope.badge") { change(item.id, ["read": item.unread]) }.tint(.accent)
                         }
                 }
-                .practiceList()
+                .practiceList().contentMargins(.top, desk ? 4 : nil, for: .scrollContent)
             }
         }
         .navigationTitle("Inbox").toolbarTitleDisplayMode(.inlineLarge)
@@ -93,7 +94,6 @@ struct ClearAway: ViewModifier {
 struct MessageScreen: View {
     let id: String
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var problem: Problem?
     @State private var asking: Ask?
@@ -169,6 +169,6 @@ struct MessageScreen: View {
         }
     }
     private func leave(_ method: String, _ body: [String: Any?], _ say: String) {
-        Task { do { try await app.send(method, "inbox/\(id)", body, say: say, quietly: true); dismiss(); app.changed() } catch { problem = Problem(error) } }
+        Task { do { try await app.send(method, "inbox/\(id)", body, say: say, quietly: true); app.leave(.message(id)); app.changed() } catch { problem = Problem(error) } }
     }
 }

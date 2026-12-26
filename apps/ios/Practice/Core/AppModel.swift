@@ -22,6 +22,9 @@ final class AppModel {
     var pull: CGFloat = 0
     /// Whether that's by its header, so what's under it has to be brought along. A list pulled down moves by itself.
     var byHeader = false
+    /// On an iPad, with the tabs down the side, and whether there's room for a list and what's open from it. See Desk.swift.
+    var desk = false
+    var roomy = false
     /// Which part of the practice they've gone into on a tab, if they have.
     func area(in tab: Tabs) -> Area? { paths[tab]?.compactMap(Area.init).last }
     /// How often search has been closed, so it starts afresh.
@@ -345,7 +348,8 @@ final class AppModel {
     }
 }
 
-enum Tabs: Hashable { case home, inbox, calendar, search }
+/// Settings is only a tab on an iPad. On a phone it opens from Home.
+enum Tabs: Hashable { case home, inbox, calendar, search, settings }
 
 /// The workout under way, in a file. One left more than 12 hours ago is over.
 private enum Kept {

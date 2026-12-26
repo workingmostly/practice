@@ -3,7 +3,9 @@ import SwiftUI
 /// Finds anyone or anything in the practice. It looks through what's kept on the phone, so it's instant and works offline.
 struct SearchScreen: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.onDesk) private var desk
     @State private var text = ""
+    @FocusState private var typing: Bool
 
     private struct Found: Identifiable {
         enum Look { case person(URL?), image(String), event(Event), symbol(String) }
@@ -31,14 +33,35 @@ struct SearchScreen: View {
                 .practiceList().contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(6)
             }
         }
-        .modifier(PullToClose())
-        .offset(y: app.byHeader ? app.pull : 0)
-        .safeAreaInset(edge: .top, spacing: 0) { header.offset(y: app.pull) }
-        // Its own header, in place of iOS's, so it comes down with the page.
-        .navigationTitle("Search").toolbarVisibility(.hidden, for: .navigationBar)
-        .onChange(of: app.closed) { text = "" }
-        .searchable(text: $text, prompt: "Search your practice").searchPresentationToolbarBehavior(.avoidHidingContent)
+        .modifier(Placed(text: $text, typing: $typing, header: header))
+        .background(Color.card)
         .task { await app.sync() }
+    }
+
+    /// On a phone it's a page that comes up from its button and pulls down again. On an iPad it's a list like the others.
+    private struct Placed<Header: View>: ViewModifier {
+        @Binding var text: String
+        var typing: FocusState<Bool>.Binding
+        let header: Header
+        @Environment(AppModel.self) private var app
+        @Environment(\.onDesk) private var desk
+        func body(content: Content) -> some View {
+            if desk {
+                content.scrollDismissesKeyboard(.immediately)
+                    .navigationTitle("Search").toolbarTitleDisplayMode(.inlineLarge)
+                    .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search your practice").searchFocused(typing).searchPresentationToolbarBehavior(.avoidHidingContent)
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close search", systemImage: "xmark") { app.closeSearch() } } }
+                    .onChange(of: app.tab, initial: true) { if app.tab == .search, app.paths[.search]?.isEmpty != false { typing.wrappedValue = true } }
+            } else {
+                content.modifier(PullToClose())
+                    .offset(y: app.byHeader ? app.pull : 0)
+                    .safeAreaInset(edge: .top, spacing: 0) { header.offset(y: app.pull) }
+                    // Its own header, in place of iOS's, so it comes down with the page.
+                    .navigationTitle("Search").toolbarVisibility(.hidden, for: .navigationBar)
+                    .onChange(of: app.closed) { text = "" }
+                    .searchable(text: $text, prompt: "Search your practice").searchPresentationToolbarBehavior(.avoidHidingContent)
+            }
+        }
     }
 
     private var header: some View {
@@ -55,7 +78,7 @@ struct SearchScreen: View {
 
     @ViewBuilder private func row(_ f: Found) -> some View {
         HStack(spacing: 10) {
-            Button { if let r = f.route { app.push(r) } else if let a = f.add { app.add(a) } } label: {
+            Button { if let r = f.route { app.show(r) } else if let a = f.add { app.add(a) } } label: {
                 Row(title: f.title, detail: f.detail) {
                     switch f.look {
                     case .person(let url): Avatar(name: f.title, url: url)
@@ -66,10 +89,10 @@ struct SearchScreen: View {
                 }
             }.buttonStyle(.plain)
             if let t = f.train {
-                Button { app.push(t) } label: { Image(systemName: "play.fill").font(.system(size: 13)).foregroundStyle(Color.words).frame(width: 40, height: 40).background(Color.soft, in: .circle) }
+                Button { app.show(t) } label: { Image(systemName: "play.fill").font(.system(size: 13)).foregroundStyle(Color.words).frame(width: 40, height: 40).background(Color.soft, in: .circle) }
                     .buttonStyle(.plain).accessibilityLabel("Train \(f.title)")
             }
-        }.onRow()
+        }.onRow(f.route)
     }
     private func tile(_ icon: some View) -> some View { icon.foregroundStyle(Color.words).frame(width: 40, height: 40).background(Color.soft, in: .rect(cornerRadius: 11)) }
 
@@ -189,7 +212,7 @@ struct AreaSearch: ViewModifier {
     }
 }
 
-private struct AreaResults: View {
+struct AreaResults: View {
     let area: Area
     let text: String
     @Environment(AppModel.self) private var app

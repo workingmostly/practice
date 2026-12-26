@@ -71,42 +71,20 @@ private struct WorkoutBar: View {
 private struct Lifts: View {
     let w: Workout
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.horizontalSizeClass) private var width
     @State private var guide = false
     @FocusState private var typing: Field?
     struct Field: Hashable { var set: Int; var what: What; enum What { case weight, reps, time } }
+    /// An iPad, propped up on a bench or held between two people, so everything's bigger.
+    private var big: Bool { width == .regular }
 
     var body: some View {
-        let x = w.exercise
         VStack(spacing: 0) {
             WorkoutBar(title: w.day.name, client: w.client, time: { $0.timeIntervalSince(w.startedAt) }, ready: w.doneCount == w.total) { app.workout?.endedAt = .now }
-            progress.padding(.horizontal, 16)
-            ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            if x.superset != nil {
-                                Label("Superset: " + w.group(w.current).map { w.day.exercises[$0].name }.joined(separator: " + "), systemImage: "link").font(.small).foregroundStyle(Color.muted)
-                            }
-                            HStack(spacing: 14) {
-                                ExerciseTile(exercise: x, size: 76)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("Exercise \(w.current + 1) of \(w.day.exercises.count)").font(.small).foregroundStyle(Color.muted)
-                                    Text(x.name).font(.heading).kerning(-0.3).foregroundStyle(Color.words).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                                    Text(x.summary).font(.small).foregroundStyle(Color.muted)
-                                }
-                            }
-                        }
-                        if let n = x.notes { Text(n).font(.text).foregroundStyle(Color.words).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Color.panel, in: .rect(cornerRadius: 18)) }
-                        table(x)
-                        howTo(x)
-                    }
-                    .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 24).id("top")
-                }
-                .scrollDismissesKeyboard(.interactively)
-                .onChange(of: w.current) { guide = false; typing = nil; scroll.scrollTo("top", anchor: .top) }
+            if big { GeometryReader { across($0.size.width) } } else {
+                progress.padding(.horizontal, 16)
+                sets
             }
-            .safeAreaBar(edge: .bottom) { if typing == nil { foot } }
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { typing = nil }.font(.strong) }
@@ -122,6 +100,77 @@ private struct Lifts: View {
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { withAnimation(.snappy) { app.workout?.rest = nil } }
         }
+    }
+
+    /// The whole workout down one side, the sets in the middle, and how to do it on the other. Upright, there isn't room
+    /// for the first, so it's along the top as on a phone.
+    private func across(_ room: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            if room < 1000 { progress.padding(.horizontal, 24) }
+            HStack(alignment: .top, spacing: 0) {
+                if room >= 1000 { exercises.frame(width: 300) }
+                sets
+                ScrollView { HowTo(plan: w.planId, name: w.exercise.name).background(Color.panel, in: .rect(cornerRadius: 26, style: .continuous)).clipShape(.rect(cornerRadius: 26, style: .continuous)).padding(.top, 20).padding(.bottom, 24) }
+                    .id(w.exercise.name).scrollIndicators(.hidden).padding(.trailing, 24).frame(width: room >= 1000 ? 364 : room >= 800 ? 314 : 284)
+            }
+        }
+    }
+
+    /// Every exercise, and how far through each they are. Tapping one goes to it.
+    private var exercises: some View {
+        ScrollView {
+            VStack(spacing: 2) {
+                ForEach(w.day.exercises.indices, id: \.self) { i in
+                    let x = w.day.exercises[i], done = w.sets[i].count(where: \.done), all = w.sets[i].count
+                    Button { withAnimation(.snappy) { app.workout?.current = i } } label: {
+                        HStack(spacing: 12) {
+                            ExerciseTile(exercise: x, size: 46)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(x.name).font(.name).foregroundStyle(Color.words).lineLimit(2).multilineTextAlignment(.leading)
+                                Text((x.superset == nil ? "" : "Superset · ") + "\(done) of \(all) sets").font(.small).foregroundStyle(Color.muted).monospacedDigit()
+                            }
+                            Spacer(minLength: 0)
+                            if done == all { Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Color.go).accessibilityHidden(true) }
+                        }
+                        .padding(10).background(i == w.current ? Color.soft : .clear, in: .rect(cornerRadius: 20, style: .continuous)).contentShape(.rect(cornerRadius: 20))
+                    }
+                    .buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(i == w.current ? .isSelected : [])
+                }
+            }
+            .padding(.leading, 14).padding(.top, 14).padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    /// The exercise they're on, and what's next under it.
+    private var sets: some View {
+        let x = w.exercise
+        return ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if x.superset != nil {
+                                Label("Superset: " + w.group(w.current).map { w.day.exercises[$0].name }.joined(separator: " + "), systemImage: "link").font(.small).foregroundStyle(Color.muted)
+                            }
+                            HStack(spacing: 14) {
+                                if !big { ExerciseTile(exercise: x, size: 76) }
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Exercise \(w.current + 1) of \(w.day.exercises.count)").font(.small).foregroundStyle(Color.muted)
+                                    Text(x.name).font(big ? .greeting : .heading).kerning(big ? -0.8 : -0.3).foregroundStyle(Color.words).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                                    Text(x.summary).font(big ? .text : .small).foregroundStyle(Color.muted)
+                                }
+                            }
+                        }
+                        if let n = x.notes { Text(n).font(.text).foregroundStyle(Color.words).padding(14).frame(maxWidth: .infinity, alignment: .leading).background(Color.panel, in: .rect(cornerRadius: 18)) }
+                        table(x)
+                        if !big { howTo(x) }
+                    }
+                    .padding(.horizontal, big ? 24 : 16).padding(.top, 20).padding(.bottom, 24).id("top")
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: w.current) { guide = false; typing = nil; scroll.scrollTo("top", anchor: .top) }
+            }
+            .safeAreaBar(edge: .bottom) { if typing == nil { foot } }
     }
 
     /// A piece for each exercise, filling as its sets are done. Tapping one goes to it.
@@ -141,7 +190,9 @@ private struct Lifts: View {
 
     /// Whether there's a last time to compare with. Without one, the numbers have the room.
     private var seen: Bool { w.sets[w.current].indices.contains { w.lastSet($0) != nil } }
-    private var wide: CGFloat { seen ? 84 : .infinity }
+    private var wide: CGFloat { seen ? (big ? 100 : 84) : .infinity }
+    private var tall: CGFloat { big ? 60 : 48 }
+    private var check: CGFloat { big ? 68 : 50 }
 
     private func table(_ x: Day.Exercise) -> some View {
         VStack(spacing: 4) {
@@ -150,9 +201,9 @@ private struct Lifts: View {
                 if seen { Text("Last time").frame(maxWidth: .infinity, alignment: .leading) }
                 if x.weight { Text("kg").frame(maxWidth: wide) }
                 if x.reps { Text("Reps").frame(maxWidth: wide) } else if x.time { Text("Time").frame(maxWidth: wide) }
-                Color.clear.frame(width: 50, height: 1)
+                Color.clear.frame(width: check, height: 1)
             }
-            .font(.tiny).foregroundStyle(Color.muted).padding(.horizontal, 6).accessibilityHidden(true)
+            .font(big ? .small : .tiny).foregroundStyle(Color.muted).padding(.horizontal, 6).accessibilityHidden(true)
             ForEach(w.sets[w.current].indices, id: \.self) { set(x, $0) }
             Button { withAnimation(.snappy) { app.workout?.addSet() } } label: {
                 Label("Add a set", systemImage: "plus").font(.smallStrong).foregroundStyle(Color.muted).frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
@@ -169,12 +220,12 @@ private struct Lifts: View {
             Text(short ?? "\(number)").font(.smallStrong).foregroundStyle(short == nil ? Color.muted : Color(light: 0x85560F, dark: 0xEBC585))
                 .frame(width: 30, height: 30).background(short == nil ? .clear : Color(light: 0xFBF1DD, dark: 0x3B3222), in: .rect(cornerRadius: 9))
                 .accessibilityLabel(name)
-            if seen { Text(before(x, i)).font(.small).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: .leading) }
+            if seen { Text(before(x, i)).font(big ? .text : .small).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: .leading) }
             if x.weight { field(name, i, .weight, \.weight, plan?.weight, "kg", .decimalPad) }
             if x.reps { field(name, i, .reps, \.reps, plan?.reps.replacing("-", with: "–"), "Reps", .numberPad) } else if x.time { field(name, i, .time, \.time, plan?.time, "Time", .default) }
             Button { typing = nil; withAnimation(.snappy) { app.workout?.tick(i) } } label: {
-                Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(s.done ? .white : Color.muted)
-                    .frame(width: 50, height: 48).background(s.done ? Color.go : .soft, in: .rect(cornerRadius: 15, style: .continuous)).contentShape(.rect)
+                Image(systemName: "checkmark").font(.system(size: big ? 23 : 18, weight: .bold)).foregroundStyle(s.done ? .white : Color.muted)
+                    .frame(width: check, height: tall).background(s.done ? Color.go : .soft, in: .rect(cornerRadius: 15, style: .continuous)).contentShape(.rect)
             }
             .buttonStyle(.plain).accessibilityElement().accessibilityLabel(s.done ? "\(name), undo" : "\(name) done").accessibilityAddTraits(.isButton).accessibilityRemoveTraits(.isSelected)
         }
@@ -190,8 +241,8 @@ private struct Lifts: View {
             if now.sets[at][i][keyPath: key] != clean { app.workout?.sets[at][i][keyPath: key] = clean }
         })
         return TextField(unit, text: value, prompt: Text(hint.flatMap { $0.isEmpty ? nil : $0 } ?? unit).foregroundStyle(Color.faint))
-            .font(.strong).monospacedDigit().foregroundStyle(Color.words).multilineTextAlignment(.center).keyboardType(keys).focused($typing, equals: .init(set: i, what: what))
-            .frame(maxWidth: wide, minHeight: 48).background(Color.panel, in: .rect(cornerRadius: 15, style: .continuous))
+            .font(big ? .figure : .strong).monospacedDigit().foregroundStyle(Color.words).multilineTextAlignment(.center).keyboardType(keys).focused($typing, equals: .init(set: i, what: what))
+            .frame(maxWidth: wide, minHeight: tall).background(Color.panel, in: .rect(cornerRadius: 15, style: .continuous))
             .overlay { if typing == .init(set: i, what: what) { RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.ink.opacity(0.5), lineWidth: 1.5) } }
             .accessibilityLabel("\(name), \(unit == "kg" ? "weight in kg" : unit.lowercased())")
     }
@@ -224,14 +275,14 @@ private struct Lifts: View {
                             .frame(width: 40, height: 40).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(left > 0 ? "Rest" : "Go").font(.tinyText).foregroundStyle(Color.muted)
-                            Text(clock(left)).font(.figure).foregroundStyle(Color.words).monospacedDigit().contentTransition(.numericText())
+                            Text(clock(left)).font(big ? .greeting : .figure).foregroundStyle(Color.words).monospacedDigit().contentTransition(.numericText())
                         }.accessibilityElement(children: .combine)
                         Spacer(minLength: 0)
                         nudge(-15, "gobackward.15", "15 seconds less")
                         nudge(15, "goforward.15", "15 seconds more")
                         Button("Skip") { withAnimation(.snappy) { app.workout?.rest = nil } }.font(.smallStrong).foregroundStyle(Color.words).padding(.horizontal, 12).frame(height: 44)
                     }
-                    .padding(.leading, 14).padding(.trailing, 8).frame(minHeight: 68).glassEffect(.regular, in: .rect(cornerRadius: 34))
+                    .padding(.leading, 14).padding(.trailing, 8).frame(minHeight: big ? 84 : 68).glassEffect(.regular, in: .rect(cornerRadius: big ? 42 : 34))
                 }
             } else {
                 HStack(spacing: 10) {
@@ -246,7 +297,7 @@ private struct Lifts: View {
                 }
             }
         }
-        .buttonStyle(.plain).padding(.horizontal, 16).padding(.bottom, 8).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .buttonStyle(.plain).padding(.horizontal, big ? 24 : 16).padding(.bottom, 8).dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
     private func nudge(_ by: Double, _ icon: String, _ label: String) -> some View {
         Button { app.workout?.rest?.until.addTimeInterval(by); if by > 0 { app.workout?.rest?.total += by } } label: {
@@ -260,6 +311,7 @@ private struct HowTo: View {
     let plan: String, name: String
     @Environment(AppModel.self) private var app
     @State private var guide: Guide?
+    @State private var looked = false
     @State private var problem: Problem?
     private var path: String { "training/\(plan)/guides" }
     var body: some View {
@@ -278,9 +330,9 @@ private struct HowTo: View {
                 }.padding(.horizontal, 16).padding(.bottom, 18)
             } else if let problem {
                 Text(problem.message).font(.small).foregroundStyle(Color.muted).padding(.horizontal, 16).padding(.bottom, 16)
-            } else { ProgressView().frame(maxWidth: .infinity, minHeight: 230) }
+            } else if looked { Text("There’s no guide for this one.").font(.small).foregroundStyle(Color.muted).padding(16).frame(maxWidth: .infinity, alignment: .leading) } else { ProgressView().frame(maxWidth: .infinity, minHeight: 230) }
         }
-        .task { do { guide = (try await app.get(path) as [String: Guide])[name] } catch where !error.wasCancelled { problem = Problem(error) } catch {} }
+        .task { do { guide = (try await app.get(path) as [String: Guide])[name]; looked = true } catch where !error.wasCancelled { problem = Problem(error) } catch {} }
     }
 }
 
@@ -342,7 +394,7 @@ private struct DonePage<Content: View>: View {
                     Choice("Save to", .init(get: { w.client?.id }, set: { id in app.workout?.client = people.first { $0.id == id } }), [(nil, "Choose a client")] + people.map { (Optional($0.id), $0.name) })
                         .padding(16).background(Color.panel, in: .rect(cornerRadius: 22))
                 }
-            }.padding(.horizontal, 16).padding(.bottom, 24)
+            }.padding(.horizontal, 16).padding(.bottom, 24).frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaBar(edge: .bottom) {
@@ -352,7 +404,7 @@ private struct DonePage<Content: View>: View {
                     Button("Keep going") { withAnimation { app.workout?.carryOn() } }.buttonStyle(SecondaryButton())
                     Button("Don’t save") { if canSave { dropping = true } else { app.endWorkout() } }.buttonStyle(SecondaryButton())
                 }.disabled(busy)
-            }.padding(.horizontal, 16).padding(.bottom, 8)
+            }.padding(.horizontal, 16).padding(.bottom, 8).frame(maxWidth: 640)
         }
         .task {
             // Started without a client: they can say who it was.
@@ -430,6 +482,8 @@ struct SessionSteps: View {
 private struct Follow: View {
     let w: Workout
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var width
+    private var big: Bool { width == .regular }
     private let tick = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -439,25 +493,25 @@ private struct Follow: View {
                 WorkoutBar(title: w.day.name, client: w.client, time: going.overall) { app.workout?.endedAt = .now }
                 Spacer(minLength: 12)
                 VStack(spacing: 6) {
-                    HStack(spacing: 8) { Circle().fill(effortColour[step.effort] ?? .soft).frame(width: 12, height: 12); Text(step.label).font(.heading).foregroundStyle(Color.words) }
+                    HStack(spacing: 8) { Circle().fill(effortColour[step.effort] ?? .soft).frame(width: 12, height: 12); Text(step.label).font(big ? .greeting : .heading).foregroundStyle(Color.words) }
                     TimelineView(.periodic(from: .now, by: 0.25)) { t in
                         VStack(spacing: 2) {
-                            Text(step.seconds > 0 ? clock(step.seconds - going.inStep(t.date)) : step.amount).font(.custom("Geist-SemiBold", size: 76, relativeTo: .largeTitle)).kerning(-2.5).foregroundStyle(Color.words).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                            Text(step.seconds > 0 ? clock(step.seconds - going.inStep(t.date)) : step.amount).font(.custom("Geist-SemiBold", size: big ? 150 : 76, relativeTo: .largeTitle)).kerning(big ? -5 : -2.5).foregroundStyle(Color.words).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
                             if step.seconds == 0 { Text(clock(going.inStep(t.date))).font(.heading).foregroundStyle(Color.muted).monospacedDigit() }
                         }
                     }
-                    Text(step.target ?? step.feels).font(.name).foregroundStyle(Color.words).padding(.top, 10)
-                    if step.target != nil { Text(step.feels).font(.small).foregroundStyle(Color.muted) }
+                    Text(step.target ?? step.feels).font(big ? .figure : .name).foregroundStyle(Color.words).padding(.top, 10)
+                    if step.target != nil { Text(step.feels).font(big ? .text : .small).foregroundStyle(Color.muted) }
                     if step.rounds > 1 { Text("Repeat \(step.round) of \(step.rounds)").font(.small).foregroundStyle(Color.muted).padding(.top, 10) }
                 }.multilineTextAlignment(.center).padding(.horizontal, 24)
                 Spacer(minLength: 12)
-                SessionShape(steps: s.steps, at: i).frame(height: 56).padding(.horizontal, 16)
+                SessionShape(steps: s.steps, at: i).frame(height: big ? 110 : 56).padding(.horizontal, 16).frame(maxWidth: 900)
                 Text(next.map { "Next: \($0.amount) \($0.label.lowercased())" + ($0.target.map { ", \($0)" } ?? "") } ?? "Last one").font(.small).foregroundStyle(Color.muted).padding(.vertical, 14)
                 HStack(spacing: 10) {
                     Button { app.workout?.going?.go(to: i - 1, .now) } label: { Image(systemName: "backward.end.fill") }.buttonStyle(SecondaryButton()).frame(width: 72).disabled(i == 0).accessibilityLabel("Previous step")
                     Button { app.workout?.going?.pauseOrResume(.now) } label: { Text(going.paused == nil ? "Pause" : "Carry on") }.buttonStyle(SecondaryButton())
                     Button(next == nil ? "Finish" : "Next") { if next == nil { app.workout?.endedAt = .now } else { app.workout?.going?.go(to: i + 1, .now) } }.buttonStyle(PrimaryButton())
-                }.padding(.horizontal, 16).padding(.bottom, 8)
+                }.padding(.horizontal, 16).padding(.bottom, 8).frame(maxWidth: 640)
             }
             .onReceive(tick) { now in
                 guard var g = app.workout?.going, app.workout?.endedAt == nil else { return }

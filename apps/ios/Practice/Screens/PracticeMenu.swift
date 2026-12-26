@@ -5,12 +5,14 @@ import SwiftUI
 struct PracticeButton: View {
     let me: Me
     @Environment(AppModel.self) private var app
+    @Environment(\.onDesk) private var desk
     @State private var frame = CGRect.zero
     var body: some View {
         Button { app.menu = app.menu == nil ? frame : nil } label: {
             HStack(spacing: 9) {
                 PracticeImage(name: me.practice, url: me.logoUrl)
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.muted)
+                // Down the side of an iPad they'd push the picture out of line with what's under it.
+                if !desk { Image(systemName: "chevron.up.chevron.down").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.muted) }
             }
             .contentShape(.rect)
         }
@@ -59,7 +61,7 @@ private struct PracticeMenu: View {
                 row("Your profile", "person.text.rectangle", detail: me.profileUrl?.bare ?? "Hidden") { app.push(.profile) }
                 if let profile = me.profileUrl {
                     Button { choose { app.copy(profile) } } label: { side("link") }.accessibilityLabel("Copy profile link")
-                    Button { choose { share(profile) } } label: { side("square.and.arrow.up") }.accessibilityLabel("Share your profile")
+                    Button { let from = app.menu; choose { share(profile, from) } } label: { side("square.and.arrow.up") }.accessibilityLabel("Share your profile")
                 }
             }.padding(.trailing, 8)
             line
@@ -75,9 +77,13 @@ private struct PracticeMenu: View {
 
     private func choose(_ what: () -> Void) { app.menu = nil; what() }
     /// A ShareLink would go when the menu does.
-    private func share(_ link: URL) {
+    private func share(_ link: URL, _ from: CGRect?) {
         let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-        window?.rootViewController?.present(UIActivityViewController(activityItems: [link], applicationActivities: nil), animated: true)
+        let sheet = UIActivityViewController(activityItems: [link], applicationActivities: nil)
+        // An iPad points it at something.
+        sheet.popoverPresentationController?.sourceView = window
+        sheet.popoverPresentationController?.sourceRect = from ?? .zero
+        window?.rootViewController?.present(sheet, animated: true)
     }
 
     private func row(_ label: String, _ icon: String, detail: String? = nil, pro: Bool = false, out: Bool = false, action: @escaping () -> Void) -> some View {
@@ -150,7 +156,7 @@ struct LetterSheet: View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         Task {
             do {
-                try await app.send("POST", "feedback", ["id": id, "kind": letter.rawValue, "message": message, "from": "iPhone app \(version), iOS \(UIDevice.current.systemVersion)"], quietly: true)
+                try await app.send("POST", "feedback", ["id": id, "kind": letter.rawValue, "message": message, "from": "\(Device.isPad ? "iPad" : "iPhone") app \(version), iOS \(UIDevice.current.systemVersion)"], quietly: true)
                 app.notice = app.outbox.contains { $0.path == "feedback" } ? "It’ll send when you’re back online" : letter.sent
                 dismiss()
             } catch { problem = Problem(error) }

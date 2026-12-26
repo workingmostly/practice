@@ -43,14 +43,13 @@ struct PaymentRow: View {
                     if p.isOwed { Pill.payment(p.status, transferSent: p.transferSent) }
                 }
             }
-        }.onRow()
+        }.onRow(.payment(p.id))
     }
 }
 
 struct PaymentScreen: View {
     let id: String
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var asking: Ask?
     @State private var problem: Problem?
@@ -132,7 +131,7 @@ struct PaymentScreen: View {
     }
     private func set(_ status: String, _ say: String) {
         Task {
-            do { try await app.send("PATCH", "payments/\(id)", ["status": status], say: say, quietly: true); if status == "void" { dismiss() }; app.changed() } catch { problem = Problem(error) }
+            do { try await app.send("PATCH", "payments/\(id)", ["status": status], say: say, quietly: true); if status == "void" { app.leave(.payment(id)) }; app.changed() } catch { problem = Problem(error) }
         }
     }
     private func copy(_ r: Payment.Reminder) { UIPasteboard.general.string = r.text; app.notice = "Reminder copied"; reminded() }

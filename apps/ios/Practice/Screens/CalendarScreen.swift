@@ -40,7 +40,7 @@ struct CalendarScreen: View {
     @Environment(AppModel.self) private var app
     @State private var chosen: Date?
     @AppStorage("googleNotNow") private var notNow = false
-    @AppStorage("calendarWeek") private var week = false
+    @AppStorage("calendarWeek") private var week = Device.isPad
     @State private var place = Place()
 
     var body: some View {
@@ -195,13 +195,17 @@ private struct HoursView: View {
     @State private var wide: CGFloat = 0
 
     /// A week's days line up with the ones at the top, and need the room.
-    static let weekGutter: CGFloat = 46, weekEdge: CGFloat = 6
+    static func weekGutter(_ desk: Bool) -> CGFloat { desk ? 62 : 46 }
+    static func weekEdge(_ desk: Bool) -> CGFloat { desk ? 12 : 6 }
+    @Environment(\.onDesk) private var desk
     private var week: Bool { dates.count > 1 }
+    /// Seven on a phone, with only room for a name in each.
+    private var narrow: Bool { week && (wide - gutter - edge) / 7 < 92 }
     /// How far in the events start, past the times.
-    private var gutter: CGFloat { week ? Self.weekGutter : margin }
+    private var gutter: CGFloat { week ? Self.weekGutter(desk) : margin }
     /// A week's words can't grow much, so nor do its hours.
     private var hour: CGFloat { week ? min(roomy, 64) : roomy }
-    private var edge: CGFloat { week ? Self.weekEdge : 12 }
+    private var edge: CGFloat { week ? Self.weekEdge(desk) : 12 }
 
     private struct Block: Identifiable { let event: Event; let day: Int, from: CGFloat, to: CGFloat; var column = 0, columns = 1; var id: String { "\(event.id) \(day)" } }
     /// Something for the whole of a day, or several.
@@ -219,7 +223,7 @@ private struct HoursView: View {
                     let wide = (g.size.width - left - right) / CGFloat(dates.count)
                     ForEach(bars) { b in
                         NavigationLink(value: Route.event(b.event.id)) {
-                            EventBlock(event: b.event, detail: nil, small: week).frame(width: max(wide * CGFloat(b.to - b.from + 1) - (week ? 3 : 0), 0), height: tall)
+                            EventBlock(event: b.event, detail: nil, small: narrow, who: week).frame(width: max(wide * CGFloat(b.to - b.from + 1) - (week ? 3 : 0), 0), height: tall)
                         }
                         .buttonStyle(.plain).offset(x: left + wide * CGFloat(b.from), y: (tall + gap) * CGFloat(b.lane))
                     }
@@ -231,7 +235,7 @@ private struct HoursView: View {
             }
             ScrollView {
                 ZStack(alignment: .topLeading) {
-                    HourLines(hour: hour, inset: week ? 8 : 16)
+                    HourLines(hour: hour, inset: week && !desk ? 8 : 16)
                         // Tapping an hour adds an event there. One place to tap, as a button for each would be 168 for a week.
                         .contentShape(.rect)
                         .onTapGesture { at in
@@ -258,7 +262,7 @@ private struct HoursView: View {
                         ForEach(blocks) { b in
                             let each = wide / CGFloat(b.columns)
                             NavigationLink(value: Route.event(b.event.id)) {
-                                EventBlock(event: b.event, detail: b.to - b.from >= 0.7 ? detail(b.event) : nil, long: b.to - b.from > 1.2, small: week)
+                                EventBlock(event: b.event, detail: b.to - b.from >= 0.7 ? detail(b.event) : nil, long: b.to - b.from > (week ? 0.9 : 1.2), small: narrow, who: week)
                                     .frame(width: max(each - (week ? 3 : 4), 0), height: max((b.to - b.from) * hour - 5, week ? 20 : 26))
                             }
                             .buttonStyle(.plain)
@@ -284,7 +288,7 @@ private struct HoursView: View {
             .onChange(of: above) { settle(blocks, above) }
             .onAppear { settle(blocks, above) }
         }
-        .dynamicTypeSize(...(week ? DynamicTypeSize.large : .accessibility1))
+        .dynamicTypeSize(...(narrow ? DynamicTypeSize.large : week ? .xLarge : .accessibility1))
     }
 
     private func on(_ e: Event, _ day: Date) -> Bool { e.startsAt < days.add(1, day) && e.endsAt > day }
@@ -377,6 +381,8 @@ private struct EventBlock: View {
     var long = false
     /// One of seven side by side. The colour says what it is, so who it's with is enough.
     var small = false
+    /// In a week, who it's with, for the same reason.
+    var who = false
     private static func font(_ size: CGFloat) -> Font { .custom("Geist-Medium", size: size, relativeTo: .caption2) }
     var body: some View {
         let look = Look.of(event.kind, source: event.source, client: event.client != nil)
@@ -395,7 +401,7 @@ private struct EventBlock: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(event.title).font(.smallStrong).foregroundStyle(Color.words).lineLimit(1)
+                    Text(who ? event.client?.firstName ?? event.title : event.title).font(.smallStrong).foregroundStyle(Color.words).lineLimit(1)
                     if let detail { Text(detail).font(.tinyText).foregroundStyle(Color.muted).lineLimit(1) }
                 }
                 .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, long ? 8 : 0)
@@ -441,11 +447,12 @@ private struct WeekDates: View {
     let whole: Bool
     let events: [Event]
     let pick: (Date) -> Void
+    @Environment(\.onDesk) private var desk
 
     var body: some View {
         let monday = days.add(week * 7, days.monday(today))
         HStack(spacing: 0) { ForEach(0..<7, id: \.self) { cell(days.add($0, monday)) } }
-            .padding(.leading, HoursView.weekGutter).padding(.trailing, HoursView.weekEdge)
+            .padding(.leading, HoursView.weekGutter(desk)).padding(.trailing, HoursView.weekEdge(desk))
     }
 
     private func cell(_ d: Date) -> some View {
@@ -472,7 +479,6 @@ private struct WeekDates: View {
 struct EventScreen: View {
     let id: String
     @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var editing = false
     @State private var cancelling = false
@@ -549,7 +555,7 @@ struct EventScreen: View {
         openURL(URL(string: "https://maps.apple.com/")!.appending(queryItems: [.init(name: "q", value: place)]))
     }
     private func cancel() {
-        Task { do { try await app.send("DELETE", "events/\(id)", say: "Event cancelled", quietly: true); dismiss(); app.changed() } catch { problem = Problem(error) } }
+        Task { do { try await app.send("DELETE", "events/\(id)", say: "Event cancelled", quietly: true); app.leave(.event(id)); app.changed() } catch { problem = Problem(error) } }
     }
 }
 

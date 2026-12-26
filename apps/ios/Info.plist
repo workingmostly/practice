@@ -19,6 +19,11 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>To unlock Practice, if you turn that on in its settings.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

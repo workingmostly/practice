@@ -52,10 +52,22 @@ private struct Root: View {
 
 private struct Main: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var width
     var body: some View {
         @Bindable var app = app
+        Group { if width == .regular { Desk() } else { tabs } }
+            .overlay { PracticeMenuLayer() }
+            .overlay(alignment: .top) { NoticeBar() }
+            .sheet(item: $app.adding) { AddSheet($0) }
+            .sheet(item: $app.writing) { LetterSheet(letter: $0) }
+            .fullScreenCover(isPresented: $app.playing) { WorkoutScreen() }
+            .sensoryFeedback(.success, trigger: app.notice) { _, new in new != nil }
+    }
+
+    private var tabs: some View {
+        @Bindable var app = app
         // The three things a coach opens the app for, and search for everything else. Adding is the plus at the top.
-        TabView(selection: $app.tab) {
+        return TabView(selection: $app.tab) {
             Tab("Home", systemImage: "house", value: Tabs.home) { Stack(tab: .home) { HomeScreen() } }
             Tab("Inbox", systemImage: "tray", value: Tabs.inbox) { Stack(tab: .inbox) { InboxScreen() } }.badge(app.me?.unread ?? 0)
             Tab("Calendar", systemImage: "calendar", value: Tabs.calendar) { Stack(tab: .calendar) { CalendarScreen() } }
@@ -64,12 +76,6 @@ private struct Main: View {
         .tabViewSearchActivation(.searchTabSelection)
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(WorkoutUnderway())
-        .overlay { PracticeMenuLayer() }
-        .overlay(alignment: .top) { NoticeBar() }
-        .sheet(item: $app.adding) { AddSheet($0) }
-        .sheet(item: $app.writing) { LetterSheet(letter: $0) }
-        .fullScreenCover(isPresented: $app.playing) { WorkoutScreen() }
-        .sensoryFeedback(.success, trigger: app.notice) { _, new in new != nil }
     }
 }
 
@@ -91,14 +97,17 @@ private struct Stack<Content: View>: View {
     var body: some View {
         NavigationStack(path: .init(get: { app.paths[tab] ?? [] }, set: { app.paths[tab] = $0 })) {
             content.navigationDestination(for: Route.self) { route in
-                if let area = app.area(in: tab) { page(route).modifier(AreaSearch(area: area, whole: Area(route) != nil)) } else { page(route) }
+                if let area = app.area(in: tab) { RoutePage(route: route).modifier(AreaSearch(area: area, whole: Area(route) != nil)) } else { RoutePage(route: route) }
             }
         }
         .onPage(down: tab == .search ? app.pull : 0)
         .overlay(alignment: .top) { if tab == .search, app.paths[.search]?.isEmpty != false { Handle().offset(y: app.pull) } }
     }
+}
 
-    @ViewBuilder private func page(_ route: Route) -> some View {
+struct RoutePage: View {
+    let route: Route
+    var body: some View {
         switch route {
         case .clients: ClientsScreen()
         case .billing: PaymentsScreen()

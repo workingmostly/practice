@@ -19,7 +19,7 @@ struct Load<Value: Decodable, Content: View>: View {
             if let value = value ?? app.cached(path) {
                 content(value)
             } else if let problem {
-                Empty(title: problem.code == "gone" ? "It’s gone" : problem.code == "offline" ? "You’re offline" : "Couldn’t load this", detail: problem.code == "offline" ? "This hasn’t been opened on this phone before, so it needs a connection." : problem.message, icon: problem.code == "offline" ? "wifi.slash" : "exclamationmark.circle") {
+                Empty(title: problem.code == "gone" ? "It’s gone" : problem.code == "offline" ? "You’re offline" : "Couldn’t load this", detail: problem.code == "offline" ? "This hasn’t been opened on this \(Device.name) before, so it needs a connection." : problem.message, icon: problem.code == "offline" ? "wifi.slash" : "exclamationmark.circle") {
                     if problem.code != "gone" {
                         Button("Try again") { Task { await load() } }.buttonStyle(SecondaryButton()).fixedSize()
                     }
@@ -148,7 +148,7 @@ struct Empty<Action: View>: View {
                 if let detail { Text(detail).font(.small).foregroundStyle(Color.muted) }
                 action.padding(.top, 12)
             }
-            .multilineTextAlignment(.center).padding(.horizontal, 40)
+            .multilineTextAlignment(.center).padding(.horizontal, 40).frame(maxWidth: 480)
             .containerRelativeFrame([.horizontal, .vertical])
         }
         .background(Color.card)

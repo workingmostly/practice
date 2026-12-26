@@ -25,7 +25,7 @@ struct WaitingScreen: View {
     @State private var asking: Change?
     var body: some View {
         Group {
-            if app.outbox.isEmpty { Empty(title: "All synced", detail: "Everything you’ve done on this phone is saved to Practice.", icon: "checkmark.icloud") } else {
+            if app.outbox.isEmpty { Empty(title: "All synced", detail: "Everything you’ve done on this \(Device.name) is saved to Practice.", icon: "checkmark.icloud") } else {
                 List {
                     Section {
                         ForEach(app.outbox) { c in

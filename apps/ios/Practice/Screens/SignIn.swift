@@ -40,7 +40,7 @@ struct SignIn: View {
                 }
             }
             .foregroundStyle(Color.words)
-            .padding(.horizontal, 24).padding(.top, 72)
+            .padding(.horizontal, 24).padding(.top, Device.isPad ? 150 : 72).frame(maxWidth: 460).frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         .onChange(of: app.linkProblem) { _, new in if let new { problem = new; app.linkProblem = nil } }

@@ -47,6 +47,14 @@ function toIdentity(
   return { status: row.status as IdentityCheck["status"], evidence: row.evidence, requestedAt: row.requested_at, reviewedAt: row.reviewed_at, note: row.review_note }
 }
 
+/** When Practice verified this practice, or null if it hasn't. */
+export async function getVerifiedAt() {
+  const { supabase, wsId, workspace } = await getScope()
+  const { data } = await supabase.from("identity_checks").select("status, evidence, requested_at, checked_name, reviewed_at, review_note").eq("workspace_id", wsId).maybeSingle()
+  const identity = toIdentity(data, workspace.name)
+  return identity.status === "verified" ? identity.reviewedAt : null
+}
+
 const QUALIFICATION_COLUMNS = "id, title, awarding_body, year, certificate_number, register_url, certificate_path, published, status, requested_at, verified_method, reviewed_at, review_note" as const
 
 /** The practice's qualifications in order, with where each is in being verified. */

@@ -27,7 +27,7 @@ struct SettingsScreen: View {
                 VStack(spacing: 10) {
                     PracticeImage(name: me.practice, url: me.logoUrl, size: 76)
                     VStack(spacing: 3) {
-                        Text(me.practice).font(.heading).foregroundStyle(Color.words)
+                        MarkedName(me: me)
                         if let email = me.email { Text(email).font(.small).foregroundStyle(Color.muted) }
                     }
                 }
@@ -41,7 +41,9 @@ struct SettingsScreen: View {
             } header: { SectionTitle("Theme") }
 
             Section {
-                door("Subscription", app.me?.pro.map { $0 ? "Pro" : "Free" }, .subscription)
+                NavigationLink(value: Route.subscription) {
+                    HStack { Text("Subscription").foregroundStyle(Color.words); Spacer(); if let pro = app.me?.pro { if pro { ProBadge() } else { Text("Free").foregroundStyle(Color.muted) } } }.font(.text)
+                }.onPanel()
                 door("Notifications", app.alerts == .unknown ? nil : app.alerts == .on ? "On" : "Off", .notifications)
             }
 

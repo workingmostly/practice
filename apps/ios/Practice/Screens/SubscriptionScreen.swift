@@ -351,18 +351,97 @@ private struct ProExtras: View {
 struct ProBadge: View {
     var body: some View {
         HStack(spacing: 6) {
-            Mark().fill(ink).frame(width: 11, height: 8.5)
-            Text("Pro").font(.tiny).foregroundStyle(ink)
+            Mark().fill(Color.sandInk).frame(width: 11, height: 8.5)
+            Text("Pro").font(.tiny)
         }
         .padding(.horizontal, 10).frame(minHeight: 24)
-        .background(Color(uiColor: UIColor { @Sendable in $0.userInterfaceStyle == .dark ? UIColor(hex: 0xECE3D4).withAlphaComponent(0.1) : UIColor(hex: 0xECE3D4) }), in: .capsule)
-        .overlay { Capsule().strokeBorder(Color(uiColor: UIColor { @Sendable in $0.userInterfaceStyle == .dark ? UIColor(hex: 0xECE3D4).withAlphaComponent(0.2) : UIColor(hex: 0xCDBFA8) })) }
+        .sand(in: .capsule)
         .accessibilityElement(children: .combine)
     }
-    private var ink: Color { Color(light: 0x111111, dark: 0xECE3D4) }
 }
 
+/// The practice's name with its marks on the end, like a last word: they follow the name onto its last line, and never start one.
+struct MarkedName: View {
+    let me: Me
+    /// A space in the name's typeface.
+    @ScaledMetric(relativeTo: .title3) private var space: CGFloat = 5
+    var body: some View {
+        let words = me.practice.split(whereSeparator: \.isWhitespace).map(String.init)
+        Words(space: space) {
+            ForEach(words.indices.dropLast(), id: \.self) { Text(words[$0]).accessibilityHidden(true) }
+            HStack(spacing: 7) {
+                Text(words.last ?? "").accessibilityLabel(me.practice)
+                if me.verifiedAt != nil || me.founder == true { NameMarks(me: me) }
+            }
+        }
+        .font(.heading).foregroundStyle(Color.words)
+    }
+}
+
+/// Words one after another, in centred lines.
+private struct Words: Layout {
+    let space: CGFloat
+    private func lines(_ width: CGFloat, _ views: Subviews) -> [(items: [(Int, CGSize)], width: CGFloat, height: CGFloat)] {
+        var all: [(items: [(Int, CGSize)], width: CGFloat, height: CGFloat)] = []
+        for i in views.indices {
+            let size = views[i].sizeThatFits(.init(width: width, height: nil))
+            if let last = all.last, last.width + space + size.width <= width {
+                all[all.count - 1] = (last.items + [(i, size)], last.width + space + size.width, max(last.height, size.height))
+            } else { all.append(([(i, size)], size.width, size.height)) }
+        }
+        return all
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let all = lines(proposal.width ?? .infinity, subviews)
+        return CGSize(width: all.map(\.width).max() ?? 0, height: all.map(\.height).reduce(0, +))
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(bounds.width + 0.5, subviews) {
+            var x = bounds.midX - line.width / 2
+            for (i, size) in line.items {
+                subviews[i].place(at: CGPoint(x: x, y: y + line.height / 2), anchor: .leading, proposal: .init(size))
+                x += size.width + space
+            }
+            y += line.height
+        }
+    }
+}
+
+/// The marks beside a coach's name, as on the web: a tick once Practice has checked them, and a medal if they were here early.
+/// Tapping one says what it is.
+struct NameMarks: View {
+    let me: Me
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        HStack(spacing: 6) {
+            if let at = me.verifiedAt {
+                mark("Verified by Practice, \(Days(me.zone).text(at, "MMM yyyy"))") {
+                    Image("verified").resizable().foregroundStyle(Color(light: 0x1D9BF0, dark: 0x1D9BF0)).frame(width: 22, height: 22)
+                        .overlay { Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Color.card).accessibilityHidden(true) }
+                }
+            }
+            if me.founder == true {
+                mark("Founding coach. Thanks for being here early") {
+                    Image("medal").resizable().frame(width: 13, height: 13).frame(width: 22, height: 22).sand(in: .circle)
+                }
+            }
+        }
+    }
+    private func mark(_ says: String, @ViewBuilder _ look: () -> some View) -> some View {
+        Button { app.notice = says } label: { look().contentShape(.rect.inset(by: -10)) }.buttonStyle(.plain).accessibilityLabel(says)
+    }
+}
+
+private extension Color { static let sandInk = Color(light: 0x111111, dark: 0xECE3D4) }
+
 extension View {
+    /// Practice's sand, for marks like Pro.
+    func sand(in shape: some InsettableShape) -> some View {
+        foregroundStyle(Color.sandInk)
+            .background(Color(uiColor: UIColor { @Sendable in $0.userInterfaceStyle == .dark ? UIColor(hex: 0xECE3D4).withAlphaComponent(0.1) : UIColor(hex: 0xECE3D4) }), in: shape)
+            .overlay { shape.strokeBorder(Color(uiColor: UIColor { @Sendable in $0.userInterfaceStyle == .dark ? UIColor(hex: 0xECE3D4).withAlphaComponent(0.2) : UIColor(hex: 0xCDBFA8) })) }
+    }
     /// The panel at the top of the page.
     func card() -> some View {
         frame(maxWidth: .infinity, alignment: .leading).padding(16).background(Color.panel, in: .rect(cornerRadius: 24))

@@ -19,6 +19,10 @@ struct Me: Decodable {
     var unread: Int
     /// They pay for Practice, or were given it.
     var pro: Bool?
+    /// They were here early.
+    var founder: Bool?
+    /// When Practice checked they're who they say they are.
+    var verifiedAt: Date?
 
     var zone: TimeZone { TimeZone(identifier: timezone) ?? .current }
 }

@@ -5,6 +5,8 @@ struct AddRequest: Identifiable {
     enum What: CaseIterable { case client, event, checkIn, payment, training, nutrition }
     let id = UUID()
     var what: What?
+    /// When it starts, for an event added by tapping an hour on the calendar.
+    var at: Date?
 }
 
 /// The plus at the top of a page: anything from Home, and straight to the one thing it's for everywhere else.
@@ -19,9 +21,11 @@ struct AddSheet: View {
     @Environment(AppModel.self) private var app
     @State private var what: AddRequest.What?
     @State private var detent: PresentationDetent
+    private let at: Date?
     private static let short = PresentationDetent.height(272)
 
     init(_ request: AddRequest) {
+        at = request.at
         _what = State(initialValue: request.what)
         _detent = State(initialValue: request.what == nil ? Self.short : .large)
     }
@@ -31,7 +35,7 @@ struct AddSheet: View {
             switch what {
             case nil: choices
             case .client: NewClient { app.push(.client($0)) }
-            case .event: EventForm(day: app.tab == .calendar ? app.day : nil)
+            case .event: EventForm(day: app.tab == .calendar ? app.day : nil, at: at)
             case .checkIn: NewCheckIn()
             case .payment: PaymentForm()
             case .training: TrainingForm()

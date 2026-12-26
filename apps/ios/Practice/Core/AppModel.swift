@@ -15,7 +15,11 @@ final class AppModel {
     /// Goes up after every change, so whatever's on screen loads again.
     var revision = 0
     var notice: String?
-    var tab = Tabs.home
+    var tab = Tabs.home { didSet { if tab == .search, oldValue != .search { before = oldValue } } }
+    /// The tab they were on before search, to go back to when it's pulled down.
+    @ObservationIgnored private(set) var before = Tabs.home
+    /// How far down search has been pulled.
+    var pull: CGFloat = 0
     /// Where each tab has got to.
     var paths: [Tabs: [Route]] = [:] { didSet { for (tab, now) in paths where now.count > oldValue[tab]?.count ?? 0 { remember(now.last) } } }
     /// The people and plans opened last, for search to start with.
@@ -164,7 +168,7 @@ final class AppModel {
     // MARK: Getting around
 
     func push(_ route: Route) { paths[tab, default: []].append(route) }
-    func add(_ what: AddRequest.What? = nil) { adding = AddRequest(what: what) }
+    func add(_ what: AddRequest.What? = nil, at: Date? = nil) { adding = AddRequest(what: what, at: at) }
 
     func copy(_ link: URL) { UIPasteboard.general.string = link.absoluteString; notice = "Link copied" }
 

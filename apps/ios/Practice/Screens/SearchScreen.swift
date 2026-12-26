@@ -28,9 +28,10 @@ struct SearchScreen: View {
                         Section { ForEach(found) { row($0) } } header: { SectionTitle(name, flush: true) }
                     }
                 }
-                .practiceList().contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(6).scrollDismissesKeyboard(.immediately)
+                .practiceList().contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(6)
             }
         }
+        .modifier(PullToClose { text = ""; app.tab = app.before })
         .navigationTitle("Search").toolbarTitleDisplayMode(.inlineLarge)
         .searchable(text: $text, prompt: "Search your practice")
         .task { await app.sync() }
@@ -124,5 +125,33 @@ struct SearchScreen: View {
         if me.nutrition { all.append(Found(id: "p5", title: "Nutrition", detail: "plans food", look: .image("nutrition"), route: .plans(.nutrition))) }
         if me.food { all.append(Found(id: "a6", title: "New nutrition plan", detail: "add", look: .image("nutrition"), add: .nutrition)) }
         return all
+    }
+}
+
+/// Pulled down from the top, the whole card comes with it, and letting go closes it. A flick does too. A short pull springs back.
+private struct PullToClose: ViewModifier {
+    let close: () -> Void
+    @Environment(AppModel.self) private var app
+    /// Whether this drag started at the top. One that began further down is only scrolling back up.
+    @State private var fromTop = false
+    @State private var held = false
+
+    func body(content: Content) -> some View {
+        content
+            .scrollBounceBehavior(.always).scrollDismissesKeyboard(.immediately)
+            .onScrollPhaseChange { _, new, scroll in
+                held = new == .interacting
+                if held { fromTop = scroll.geometry.contentOffset.y + scroll.geometry.contentInsets.top <= 4 } else { letGo() }
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { max(0, -($0.contentOffset.y + $0.contentInsets.top)) } action: { _, now in
+                app.pull = fromTop ? now : 0
+                if !held { letGo() }
+            }
+    }
+    private func letGo() {
+        guard fromTop, app.pull > 60 else { return }
+        fromTop = false
+        app.pull = 0
+        close()
     }
 }

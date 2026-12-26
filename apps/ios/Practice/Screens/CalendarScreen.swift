@@ -77,6 +77,7 @@ private struct DayView: View {
     let day: Date
     let today: Bool
     let events: [Event]
+    @Environment(AppModel.self) private var app
     @ScaledMetric(relativeTo: .subheadline) private var hour: CGFloat = 56
     /// How far in the events start, past the times.
     @ScaledMetric(relativeTo: .caption) private var gutter: CGFloat = 62
@@ -99,13 +100,15 @@ private struct DayView: View {
                     ZStack(alignment: .topLeading) {
                         VStack(spacing: 0) {
                             ForEach(0..<24, id: \.self) { h in
-                                HStack(alignment: .top, spacing: 0) {
+                                let start = days.calendar.date(bySettingHour: h, minute: 0, second: 0, of: day) ?? day
+                                Button { app.add(.event, at: start) } label: {
                                     Text(String(format: "%02d:00", h)).font(.tiny).foregroundStyle(Color.faint).monospacedDigit().padding(.top, 6)
+                                        .frame(maxWidth: .infinity, minHeight: hour, maxHeight: hour, alignment: .topLeading).padding(.leading, 16)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: hour, maxHeight: hour, alignment: .topLeading).padding(.leading, 16)
+                                .buttonStyle(HourStyle(gutter: gutter, chosen: app.adding?.at == start))
                                 // Just above the hour, so it slides under the week rather than doubling the line there.
                                 .overlay(alignment: .top) { if h > 0 { Color.line.frame(height: 1).offset(y: -1) } }
-                                .id(h).accessibilityHidden(true)
+                                .id(h).accessibilityLabel(String(format: "New event at %02d:00", h))
                             }
                         }
                         GeometryReader { g in
@@ -165,6 +168,19 @@ private struct DayView: View {
         }
         close()
         return done
+    }
+}
+
+/// An hour to tap for a new event. It fills in where the event will go.
+private struct HourStyle: ButtonStyle {
+    let gutter: CGFloat
+    let chosen: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.contentShape(.rect).background {
+            if configuration.isPressed || chosen {
+                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.soft).padding(.leading, gutter).padding(.trailing, 16).padding(.top, 3).padding(.bottom, 2)
+            }
+        }
     }
 }
 
@@ -319,6 +335,7 @@ struct EventForm: View {
     var event: Event?
     var client: Person?
     var day: Date?
+    var at: Date?
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var kind = "session"
@@ -398,6 +415,7 @@ struct EventForm: View {
             return
         }
         clientId = client?.id
+        if let at { starts = at; return }
         // The next whole hour, on the day they were looking at.
         let next = days.calendar.dateInterval(of: .hour, for: .now)!.end
         let hour = days.calendar.component(.hour, from: next)

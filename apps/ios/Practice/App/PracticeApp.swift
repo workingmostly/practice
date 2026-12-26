@@ -112,7 +112,7 @@ private struct Stack<Content: View>: View {
                 }
             }
         }
-        .onPage()
+        .onPage(down: tab == .search ? app.pull : 0)
     }
 }
 

@@ -612,46 +612,6 @@
     });
   }
 
-  /* ---------- switching: a calm import on a loop ----------
-     Counts up over about five seconds, holds on "Import complete", then fades out and starts again. */
-  var to = $('.migrate__to');
-  if (to) {
-    var mig = $('.migrate');
-    var title = $('[data-import-title]'), countOut = $('[data-import-count]'), bar = $('[data-import-bar]');
-    var TOTAL = 12, step = 0, migTimers = [];
-    var later = function (ms, fn) { migTimers.push(setTimeout(fn, ms)); };
-    var show = function (n) {
-      countOut.textContent = n + ' of ' + TOTAL + ' clients';
-      bar.style.width = (n / TOTAL * 100) + '%';
-    };
-    var done = function () {
-      mig.classList.remove('is-running');
-      to.classList.add('is-done');
-      title.textContent = 'Import complete';
-      countOut.textContent = TOTAL + ' clients added';
-      bar.style.width = '100%';
-    };
-    var run = function () {
-      step = 0;
-      to.classList.remove('is-done');
-      title.textContent = 'Importing clients';
-      bar.style.transition = 'none'; show(0); void bar.offsetWidth; bar.style.transition = '';
-      to.classList.remove('is-fading');
-      mig.classList.add('is-running');
-      // uneven steps read as real work rather than a ticker
-      var t = 600;
-      for (var k = 1; k <= TOTAL; k++) { (function (n) { later(t, function () { show(n); }); })(k); t += 300 + (k % 3) * 120; }
-      later(t + 300, done);
-      later(t + 5300, function () { to.classList.add('is-fading'); });
-      later(t + 5900, run);
-    };
-    if (reduceMotion) done();
-    else whenVisible(to, function (on) {
-      migTimers.forEach(clearTimeout); migTimers = [];
-      if (on) run();
-    });
-  }
-
   /* ---------- reveal sections as they scroll in ---------- */
   if (hasIO && !reduceMotion) {
     var targets = $$('.sec-head, .apps__row, .plans, .start__grid, .ai__head, .ai__demo');

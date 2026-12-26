@@ -17,7 +17,7 @@ struct SearchScreen: View {
     }
 
     var body: some View {
-        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let words = text.words
         let groups = words.isEmpty ? [opened.isEmpty ? ("Clients", first) : ("Recent", opened)] : results(words)
         Group {
             if groups.allSatisfy(\.1.isEmpty) {
@@ -31,10 +31,26 @@ struct SearchScreen: View {
                 .practiceList().contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(6)
             }
         }
-        .modifier(PullToClose { text = ""; app.tab = app.before })
-        .navigationTitle("Search").toolbarTitleDisplayMode(.inlineLarge)
-        .searchable(text: $text, prompt: "Search your practice")
+        .modifier(PullToClose())
+        .offset(y: app.byHeader ? app.pull : 0)
+        .safeAreaInset(edge: .top, spacing: 0) { header.offset(y: app.pull) }
+        // Its own header, in place of iOS's, so it comes down with the page.
+        .navigationTitle("Search").toolbarVisibility(.hidden, for: .navigationBar)
+        .onChange(of: app.closed) { text = "" }
+        .searchable(text: $text, prompt: "Search your practice").searchPresentationToolbarBehavior(.avoidHidingContent)
         .task { await app.sync() }
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Search").font(.greeting).kerning(-0.5).foregroundStyle(Color.words).accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("Close search", systemImage: "xmark") { app.closeSearch() }.font(.system(size: 19, weight: .medium)).buttonStyle(RoundButton(size: 44))
+        }
+        .padding(.leading, 26).padding(.trailing, 20).padding(.top, 16).padding(.bottom, 5).contentShape(.rect).modifier(PullsDown())
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        // What scrolls up goes out softly under it.
+        .background { VStack(spacing: 0) { Color.card; LinearGradient(colors: [.card, .card.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 10) }.padding(.bottom, -5).allowsHitTesting(false) }
     }
 
     @ViewBuilder private func row(_ f: Found) -> some View {
@@ -80,16 +96,10 @@ struct SearchScreen: View {
     /// Their clients, until they've opened anything.
     private var first: [Found] { clients.filter { $0.status == "active" }.prefix(6).map(found) }
 
-    /// Every word has to be somewhere in it. Names that start with what's typed come first.
     private func results(_ words: [String]) -> [(String, [Found])] {
-        func has(_ parts: String?...) -> Bool { let all = parts.compactMap(\.self).joined(separator: " "); return words.allSatisfy(all.localizedStandardContains) }
-        func best<T>(_ items: [T], _ name: (T) -> String, _ most: Int = 6) -> [T] {
-            let first = items.filter { name($0).range(of: words[0], options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil }
-            let rest = items.filter { name($0).range(of: words[0], options: [.anchored, .caseInsensitive, .diacriticInsensitive]) == nil }
-            return Array((first + rest).prefix(most))
-        }
-        let people = best(clients.filter { has($0.name) }, \.name).map(found)
-        func plans(_ all: [PlanList.Row]) -> [PlanList.Row] { best(all.filter { has($0.name, $0.clients.map(\.name).joined(separator: " ")) }, \.name, 4) }
+        func has(_ parts: String?...) -> Bool { words.areIn(parts) }
+        let people = words.find(clients).prefix(6).map(found)
+        func plans(_ all: [PlanList.Row]) -> [PlanList.Row] { Array(words.find(all).prefix(4)) }
 
         var events: [String: Event] = [:]
         for m in Vault.paths("calendar") { for e in (app.cached(m) as CalendarMonth?)?.events ?? [] where has(e.title, e.client?.name, e.location) { events[e.id] = e } }
@@ -97,7 +107,7 @@ struct SearchScreen: View {
         let next = events.values.filter { $0.endsAt > .now }.sorted { $0.startsAt < $1.startsAt }, been = events.values.filter { $0.endsAt <= .now }.sorted { $0.startsAt > $1.startsAt }
 
         let messages = ((app.cached("inbox?filter=all") as Inbox?)?.items ?? []).filter { has($0.name, $0.subject, $0.preview) }.prefix(4)
-        let payments = (app.cached("payments") as Payments?)?.payments.filter { has($0.client?.name, $0.description, $0.reference) }.prefix(8) ?? []
+        let payments = words.find((app.cached("payments") as Payments?)?.payments ?? []).prefix(8)
 
         return [
             ("Clients", people),
@@ -115,6 +125,7 @@ struct SearchScreen: View {
         var all = [
             Found(id: "p1", title: "Clients", look: .image("clients"), route: .clients),
             Found(id: "p2", title: "Billing", detail: "payments money invoices", look: .image("billing"), route: .billing),
+            Found(id: "p6", title: "Your profile", detail: "edit page enquiry form questions bio photo tags services links booking", look: .symbol("person.text.rectangle"), route: .profile),
             Found(id: "p3", title: "Settings", detail: "theme dark sign out", look: .symbol("gearshape"), route: .settings),
             Found(id: "a1", title: "Add client", detail: "new", look: .image("addClient"), add: .client),
             Found(id: "a2", title: "New event", detail: "add session book", look: .image("addEvent"), add: .event),
@@ -128,9 +139,80 @@ struct SearchScreen: View {
     }
 }
 
+extension String { var words: [String] { split(whereSeparator: \.isWhitespace).map(String.init) } }
+
+/// Every word typed has to be somewhere in it. Names that start with the first come first.
+extension [String] {
+    func areIn(_ parts: [String?]) -> Bool { let all = parts.compactMap(\.self).joined(separator: " "); return allSatisfy(all.localizedStandardContains) }
+    func find(_ all: [ClientList.Row]) -> [ClientList.Row] { best(all.filter { areIn([$0.name]) }, \.name) }
+    func find(_ all: [PlanList.Row]) -> [PlanList.Row] { best(all.filter { areIn([$0.name] + $0.clients.map(\.name)) }, \.name) }
+    func find(_ all: [Payment]) -> [Payment] { all.filter { areIn([$0.client?.name, $0.description, $0.reference]) } }
+    private func best<T>(_ items: [T], _ name: (T) -> String) -> [T] {
+        func starts(_ i: T) -> Bool { name(i).range(of: self[0], options: [.anchored, .caseInsensitive, .diacriticInsensitive]) != nil }
+        return items.filter(starts) + items.filter { !starts($0) }
+    }
+}
+
+/// Clients, billing, training or nutrition, opened from Home: the tabs make way, and search stays, looking only through these.
+enum Area: Equatable {
+    case clients, billing, plans(PlansScreen.Kind)
+    init?(_ route: Route) {
+        switch route { case .clients: self = .clients; case .billing: self = .billing; case .plans(let kind): self = .plans(kind); default: return nil }
+    }
+    var prompt: String {
+        switch self { case .clients: "Search clients"; case .billing: "Search payments"; case .plans(let kind): "Search \(kind.rawValue) plans" }
+    }
+}
+
+struct AreaSearch: ViewModifier {
+    let area: Area
+    /// The list itself, with the search written out. On the pages in it, it's only the button.
+    let whole: Bool
+    @Environment(AppModel.self) private var app
+    @State private var text = ""
+    @State private var searching = false
+    func body(content: Content) -> some View {
+        ZStack {
+            content.accessibilityHidden(!text.words.isEmpty)
+            if !text.words.isEmpty { AreaResults(area: area, text: text) }
+        }
+        // A workout that's under way sits on the tabs. Without them, it goes above the search.
+        .safeAreaBar(edge: .bottom) {
+            if app.workout != nil, !searching { WorkoutStrip().frame(height: 48).glassEffect(.regular.interactive(), in: .capsule).padding(.horizontal, 28).padding(.bottom, 2) }
+        }
+        .toolbarVisibility(.hidden, for: .tabBar)
+        .searchable(text: $text, isPresented: $searching, prompt: area.prompt).searchPresentationToolbarBehavior(.avoidHidingContent).searchToolbarBehavior(whole ? .automatic : .minimize)
+        .toolbar {
+            if !whole { ToolbarSpacer(.flexible, placement: .bottomBar) }
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+        }
+    }
+}
+
+private struct AreaResults: View {
+    let area: Area
+    let text: String
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        let words = text.words
+        Group {
+            switch area {
+            case .clients: list(words.find((app.cached("clients") as ClientList?)?.clients ?? [])) { ClientRow(client: $0) }
+            case .billing: list(words.find((app.cached("payments") as Payments?)?.payments ?? [])) { PaymentRow(payment: $0) }
+            case .plans(let kind): list(words.find((app.cached(kind.rawValue) as PlanList?)?.plans ?? [])) { PlanRow(plan: $0, kind: kind) }
+            }
+        }
+        .background(Color.card)
+    }
+    @ViewBuilder private func list<T: Identifiable>(_ found: [T], @ViewBuilder _ row: @escaping (T) -> some View) -> some View {
+        if found.isEmpty { Empty(title: "Nothing called “\(text)”", icon: "magnifyingglass") } else {
+            List(found) { row($0) }.practiceList().contentMargins(.top, 6, for: .scrollContent).scrollDismissesKeyboard(.immediately)
+        }
+    }
+}
+
 /// Pulled down from the top, the whole card comes with it, and letting go closes it. A flick does too. A short pull springs back.
 private struct PullToClose: ViewModifier {
-    let close: () -> Void
     @Environment(AppModel.self) private var app
     /// Whether this drag started at the top. One that began further down is only scrolling back up.
     @State private var fromTop = false
@@ -144,6 +226,7 @@ private struct PullToClose: ViewModifier {
                 if held { fromTop = scroll.geometry.contentOffset.y + scroll.geometry.contentInsets.top <= 4 } else { letGo() }
             }
             .onScrollGeometryChange(for: CGFloat.self) { max(0, -($0.contentOffset.y + $0.contentInsets.top)) } action: { _, now in
+                guard !app.byHeader else { return }
                 app.pull = fromTop ? now : 0
                 if !held { letGo() }
             }
@@ -151,7 +234,21 @@ private struct PullToClose: ViewModifier {
     private func letGo() {
         guard fromTop, app.pull > 60 else { return }
         fromTop = false
-        app.pull = 0
-        close()
+        app.closeSearch()
+    }
+}
+
+/// The same, by the handle or the header.
+struct PullsDown: ViewModifier {
+    @Environment(AppModel.self) private var app
+    func body(content: Content) -> some View {
+        content.gesture(DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .onChanged { d in
+                if !app.byHeader { app.byHeader = true; UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                app.pull = max(0, d.translation.height)
+            }
+            .onEnded { d in
+                if d.translation.height > 60 || d.predictedEndTranslation.height > 200 { app.closeSearch() } else { withAnimation(.snappy) { app.pull = 0 } completion: { app.byHeader = false } }
+            })
     }
 }

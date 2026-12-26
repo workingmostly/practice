@@ -339,6 +339,7 @@ extension View {
 /// Rounded at the top, and carries on past the bottom of the screen.
 nonisolated struct PageShape: InsettableShape {
     var inset: CGFloat = 0, down: CGFloat = 0
+    var animatableData: CGFloat { get { down } set { down = newValue } }
     func path(in r: CGRect) -> Path {
         UnevenRoundedRectangle(topLeadingRadius: 28 - inset, topTrailingRadius: 28 - inset, style: .continuous).path(in: CGRect(x: r.minX + inset, y: r.minY + inset + down, width: r.width - inset * 2, height: r.height + 200))
     }

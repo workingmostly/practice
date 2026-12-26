@@ -16,7 +16,7 @@ import { checkDomain } from "@/app/(app)/profile/domain-actions"
 import type { IdentityCheck, SavedQualification } from "@/lib/data/profile"
 import Link from "next/link"
 import type { BillingService } from "@/components/billing/services-card"
-import { INTERVAL_LABEL, PROFILE_DOMAINS, PROFILE_HOST, instagramUsername, youtubeUrl, type PublicProfile, type Socials } from "@/lib/profile"
+import { INTERVAL_LABEL, PROFILE_DOMAINS, PROFILE_HOST, tidySocials, type PublicProfile } from "@/lib/profile"
 import type { Offers } from "@/lib/offers"
 import { tagGroupsFor } from "@/lib/profile-tags"
 import type { ProfileTheme } from "@/lib/profile-theme"
@@ -43,22 +43,6 @@ type Basics = {
   links: { label: string; url: string }[]; booking_url: string; logo_url: string
   /** As typed: tidied into a username, a channel address, an email and a phone number when saved. */
   socials: { instagram: string; youtube: string; email: string; phone: string; whatsapp: string }
-}
-
-/** The socials as saved and shown: Instagram as a username, YouTube as a link, empty ones left out. */
-function tidySocials(s: Basics["socials"]): Socials {
-  const out: Socials = {}
-  const ig = instagramUsername(s.instagram)
-  const yt = youtubeUrl(s.youtube)
-  const email = s.email.trim()
-  const phone = s.phone.trim().replace(/\s+/g, " ")
-  if (ig) out.instagram = ig
-  if (yt) out.youtube = yt
-  if (email) out.email = email
-  if (phone) out.phone = phone
-  const whatsapp = s.whatsapp.trim().replace(/\s+/g, " ")
-  if (whatsapp) out.whatsapp = whatsapp
-  return out
 }
 
 export function ProfileEditor({

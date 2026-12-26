@@ -4,20 +4,19 @@ struct InboxScreen: View {
     @Environment(AppModel.self) private var app
     @State private var filter = "all"
     @State private var problem: Problem?
+    @State private var form = false
     private let filters = [("all", "All"), ("unread", "Unread"), ("archived", "Archived")]
 
     var body: some View {
         Load(path: "inbox?filter=\(filter)") { (inbox: Inbox) in
             if inbox.items.isEmpty {
-                Empty(title: filter == "all" ? "No messages yet" : "Nothing here", detail: filter == "all" ? "Enquiries from your profile’s form land here." : nil, icon: "tray")
+                Empty(title: filter == "all" ? "No messages yet" : "Nothing here", detail: filter == "all" ? "Enquiries from your profile’s form land here." : nil, icon: "tray") {
+                    if filter == "all" { Button("Edit enquiry form") { form = true }.buttonStyle(SecondaryButton()).fixedSize() }
+                }
             } else {
                 List(inbox.items) { item in
                     NavigationLink(value: Route.message(item.id)) { row(item) }.onRow()
-                        .swipeActions(edge: .trailing) {
-                            Button(item.archived ? "Move to inbox" : "Archive", systemImage: item.archived ? "tray.and.arrow.up" : "archivebox") {
-                                change(item.id, ["archived": !item.archived], item.archived ? "Moved to inbox" : "Archived")
-                            }.tint(.gray)
-                        }
+                        .modifier(ClearAway(id: item.id, archived: item.archived))
                         .swipeActions(edge: .leading) {
                             Button(item.unread ? "Read" : "Unread", systemImage: item.unread ? "envelope.open" : "envelope.badge") { change(item.id, ["read": item.unread]) }.tint(.accent)
                         }
@@ -27,12 +26,16 @@ struct InboxScreen: View {
         }
         .navigationTitle("Inbox").toolbarTitleDisplayMode(.inlineLarge)
         .toolbar {
+            // In words: no icon says enquiry form.
+            ToolbarItem(placement: .topBarTrailing) { Button("Enquiry form") { form = true }.font(.text) }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Picker("Show", selection: $filter) { ForEach(filters, id: \.0) { Text($0.1).tag($0.0) } }
                 } label: { Label("Show", systemImage: "line.3.horizontal.decrease") }
             }
         }
+        .sheet(isPresented: $form) { EnquiryFormSheet() }
         .problem($problem)
     }
 
@@ -55,8 +58,35 @@ struct InboxScreen: View {
         .padding(.vertical, 4)
     }
 
-    private func change(_ id: String, _ body: [String: Any?], _ say: String? = nil) {
-        Task { do { try await app.send("PATCH", "inbox/\(id)", body, say: say) } catch { problem = Problem(error) } }
+    private func change(_ id: String, _ body: [String: Any?]) {
+        Task { do { try await app.send("PATCH", "inbox/\(id)", body) } catch { problem = Problem(error) } }
+    }
+}
+
+/// Swiped, a message can be archived or deleted, wherever it's listed.
+struct ClearAway: ViewModifier {
+    let id: String
+    var archived = false
+    @Environment(AppModel.self) private var app
+    @State private var asking = false
+    @State private var problem: Problem?
+    static func warning(_ archived: Bool) -> String { archived ? "You can’t get it back." : "You can’t get it back. To keep it, archive it instead." }
+    func body(content: Content) -> some View {
+        content
+            .swipeActions(edge: .trailing) {
+                Button(archived ? "Move to inbox" : "Archive", systemImage: archived ? "tray.and.arrow.up" : "archivebox") {
+                    send("PATCH", ["archived": !archived], archived ? "Moved to inbox" : "Archived")
+                }.tint(.gray)
+                Button("Delete", systemImage: "trash") { asking = true }.tint(.stop)
+            }
+            .alert("Delete this message?", isPresented: $asking) {
+                Button("Delete", role: .destructive) { send("DELETE", [:], "Deleted") }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text(ClearAway.warning(archived)) }
+            .problem($problem)
+    }
+    private func send(_ method: String, _ body: [String: Any?], _ say: String) {
+        Task { do { try await app.send(method, "inbox/\(id)", body, say: say) } catch { problem = Problem(error) } }
     }
 }
 
@@ -68,7 +98,7 @@ struct MessageScreen: View {
     @State private var problem: Problem?
     @State private var asking: Ask?
     @State private var busy = false
-    private enum Ask { case convert(String), delete }
+    private enum Ask { case convert(String), delete(archived: Bool) }
 
     var body: some View {
         Load(path: "inbox/\(id)", shape: .header) { (m: Message) in
@@ -109,13 +139,11 @@ struct MessageScreen: View {
                 if m.unread { _ = try? await app.send("PATCH", "inbox/\(id)", ["read": true]) }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu("More", systemImage: "ellipsis") {
-                        Button(m.archived ? "Move to inbox" : "Archive", systemImage: m.archived ? "tray.and.arrow.up" : "archivebox") {
-                            leave("PATCH", ["archived": !m.archived], m.archived ? "Moved to inbox" : "Archived")
-                        }
-                        Button("Delete", systemImage: "trash", role: .destructive) { asking = .delete }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(m.archived ? "Move to inbox" : "Archive", systemImage: m.archived ? "tray.and.arrow.up" : "archivebox") {
+                        leave("PATCH", ["archived": !m.archived], m.archived ? "Moved to inbox" : "Archived")
                     }
+                    Button("Delete", systemImage: "trash") { asking = .delete(archived: m.archived) }
                 }
             }
         }
@@ -126,7 +154,7 @@ struct MessageScreen: View {
             case .delete: Button("Delete", role: .destructive) { leave("DELETE", [:], "Deleted") }
             }
             Button("Cancel", role: .cancel) {}
-        } message: { ask in if case .convert(let note) = ask { Text(note) } }
+        } message: { ask in switch ask { case .convert(let note): Text(note); case .delete(let archived): Text(ClearAway.warning(archived)) } }
         .problem($problem)
     }
 

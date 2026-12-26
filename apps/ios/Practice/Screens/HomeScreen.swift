@@ -40,7 +40,7 @@ struct HomeScreen: View {
                         ForEach(home.enquiries) { e in
                             NavigationLink(value: Route.message(e.id)) {
                                 Row(title: e.name, detail: e.preview ?? e.when) { Avatar(name: e.name) } trail: { Circle().fill(Color.accent).frame(width: 8, height: 8).accessibilityLabel("Unread") }
-                            }.onRow()
+                            }.onRow().modifier(ClearAway(id: e.id))
                         }
                     } header: { heading("New enquiries", .inbox) }
                 }

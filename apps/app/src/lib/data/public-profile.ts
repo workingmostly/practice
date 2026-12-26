@@ -4,7 +4,7 @@ import { createClient as createSupabase } from "@supabase/supabase-js"
 import { normaliseSocials, type PublicProfile } from "@/lib/profile"
 import { hasPro } from "@/lib/plan"
 import { normaliseTheme } from "@/lib/profile-theme"
-import type { Database } from "@/lib/supabase/types"
+import type { Database, Tables } from "@/lib/supabase/types"
 import { env } from "@/lib/env"
 import { createClient } from "@/lib/supabase/server"
 
@@ -48,7 +48,11 @@ export async function getOwnHiddenProfile(handle: string): Promise<PublicProfile
   const { data: claims } = await supabase.auth.getClaims()
   if (!claims?.claims?.sub) return null
   const { data: w } = await supabase.from("workspaces").select("*").eq("handle", handle.toLowerCase()).maybeSingle()
-  if (!w || w.profile_published) return null
+  return w && !w.profile_published ? ownProfile(supabase, w) : null
+}
+
+/** A practice's own page as it stands now, live or not. Never cached. */
+export async function ownProfile(supabase: Awaited<ReturnType<typeof createClient>>, w: Tables<"workspaces">): Promise<PublicProfile> {
   const [{ data: services }, { data: form }, { data: quals }, { data: check }, { data: plan }] = await Promise.all([
     supabase.from("services").select("name, description, price_pence, billing_interval").eq("workspace_id", w.id).eq("published", true).order("position"),
     supabase.from("intake_forms").select("title, intro, fields, success_message").eq("workspace_id", w.id).eq("published", true).maybeSingle(),

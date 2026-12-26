@@ -30,6 +30,7 @@ extension AppModel {
         case "events": event(method, id, body)
         case "notifications": edit(path) { $0["on"] = body["on"] }
         case "training": workout(id, body)
+        case "profile": profile(id, body)
         default: break
         }
         if ["events", "payments"].contains(p[0]) { setReminders() }
@@ -84,6 +85,18 @@ extension AppModel {
             if unread { less = archived ? 1 : -1 }
         }
         if less != 0 { edit("me") { $0["unread"] = max(0, ($0["unread"] as? Int ?? 0) - less) }; keepMe() }
+    }
+
+    // MARK: Profile
+
+    /// The same names go both ways, except for which services are showing.
+    private func profile(_ part: String, _ body: JSON) {
+        edit("profile") { p in
+            if part == "form" { p["form"] = body; return }
+            for (k, v) in body where p.keys.contains(k) { p[k] = v }
+            if let showing = body["showing"] as? [String] { p["services"] = p.rows("services").map { s in var s = s; s["on"] = showing.contains(s["id"] as? String ?? ""); return s } }
+        }
+        if let name = body["name"] as? String { edit("me") { $0["practice"] = name }; keepMe() }
     }
 
     // MARK: Payments

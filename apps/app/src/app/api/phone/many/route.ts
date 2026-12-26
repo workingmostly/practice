@@ -10,6 +10,7 @@ import * as notifications from "@/app/api/phone/notifications/route"
 import * as nutrition from "@/app/api/phone/nutrition/route"
 import * as nutritionPlan from "@/app/api/phone/nutrition/[id]/route"
 import * as payments from "@/app/api/phone/payments/route"
+import * as profile from "@/app/api/phone/profile/route"
 import * as training from "@/app/api/phone/training/route"
 import * as trainingPlan from "@/app/api/phone/training/[id]/route"
 import * as guides from "@/app/api/phone/training/[id]/guides/route"
@@ -17,7 +18,7 @@ import { bodyOf, forPhone, PhoneError } from "@/lib/phone"
 
 type Work = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<unknown>
 const ROUTES: Record<string, { GET: { work: Work } }> = {
-  me, home, clients, calendar, inbox, payments, training, nutrition, notifications,
+  me, home, clients, calendar, inbox, payments, training, nutrition, notifications, profile,
   "clients/*": client, "check-ins/*": checkIn, "inbox/*": message, "training/*": trainingPlan, "training/*/guides": guides, "nutrition/*": nutritionPlan,
 }
 const AT_ONCE = 4

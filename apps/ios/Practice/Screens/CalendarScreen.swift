@@ -20,6 +20,9 @@ struct Days {
     }
     func add(_ n: Int, _ d: Date) -> Date { calendar.date(byAdding: .day, value: n, to: d)! }
     func monday(_ d: Date) -> Date { calendar.dateInterval(of: .weekOfYear, for: d)!.start }
+    func between(_ a: Date, _ b: Date) -> Int { calendar.dateComponents([.day], from: a, to: b).day ?? 0 }
+    /// The month to ask for to see a day. The server sends the six weeks around a month, which covers any week that touches it.
+    func month(_ d: Date) -> Date { add(3, monday(d)) }
     func text(_ d: Date, _ format: String) -> String {
         let f = DateFormatter()
         f.calendar = calendar; f.locale = calendar.locale; f.timeZone = calendar.timeZone; f.dateFormat = format
@@ -27,7 +30,7 @@ struct Days {
     }
 }
 
-/// A week to swipe through, and what's on the chosen day.
+/// Weeks to swipe through, and the days under them: one at a time, or all seven side by side.
 struct CalendarScreen: View {
     @Environment(AppModel.self) private var app
     @State private var chosen: Date?
@@ -35,133 +38,251 @@ struct CalendarScreen: View {
     @State private var events: [Event] = []
     @State private var google: GoogleStanding?
     @AppStorage("googleNotNow") private var notNow = false
+    @AppStorage("calendarWeek") private var week = false
+    @State private var place = Place()
 
     var body: some View {
         let days = Days(app.me?.zone ?? .current)
         let today = days.calendar.startOfDay(for: .now)
         let day = chosen ?? today
         let monday = days.monday(day)
-        // The server sends the six weeks around a month, which covers any week that touches it.
-        let month = days.add(3, monday)
-        VStack(spacing: 0) {
-            WeekStrip(days: days, today: today, chosen: .init(get: { day }, set: { chosen = $0 }), week: .init(get: { monday }, set: { new in
-                // Another week, same day of it.
-                chosen = days.add(days.calendar.dateComponents([.day], from: monday, to: day).day ?? 0, new)
-            }), events: events)
+        let month = days.month(day)
+        let start = days.monday(today)
+        let title = days.text(month, days.calendar.isDate(month, equalTo: today, toGranularity: .year) ? "MMMM" : "MMM yyyy")
+        // Another week, same day of it.
+        func go(to other: Date) { chosen = days.add(days.between(monday, day), other) }
+        return VStack(spacing: 0) {
+            WeekStrip(days: days, today: today, chosen: day, whole: week, week: .init(get: { monday }, set: { go(to: $0) }), events: events) { d in
+                withAnimation(.snappy) { chosen = d; week = false }
+            }
             if let google { GoogleStrip(google: google) }
-            Load(path: "calendar?date=\(days.text(month, "yyyy-MM"))-01", shape: .day) { (cal: CalendarMonth) in
-                DayView(days: days, day: day, today: day == today, events: cal.events.filter { $0.startsAt < days.add(1, day) && $0.endsAt > day })
-                    .id(day)
-                    .onChange(of: cal.events, initial: true) { _, new in events = new }
-                    .onChange(of: cal.google, initial: true) { _, new in if let new { google = new } }
+            // The same two and a bit years as the weeks, a day or a week to a page.
+            if week {
+                TabView(selection: .init(get: { days.between(start, monday) / 7 }, set: { n in withAnimation { go(to: days.add(n * 7, start)) } })) {
+                    ForEach(WeekStrip.weeks, id: \.self) { n in
+                        let first = days.add(n * 7, start)
+                        page(days, (0..<7).map { days.add($0, first) }, today: today, showing: first == monday)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never)).ignoresSafeArea(edges: .bottom).transition(.opacity)
+            } else {
+                TabView(selection: .init(get: { days.between(start, day) }, set: { n in withAnimation { chosen = days.add(n, start) } })) {
+                    ForEach(WeekStrip.weeks.lowerBound * 7..<(WeekStrip.weeks.upperBound + 1) * 7, id: \.self) { n in
+                        let d = days.add(n, start)
+                        page(days, [d], today: today, showing: d == day)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never)).ignoresSafeArea(edges: .bottom).transition(.opacity)
             }
         }
         .background(Color.card)
         .onChange(of: day, initial: true) { app.day = day }
-        .navigationTitle(days.text(month, days.calendar.isDate(month, equalTo: today, toGranularity: .year) ? "MMMM" : "MMMM yyyy")).toolbarTitleDisplayMode(.inlineLarge)
+        .navigationTitle(title).toolbarTitleDisplayMode(.inline).toolbar(removing: .title)
         .toolbar {
-            if day != today {
-                ToolbarItem(placement: .topBarTrailing) { Button("Today") { withAnimation { chosen = today } }.font(.text) }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            // The month goes back to today. It sits where Inbox's title does, which can't be tapped.
+            ToolbarItem(placement: .topBarLeading) {
+                Button { withAnimation { chosen = today } } label: { Text(title).font(.greeting).kerning(-0.8).foregroundStyle(Color.ink).lineLimit(1).fixedSize().contentShape(.rect) }
+                    .buttonStyle(.plain).padding(.leading, 6).accessibilityAddTraits(.isHeader).accessibilityHint(day == today ? "" : "Goes back to today")
+            }
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    // A week opens on the first thing in it, wherever the day was.
+                    if !week { place.y = nil }
+                    withAnimation(.snappy) { week.toggle() }
+                } label: { Label(week ? "Day view" : "Week view", systemImage: week ? "calendar.day.timeline.left" : "rectangle.split.3x1") }
             }
             // Once the strip under the week has gone.
             if let google, google.state != .off || (notNow && google.owner && google.available) { ToolbarItem(placement: .topBarTrailing) { GoogleButton(google: google) } }
             ToolbarItem(placement: .topBarTrailing) { AddButton(what: .event, label: "New event") }
         }
     }
+
+    private func page(_ days: Days, _ dates: [Date], today: Date, showing: Bool) -> some View {
+        Load(path: "calendar?date=\(days.text(days.month(dates[0]), "yyyy-MM"))-01", shape: .day, shared: true) { (cal: CalendarMonth) in
+            HoursView(days: days, dates: dates, today: dates.firstIndex(of: today), showing: showing, place: place, events: cal.events.filter { $0.startsAt < days.add(1, dates.last!) && $0.endsAt > dates[0] })
+                // The dots go by the page that's showing, not the ones waiting either side.
+                .onChange(of: showing ? cal.events : nil, initial: true) { _, new in if let new { events = new } }
+                .onChange(of: showing ? cal.google : nil, initial: true) { _, new in if let new { google = new } }
+        }
+    }
 }
 
-/// A day, hour by hour.
-private struct DayView: View {
+/// How far down the hours they've scrolled. Every day keeps to it, so 10:00 is level from one to the next as they're swiped.
+@Observable private final class Place {
+    var y: CGFloat?
+    /// How much of the day fits above the tab bar.
+    @ObservationIgnored var tall: CGFloat = 0
+}
+
+/// A day, hour by hour, or the seven of a week side by side.
+private struct HoursView: View {
     let days: Days
-    let day: Date
-    let today: Bool
+    let dates: [Date]
+    /// Which of them is today.
+    let today: Int?
+    /// The page on screen, not waiting to either side.
+    let showing: Bool
+    let place: Place
     let events: [Event]
     @Environment(AppModel.self) private var app
-    @ScaledMetric(relativeTo: .subheadline) private var hour: CGFloat = 56
-    /// How far in the events start, past the times.
-    @ScaledMetric(relativeTo: .caption) private var gutter: CGFloat = 62
+    @ScaledMetric(relativeTo: .subheadline) private var roomy: CGFloat = 56
+    @ScaledMetric(relativeTo: .caption) private var margin: CGFloat = 62
+    @State private var position = ScrollPosition()
+    @State private var scrolling = false
+    @State private var allDay: CGFloat = 0
 
-    private struct Block: Identifiable { let event: Event; let from: CGFloat, to: CGFloat; var column = 0, columns = 1; var id: String { event.id } }
+    /// A week's days line up with the ones at the top, and need the room.
+    static let weekGutter: CGFloat = 46, weekEdge: CGFloat = 6
+    private var week: Bool { dates.count > 1 }
+    /// How far in the events start, past the times.
+    private var gutter: CGFloat { week ? Self.weekGutter : margin }
+    /// A week's words can't grow much, so nor do its hours.
+    private var hour: CGFloat { week ? min(roomy, 64) : roomy }
+    private var edge: CGFloat { week ? Self.weekEdge : 12 }
+
+    private struct Block: Identifiable { let event: Event; let day: Int, from: CGFloat, to: CGFloat; var column = 0, columns = 1; var id: String { "\(event.id) \(day)" } }
+    /// Something for the whole of a day, or several.
+    private struct Bar: Identifiable { let event: Event; let from: Int, to: Int, lane: Int; var id: String { event.id } }
 
     var body: some View {
-        let whole = events.filter { $0.allDay || ($0.startsAt <= day && $0.endsAt >= days.add(1, day)) }
-        let blocks = blocks(events.filter { e in !whole.contains { $0.id == e.id } })
+        let bars = bars
+        let blocks = dates.indices.flatMap { n in blocks(events.filter { on($0, dates[n]) && !whole($0, dates[n]) }, n) }
+        // How far all-day events push the hours down.
+        let above = bars.isEmpty ? 0 : allDay
         VStack(spacing: 0) {
-            if !whole.isEmpty {
-                VStack(spacing: 4) {
-                    ForEach(whole) { e in NavigationLink(value: Route.event(e.id)) { EventBlock(event: e, detail: nil).frame(height: 32) }.buttonStyle(.plain) }
+            if !bars.isEmpty {
+                let tall: CGFloat = week ? 24 : 32, gap: CGFloat = week ? 3 : 4, left = week ? gutter : 16, right = week ? edge : 16
+                GeometryReader { g in
+                    let wide = (g.size.width - left - right) / CGFloat(dates.count)
+                    ForEach(bars) { b in
+                        NavigationLink(value: Route.event(b.event.id)) {
+                            EventBlock(event: b.event, detail: nil, small: week).frame(width: max(wide * CGFloat(b.to - b.from + 1) - (week ? 3 : 0), 0), height: tall)
+                        }
+                        .buttonStyle(.plain).offset(x: left + wide * CGFloat(b.from), y: (tall + gap) * CGFloat(b.lane))
+                    }
                 }
-                .padding(.horizontal, 16).padding(.vertical, 8).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .frame(height: (tall + gap) * CGFloat((bars.map(\.lane).max() ?? 0) + 1) - gap)
+                .padding(.vertical, week ? 6 : 8).dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { allDay = $0 }
             }
-            ScrollViewReader { scroll in
-                ScrollView {
-                    ZStack(alignment: .topLeading) {
-                        VStack(spacing: 0) {
-                            ForEach(0..<24, id: \.self) { h in
-                                let start = days.calendar.date(bySettingHour: h, minute: 0, second: 0, of: day) ?? day
-                                Button { app.add(.event, at: start) } label: {
-                                    Text(String(format: "%02d:00", h)).font(.tiny).foregroundStyle(Color.faint).monospacedDigit().padding(.top, 6)
-                                        .frame(maxWidth: .infinity, minHeight: hour, maxHeight: hour, alignment: .topLeading).padding(.leading, 16)
+            ScrollView {
+                ZStack(alignment: .topLeading) {
+                    VStack(spacing: 0) {
+                        ForEach(0..<24, id: \.self) { h in
+                            HStack(spacing: 0) {
+                                ForEach(dates.indices, id: \.self) { n in
+                                    let start = days.calendar.date(bySettingHour: h, minute: 0, second: 0, of: dates[n]) ?? dates[n]
+                                    // The first takes in the time beside it.
+                                    let past = n == 0 ? gutter : 0
+                                    Button { app.add(.event, at: start) } label: { Color.clear }
+                                        .buttonStyle(HourStyle(gutter: past, small: week, chosen: app.adding?.at == start))
+                                        .containerRelativeFrame(.horizontal) { w, _ in max((w - gutter - edge) / CGFloat(dates.count) + past, 0) }
+                                        // The plus does for a week, rather than 168 of these to get past.
+                                        .accessibilityLabel(String(format: "New event at %02d:00", h)).accessibilityHidden(week)
                                 }
-                                .buttonStyle(HourStyle(gutter: gutter, chosen: app.adding?.at == start))
-                                // Just above the hour, so it slides under the week rather than doubling the line there.
-                                .overlay(alignment: .top) { if h > 0 { Color.line.frame(height: 1).offset(y: -1) } }
-                                .id(h).accessibilityLabel(String(format: "New event at %02d:00", h))
                             }
-                        }
-                        GeometryReader { g in
-                            let room = g.size.width - gutter - 12
-                            ForEach(blocks) { b in
-                                let wide = room / CGFloat(b.columns)
-                                NavigationLink(value: Route.event(b.event.id)) {
-                                    EventBlock(event: b.event, detail: b.to - b.from >= 0.7 ? detail(b.event) : nil, long: b.to - b.from > 1.2)
-                                        .frame(width: max(wide - 4, 0), height: max((b.to - b.from) * hour - 5, 26))
-                                }
-                                .buttonStyle(.plain)
-                                .offset(x: gutter + wide * CGFloat(b.column), y: b.from * hour + 3)
+                            .frame(maxWidth: .infinity, minHeight: hour, maxHeight: hour, alignment: .leading)
+                            .overlay(alignment: .topLeading) {
+                                Text(String(format: "%02d:00", h)).font(.tiny).foregroundStyle(Color.faint).monospacedDigit().padding(.top, 6).padding(.leading, week ? 8 : 16)
+                                    .allowsHitTesting(false).accessibilityHidden(true)
                             }
+                            // Just above the hour, so it slides under the week rather than doubling the line there.
+                            .overlay(alignment: .top) { if h > 0 { Color.line.frame(height: 1).offset(y: -1).allowsHitTesting(false) } }
                         }
-                        if today {
+                    }
+                    GeometryReader { g in
+                        let wide = (g.size.width - gutter - edge) / CGFloat(dates.count)
+                        if week {
+                            ForEach(dates.indices, id: \.self) { n in Color.line.frame(width: 1).offset(x: gutter + wide * CGFloat(n) - 2) }.allowsHitTesting(false)
+                        }
+                        ForEach(blocks) { b in
+                            let each = wide / CGFloat(b.columns)
+                            NavigationLink(value: Route.event(b.event.id)) {
+                                EventBlock(event: b.event, detail: b.to - b.from >= 0.7 ? detail(b.event) : nil, long: b.to - b.from > 1.2, small: week)
+                                    .frame(width: max(each - (week ? 3 : 4), 0), height: max((b.to - b.from) * hour - 5, week ? 20 : 26))
+                            }
+                            .buttonStyle(.plain)
+                            .offset(x: gutter + wide * CGFloat(b.day) + each * CGFloat(b.column), y: b.from * hour + 3)
+                        }
+                        if let today {
                             TimelineView(.everyMinute) { t in
                                 HStack(spacing: 0) { Circle().frame(width: 9, height: 9); Rectangle().frame(height: 2) }
-                                    .foregroundStyle(Color.now).padding(.leading, gutter - 9).padding(.trailing, 8)
-                                    .offset(y: at(t.date) * hour - 4.5)
+                                    .foregroundStyle(Color.now).frame(width: week ? wide + 5 : g.size.width - gutter + 1)
+                                    .offset(x: gutter + wide * CGFloat(today) - (week ? 6 : 9), y: at(t.date, today) * hour - 4.5)
                             }
                             .allowsHitTesting(false).accessibilityHidden(true)
                         }
                     }
                 }
-                .onAppear {
-                    // Opens on the first thing happening, or the working day.
-                    let first = blocks.map(\.from).min() ?? 9 // an hour before, for room
-                    scroll.scrollTo(max(Int(min(first, today ? at(.now) : 24)) - 1, 0), anchor: .top)
-                }
             }
+            .scrollPosition($position)
+            .onScrollPhaseChange { _, new in scrolling = new != .idle }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in if showing, scrolling { place.y = y - above } }
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height - $0.contentInsets.bottom } action: { _, tall in place.tall = tall }
+            .onChange(of: showing ? nil : place.y) { _, y in if let y { position.scrollTo(y: max(y + above, 0)) } }
+            .onChange(of: above) { settle(blocks, above) }
+            .onChange(of: showing) { if showing, !inView(blocks, above) { withAnimation { open(blocks, above) } } }
+            .onAppear { settle(blocks, above) }
         }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .dynamicTypeSize(...(week ? DynamicTypeSize.large : .accessibility1))
     }
 
+    private func on(_ e: Event, _ day: Date) -> Bool { e.startsAt < days.add(1, day) && e.endsAt > day }
+    private func whole(_ e: Event, _ day: Date) -> Bool { e.allDay || (e.startsAt <= day && e.endsAt >= days.add(1, day)) }
+    /// Each on the first line with room for it.
+    private var bars: [Bar] {
+        var done: [Bar] = [], ends: [Int] = []
+        for e in events.sorted(by: { ($0.startsAt, $1.endsAt) < ($1.startsAt, $0.endsAt) }) {
+            let has = dates.indices.filter { on(e, dates[$0]) && whole(e, dates[$0]) }
+            guard let from = has.first, let to = has.last else { continue }
+            let lane = ends.firstIndex { $0 < from } ?? ends.count
+            if lane == ends.count { ends.append(to) } else { ends[lane] = to }
+            done.append(Bar(event: e, from: from, to: to, lane: lane))
+        }
+        return done
+    }
+
+    /// Where the other pages are, unless that would hide everything on this one.
+    private func settle(_ blocks: [Block], _ above: CGFloat) {
+        if let y = place.y, !showing || inView(blocks, above) { position.scrollTo(y: max(y + above, 0)) } else if showing { open(blocks, above) }
+    }
+    /// Whether there's anything to see without scrolling, and more than a sliver of it. An empty day has nothing to miss.
+    /// A week shows its earliest too, or a morning on one day could go unseen behind the rest.
+    private func inView(_ blocks: [Block], _ above: CGFloat) -> Bool {
+        guard let y = place.y else { return false }
+        if week, let first = blocks.map(\.from).min(), first * hour < y + above { return false }
+        let things = blocks.map { ($0.from, $0.to) } + (today.map { [(at(.now, $0), at(.now, $0))] } ?? [])
+        return things.isEmpty || things.contains { $0.1 * hour > y + above + 20 && $0.0 * hour < y + place.tall - 20 }
+    }
+    /// Opens on the first thing happening, or the working day.
+    private func open(_ blocks: [Block], _ above: CGFloat) {
+        let first = blocks.map(\.from).min() ?? 9 // an hour before, for room
+        let y = max(min(first, today.map { at(.now, $0) } ?? 24).rounded(.down) - 1, 0) * hour - above
+        place.y = place.tall > 0 ? min(y, max(24 * hour - place.tall, 0)) : y
+        position.scrollTo(y: max(y + above, 0))
+    }
     private func detail(_ e: Event) -> String {
         let place = e.location?.isEmpty == false ? e.location : e.meetUrl != nil ? "Video call" : nil
         return [days.text(e.startsAt, "HH:mm"), place].compactMap(\.self).joined(separator: " · ")
     }
     /// Hours into the day, by the clock.
-    private func at(_ d: Date) -> CGFloat {
+    private func at(_ d: Date, _ n: Int) -> CGFloat {
+        let day = dates[n]
         if d <= day { return 0 }
         if d >= days.add(1, day) { return 24 }
         let c = days.calendar.dateComponents([.hour, .minute], from: d)
         return CGFloat(c.hour!) + CGFloat(c.minute!) / 60
     }
     /// Events at the same time go side by side.
-    private func blocks(_ events: [Event]) -> [Block] {
+    private func blocks(_ events: [Event], _ n: Int) -> [Block] {
         var done: [Block] = [], group: [Block] = [], ends: [CGFloat] = []
         func close() { done += group.map { var b = $0; b.columns = ends.count; return b }; group = []; ends = [] }
         for e in events.sorted(by: { ($0.startsAt, $1.endsAt) < ($1.startsAt, $0.endsAt) }) {
-            let from = at(e.startsAt)
+            let from = at(e.startsAt, n)
             // Short ones are drawn taller than they are, so they take up that room.
-            var b = Block(event: e, from: from, to: max(at(e.endsAt), from + 0.45))
+            var b = Block(event: e, day: n, from: from, to: max(at(e.endsAt, n), from + 0.45))
             if let last = ends.max(), last <= from { close() }
             if let free = ends.firstIndex(where: { $0 <= from }) { b.column = free; ends[free] = b.to } else { b.column = ends.count; ends.append(b.to) }
             group.append(b)
@@ -174,11 +295,12 @@ private struct DayView: View {
 /// An hour to tap for a new event. It fills in where the event will go.
 private struct HourStyle: ButtonStyle {
     let gutter: CGFloat
+    let small: Bool
     let chosen: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.contentShape(.rect).background {
             if configuration.isPressed || chosen {
-                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.soft).padding(.leading, gutter).padding(.trailing, 16).padding(.top, 3).padding(.bottom, 2)
+                RoundedRectangle(cornerRadius: small ? 7 : 11, style: .continuous).fill(Color.soft).padding(.leading, gutter).padding(.trailing, small ? 3 : 4).padding(.top, 3).padding(.bottom, 2)
             }
         }
     }
@@ -190,16 +312,35 @@ private struct EventBlock: View {
     let detail: String?
     /// Long enough that words in the middle would look lost.
     var long = false
+    /// One of seven side by side. The colour says what it is, so who it's with is enough.
+    var small = false
+    private static func font(_ size: CGFloat) -> Font { .custom("Geist-Medium", size: size, relativeTo: .caption2) }
     var body: some View {
         let look = Look.of(event.kind, source: event.source, client: event.client != nil)
-        VStack(alignment: .leading, spacing: 1) {
-            Text(event.title).font(.smallStrong).foregroundStyle(Color.words).lineLimit(1)
-            if let detail { Text(detail).font(.tinyText).foregroundStyle(Color.muted).lineLimit(1) }
+        Group {
+            if small {
+                // Laid over, so words too wide are cut off at the edge rather than widening it.
+                Color.clear.overlay(alignment: detail == nil ? .leading : .topLeading) {
+                    Group {
+                        if event.client != nil || detail == nil {
+                            let name = event.client?.firstName ?? event.title
+                            // Beside another there's only room for the start of it, and dots would take that.
+                            ViewThatFits(in: .horizontal) { Text(name); Text(name).font(Self.font(9.5)).fixedSize() }.lineLimit(1)
+                        } else { Text(event.title) }
+                    }
+                    .font(Self.font(11)).foregroundStyle(Color.words).padding(.leading, 5.5).padding(.vertical, detail == nil ? 0 : 4)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(event.title).font(.smallStrong).foregroundStyle(Color.words).lineLimit(1)
+                    if let detail { Text(detail).font(.tinyText).foregroundStyle(Color.muted).lineLimit(1) }
+                }
+                .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, long ? 8 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: long ? .topLeading : .leading)
+            }
         }
-        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, long ? 8 : 0)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: long ? .topLeading : .leading)
-        .background { look.key.overlay { RoundedRectangle(cornerRadius: 9, style: .continuous).fill(look.ground).padding(.leading, 4) } }
-        .clipShape(.rect(cornerRadius: 11, style: .continuous)).contentShape(.rect)
+        .background { look.key.overlay { RoundedRectangle(cornerRadius: small ? 5 : 9, style: .continuous).fill(look.ground).padding(.leading, small ? 3 : 4) } }
+        .clipShape(.rect(cornerRadius: small ? 6 : 11, style: .continuous)).contentShape(.rect)
         .accessibilityElement(children: .ignore).accessibilityLabel([look.label, event.title, event.allDay ? "All day" : event.time, event.location].compactMap(\.self).joined(separator: ", "))
     }
 }
@@ -207,42 +348,48 @@ private struct EventBlock: View {
 private struct WeekStrip: View {
     let days: Days
     let today: Date
-    @Binding var chosen: Date
+    let chosen: Date
+    /// The days are all on show below, so none is picked out and there's no need for dots.
+    let whole: Bool
     @Binding var week: Date
     let events: [Event]
+    let pick: (Date) -> Void
+    /// A year back and two ahead.
+    static let weeks = -52...104
 
     var body: some View {
         let start = days.monday(today)
-        // A year back and two ahead, a week to a page.
         TabView(selection: $week) {
-            ForEach(-52...104, id: \.self) { n in
+            ForEach(Self.weeks, id: \.self) { n in
                 let monday = days.add(n * 7, start)
                 HStack(spacing: 0) { ForEach(0..<7, id: \.self) { cell(days.add($0, monday)) } }
-                    .padding(.horizontal, 12).tag(monday)
+                    .padding(.leading, whole ? HoursView.weekGutter : 12).padding(.trailing, whole ? HoursView.weekEdge : 12).tag(monday)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
-        .frame(height: 88).dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(height: whole ? 72 : 88).dynamicTypeSize(...DynamicTypeSize.xLarge)
         .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
     }
 
     private func cell(_ d: Date) -> some View {
         let kinds = events.filter { !($0.source == "google" && $0.kind == "other" && $0.client == nil) && $0.startsAt < days.add(1, d) && $0.endsAt > d }
-        let on = d == chosen
-        return Button { chosen = d } label: {
+        let on = d == chosen && !whole
+        return Button { pick(d) } label: {
             VStack(spacing: 4) {
                 Text(days.text(d, "EEEEE")).font(.smallStrong).foregroundStyle(on ? Color.onInk.opacity(0.65) : .muted)
                 Text(days.text(d, "d")).font(.heading).monospacedDigit().foregroundStyle(on ? Color.onInk : d == today ? .accent : .words)
-                HStack(spacing: 3) {
-                    ForEach(kinds.prefix(3)) { Circle().fill(Look.of($0.kind, source: $0.source, client: $0.client != nil).key).frame(width: 5, height: 5) }
-                }.frame(height: 5)
+                if !whole {
+                    HStack(spacing: 3) {
+                        ForEach(kinds.prefix(3)) { Circle().fill(Look.of($0.kind, source: $0.source, client: $0.client != nil).key).frame(width: 5, height: 5) }
+                    }.frame(height: 5)
+                }
             }
-            .frame(width: 52, height: 72).background(on ? Color.ink : .clear, in: .rect(cornerRadius: 18, style: .continuous))
+            .frame(height: whole ? 56 : 72).frame(maxWidth: 52).background(on ? Color.ink : .clear, in: .rect(cornerRadius: 18, style: .continuous))
             .frame(maxWidth: .infinity).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(days.text(d, "EEEE d MMMM")), \(kinds.count) \(kinds.count == 1 ? "event" : "events")")
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityAddTraits(on ? .isSelected : []).accessibilityHint(whole ? "Opens the day" : "")
     }
 }
 

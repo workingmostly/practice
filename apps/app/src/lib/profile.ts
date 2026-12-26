@@ -74,6 +74,21 @@ export function youtubeUrl(input: string) {
   return s.replace(/^http:/i, "https:")
 }
 
+/** The socials as saved and shown, from what was typed: Instagram as a username, YouTube as a link, empty ones left out. */
+export function tidySocials(typed: Socials): Socials {
+  const spaced = (v?: string) => (v ?? "").trim().replace(/\s+/g, " ")
+  return normaliseSocials({
+    instagram: instagramUsername(typed.instagram ?? ""), youtube: youtubeUrl(typed.youtube ?? ""), email: (typed.email ?? "").trim(),
+    phone: spaced(typed.phone), whatsapp: spaced(typed.whatsapp),
+  })
+}
+
+/** "calendly.com/dan" → "https://calendly.com/dan". */
+export function withHttps(link: string) {
+  const s = link.trim()
+  return !s || /^[a-z][a-z\d+.-]*:/i.test(s) ? s : `https://${s}`
+}
+
 /** The links behind the icons, in a fixed order, for the ones that are set. */
 export function socialLinks(s: Socials) {
   return [

@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct PaymentsScreen: View {
-    @Environment(\.dynamicTypeSize) private var size
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -18,8 +17,8 @@ struct PaymentsScreen: View {
                             Tile(label: "Paid this month", value: money(p.paidThisMonth, p.currency))
                             Tile(label: "Outstanding", value: money(p.outstanding, p.currency))
                         }.listRowBackground(Color.clear).listRowInsets(.init())
-                        if !owed.isEmpty { Section { ForEach(owed) { row($0) } } header: { SectionTitle("Outstanding", flush: true) } }
-                        if !rest.isEmpty { Section { ForEach(rest) { row($0) } } header: { SectionTitle("Paid", flush: true) } }
+                        if !owed.isEmpty { Section { ForEach(owed) { PaymentRow(payment: $0) } } header: { SectionTitle("Outstanding", flush: true) } }
+                        if !rest.isEmpty { Section { ForEach(rest) { PaymentRow(payment: $0) } } header: { SectionTitle("Paid", flush: true) } }
                     }
                     .practiceList().contentMargins(.top, 6, for: .scrollContent).listSectionSpacing(20)
                 }
@@ -28,8 +27,13 @@ struct PaymentsScreen: View {
         .navigationTitle("Billing").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { AddButton(what: .payment, label: "Request a payment") } }
     }
+}
 
-    private func row(_ p: Payment) -> some View {
+struct PaymentRow: View {
+    let payment: Payment
+    @Environment(\.dynamicTypeSize) private var size
+    var body: some View {
+        let p = payment
         NavigationLink(value: Route.payment(p.id)) {
             Row(title: p.client?.name ?? "No client", detail: "\(p.description) · \(p.when)") {
                 Avatar(name: p.client?.name ?? "–", url: p.client?.avatarUrl)

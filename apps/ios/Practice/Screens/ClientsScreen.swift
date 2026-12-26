@@ -18,13 +18,7 @@ struct ClientsScreen: View {
                         if filter == "current" { Button("Add client") { app.add(.client) }.buttonStyle(PrimaryButton()).fixedSize() }
                     }
                 } else {
-                    List(shown) { c in
-                        NavigationLink(value: Route.client(c.id)) {
-                            Row(title: c.name, detail: line(c)) { Avatar(name: c.name, url: c.avatarUrl) } trail: {
-                                if c.review { Pill(text: "Check health", tone: .waiting) } else if c.status != "active" && filter == "current" { Pill(text: statusLabel(c.status)) }
-                            }
-                        }.onRow()
-                    }
+                    List(shown) { ClientRow(client: $0, status: filter == "current") }
                     .practiceList().contentMargins(.top, 6, for: .scrollContent)
                 }
             }
@@ -42,8 +36,20 @@ struct ClientsScreen: View {
             ToolbarItem(placement: .topBarTrailing) { AddButton(what: .client, label: "Add client") }
         }
     }
+}
 
-    private func line(_ c: ClientList.Row) -> String? { c.next.map { "Next: \($0.replacing(/^To/, with: "to"))" } ?? c.program ?? c.nutrition }
+struct ClientRow: View {
+    let client: ClientList.Row
+    /// Whether to say so when they're not active.
+    var status = true
+    var body: some View {
+        let c = client
+        NavigationLink(value: Route.client(c.id)) {
+            Row(title: c.name, detail: c.next.map { "Next: \($0.replacing(/^To/, with: "to"))" } ?? c.program ?? c.nutrition) { Avatar(name: c.name, url: c.avatarUrl) } trail: {
+                if c.review { Pill(text: "Check health", tone: .waiting) } else if c.status != "active" && status { Pill(text: statusLabel(c.status)) }
+            }
+        }.onRow()
+    }
 }
 
 struct ClientScreen: View {

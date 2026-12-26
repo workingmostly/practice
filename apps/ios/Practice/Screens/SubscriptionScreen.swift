@@ -361,17 +361,18 @@ struct ProBadge: View {
 }
 
 /// The practice's name with its marks on the end, like a last word: they follow the name onto its last line, and never start one.
-struct MarkedName: View {
-    let me: Me
+struct MarkedName<Marks: View>: View {
+    let name: String
+    @ViewBuilder let marks: Marks
     /// A space in the name's typeface.
     @ScaledMetric(relativeTo: .title3) private var space: CGFloat = 5
     var body: some View {
-        let words = me.practice.split(whereSeparator: \.isWhitespace).map(String.init)
+        let words = name.split(whereSeparator: \.isWhitespace).map(String.init)
         Words(space: space) {
             ForEach(words.indices.dropLast(), id: \.self) { Text(words[$0]).accessibilityHidden(true) }
             HStack(spacing: 7) {
-                Text(words.last ?? "").accessibilityLabel(me.practice)
-                if me.verifiedAt != nil || me.founder == true { NameMarks(me: me) }
+                Text(words.last ?? "").accessibilityLabel(name)
+                marks
             }
         }
         .font(.heading).foregroundStyle(Color.words)
@@ -417,8 +418,7 @@ struct NameMarks: View {
         HStack(spacing: 6) {
             if let at = me.verifiedAt {
                 mark("Verified by Practice, \(Days(me.zone).text(at, "MMM yyyy"))") {
-                    Image("verified").resizable().foregroundStyle(Color(light: 0x1D9BF0, dark: 0x1D9BF0)).frame(width: 22, height: 22)
-                        .overlay { Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(Color.card).accessibilityHidden(true) }
+                    VerifiedMark()
                 }
             }
             if me.founder == true {

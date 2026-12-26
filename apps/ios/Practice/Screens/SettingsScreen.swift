@@ -14,7 +14,7 @@ enum Theme: String, CaseIterable {
     }
 }
 
-/// The app's own settings. The practice's are on the web, from the menu on Home.
+/// The app's own settings. The practice's profile is in the menu on Home, and the rest of its settings are on the web.
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Theme.key) private var theme = Theme.system
@@ -27,7 +27,7 @@ struct SettingsScreen: View {
                 VStack(spacing: 10) {
                     PracticeImage(name: me.practice, url: me.logoUrl, size: 76)
                     VStack(spacing: 3) {
-                        MarkedName(me: me)
+                        MarkedName(name: me.practice) { if me.verifiedAt != nil || me.founder == true { NameMarks(me: me) } }
                         if let email = me.email { Text(email).font(.small).foregroundStyle(Color.muted) }
                     }
                 }
@@ -81,6 +81,8 @@ struct SettingsScreen: View {
 }
 
 extension URL {
+    /// Without the "https://", for reading.
+    var bare: String { absoluteString.replacing(/^https?:\/\/(www\.)?/, with: "").replacing(/\/$/, with: "") }
     /// A page of Practice's website.
     static func site(_ path: String) -> URL { URL(string: "https://www.ourpractice.co/\(path)")! }
 }

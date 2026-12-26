@@ -20,9 +20,9 @@ import { profileFontVars } from "./profile-fonts"
  * button that opens the enquiry form beneath it, then links and qualifications as the same rows, all
  * in one card on the page colour, like a link-in-bio page. Enlarged 1.14× on big screens, as
  * the website does. Takes on the coach's branding. Also the editor's live preview, which draws
- * the browser window around it.
+ * the browser window around it. `trial` is the page as it will be, with nothing on it that sends.
  */
-export function PublicProfileView({ p, preview = false, corner, step }: { p: PublicProfile; preview?: boolean; corner?: React.ReactNode; step?: "profile" | "form" }) {
+export function PublicProfileView({ p, preview = false, trial = preview, corner, step }: { p: PublicProfile; preview?: boolean; trial?: boolean; corner?: React.ReactNode; step?: "profile" | "form" }) {
   // Headline, then where and Online, each with its own icon. Spaced, not dotted: the line can wrap.
   const meta = [
     p.headline ? { key: "headline", node: <span>{p.headline}</span> } : null,
@@ -64,7 +64,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
           ) : (
             <div className="h-[84px] border-b border-[var(--pp-line-2)]" style={{ backgroundColor: "var(--pp-cover)", ...pattern }} />
           )}
-          <ProfileSteps preview={preview} initial={step}>
+          <ProfileSteps preview={trial} initial={step}>
           <div className="flex flex-col items-start px-[18px] pb-[18px]">
             <div className="relative -mt-8 flex w-full flex-col items-start">
             <div className="flex w-full">
@@ -168,7 +168,7 @@ export function PublicProfileView({ p, preview = false, corner, step }: { p: Pub
             </div>
             </OnStep>
 
-            {p.form ? <FormStep handle={p.handle} form={p.form} preview={preview} /> : null}
+            {p.form ? <FormStep handle={p.handle} form={p.form} preview={trial} /> : null}
             </StepArea>
 
           </div>

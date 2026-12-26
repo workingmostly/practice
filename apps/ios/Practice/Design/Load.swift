@@ -6,6 +6,8 @@ struct Load<Value: Decodable, Content: View>: View {
     let path: String
     /// Which waiting state to show.
     var shape = Waiting.Shape.list
+    /// Several pages side by side show the same answer, so it's asked for once between them.
+    var shared = false
     @ViewBuilder let content: (Value) -> Content
 
     @Environment(AppModel.self) private var app
@@ -22,10 +24,12 @@ struct Load<Value: Decodable, Content: View>: View {
                         Button("Try again") { Task { await load() } }.buttonStyle(SecondaryButton()).fixedSize()
                     }
                 }
-            } else if shape == .day { WaitingDay() } else { Waiting(shape: shape) }
+            } else if shape == .day { WaitingDay() } else if shape == .form { WaitingForm() } else { Waiting(shape: shape) }
         }
         .task(id: "\(path) \(app.revision)") { await load() }
         .refreshable {
+            // All of them, not only the one that was pulled.
+            if shared { app.revision += 1 }
             await load()
             if app.offline, let date = Vault.date(path) { app.notice = "You’re offline. Saved \(date.formatted(.relative(presentation: .named)))" }
         }
@@ -36,7 +40,7 @@ struct Load<Value: Decodable, Content: View>: View {
         // Something done on this phone may have changed it already.
         if let now: Value = app.cached(path) { value = now }
         do {
-            value = try await app.get(path)
+            value = shared ? try await app.once(path) : try await app.get(path)
             problem = nil
         } catch where error.wasCancelled {
         } catch {
@@ -50,8 +54,8 @@ struct Load<Value: Decodable, Content: View>: View {
 
 /// The shape of what's coming, while it loads.
 struct Waiting: View {
-    /// Rows, one person or thing with rows below, Home with its greeting and numbers, or a day of the calendar.
-    enum Shape { case list, header, home, day }
+    /// Rows, one person or thing with rows below, Home with its greeting and numbers, a day of the calendar, or a form.
+    enum Shape { case list, header, home, day, form }
     var shape = Shape.list
     @State private var dim = false
     var body: some View {
@@ -111,6 +115,19 @@ private struct WaitingDay: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top).clipped()
+        .accessibilityElement().accessibilityLabel("Loading")
+    }
+}
+
+/// A sheet to fill in, while what's in it loads.
+private struct WaitingForm: View {
+    var body: some View {
+        List {
+            ForEach(Array([1, 2, 4, 1].enumerated()), id: \.offset) { _, n in
+                Section { ForEach(0..<n, id: \.self) { i in RoundedRectangle(cornerRadius: 6).fill(Color.soft).frame(width: CGFloat(130 + i * 47 % 90), height: 12).frame(minHeight: 28).onPanel() } }
+            }
+        }
+        .practiceList().scrollDisabled(true).contentMargins(.top, 72, for: .scrollContent)
         .accessibilityElement().accessibilityLabel("Loading")
     }
 }

@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath, updateTag } from "next/cache"
+import { revalidatePath, revalidateTag, updateTag } from "next/cache"
 import { profileTag } from "@/lib/data/public-profile"
 import { z } from "zod"
 import { getScope, type CurrentWorkspace } from "@/lib/dal"
@@ -10,7 +10,8 @@ import { APPEARANCES, BACKGROUNDS, PAGE_PATTERNS, BUTTON_FILLS, BUTTON_SHAPES, F
 import { PHONE, WHATSAPP } from "@/lib/profile"
 
 const refresh = (ws: CurrentWorkspace) => {
-  updateTag(profileTag(ws.handle))
+  // The same as updateTag, which only works from the website: the iPhone app saves through these too.
+  revalidateTag(profileTag(ws.handle), { expire: 0 })
   revalidatePath("/", "layout")
 }
 
@@ -49,7 +50,15 @@ const Profile = z.object({
 export type ProfileInput = z.input<typeof Profile>
 
 export async function saveProfile(input: ProfileInput): Promise<{ error?: string }> {
-  const parsed = Profile.safeParse(input)
+  return store(Profile.safeParse(input))
+}
+
+/** Some of the profile, leaving the rest as it is. */
+export async function saveProfilePart(input: Partial<ProfileInput>): Promise<{ error?: string }> {
+  return store(Profile.partial().safeParse(input))
+}
+
+async function store(parsed: z.ZodSafeParseResult<Partial<z.output<typeof Profile>>>): Promise<{ error?: string }> {
   if (!parsed.success) return { error: parsed.error.issues[0].message }
   const { supabase, wsId, workspace } = await getScope()
   const { error } = await supabase.from("workspaces").update(parsed.data).eq("id", wsId)

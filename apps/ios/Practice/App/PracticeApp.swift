@@ -75,12 +75,12 @@ private struct Main: View {
 
 private struct WorkoutUnderway: ViewModifier {
     @Environment(AppModel.self) private var app
-    func body(content: Content) -> some View { content.tabViewBottomAccessory(isEnabled: app.workout != nil) { WorkoutStrip() } }
+    func body(content: Content) -> some View { content.tabViewBottomAccessory(isEnabled: app.workout != nil && app.area(in: app.tab) == nil) { WorkoutStrip() } }
 }
 
 /// Anywhere a screen can lead. Every tab can open any of them.
 enum Route: Hashable {
-    case clients, billing, plans(PlansScreen.Kind), settings, notifications, subscription, seats, assistants, google, waiting
+    case clients, billing, plans(PlansScreen.Kind), settings, notifications, subscription, seats, assistants, google, waiting, profile
     case client(String), message(String), event(String), checkIn(String), payment(String), program(String, Person?), nutritionPlan(String)
 }
 
@@ -91,28 +91,42 @@ private struct Stack<Content: View>: View {
     var body: some View {
         NavigationStack(path: .init(get: { app.paths[tab] ?? [] }, set: { app.paths[tab] = $0 })) {
             content.navigationDestination(for: Route.self) { route in
-                switch route {
-                case .clients: ClientsScreen()
-                case .billing: PaymentsScreen()
-                case .plans(let kind): PlansScreen(kind: kind)
-                case .settings: SettingsScreen()
-                case .notifications: NotificationsScreen()
-                case .subscription: SubscriptionScreen()
-                case .seats: SeatsScreen()
-                case .assistants: AssistantsScreen()
-                case .google: GoogleScreen()
-                case .waiting: WaitingScreen()
-                case .program(let id, let client): ProgramScreen(id: id, client: client)
-                case .nutritionPlan(let id): NutritionPlanScreen(id: id)
-                case .client(let id): ClientScreen(id: id)
-                case .message(let id): MessageScreen(id: id)
-                case .event(let id): EventScreen(id: id)
-                case .checkIn(let id): CheckInScreen(id: id)
-                case .payment(let id): PaymentScreen(id: id)
-                }
+                if let area = app.area(in: tab) { page(route).modifier(AreaSearch(area: area, whole: Area(route) != nil)) } else { page(route) }
             }
         }
         .onPage(down: tab == .search ? app.pull : 0)
+        .overlay(alignment: .top) { if tab == .search, app.paths[.search]?.isEmpty != false { Handle().offset(y: app.pull) } }
+    }
+
+    @ViewBuilder private func page(_ route: Route) -> some View {
+        switch route {
+        case .clients: ClientsScreen()
+        case .billing: PaymentsScreen()
+        case .plans(let kind): PlansScreen(kind: kind)
+        case .settings: SettingsScreen()
+        case .notifications: NotificationsScreen()
+        case .subscription: SubscriptionScreen()
+        case .seats: SeatsScreen()
+        case .assistants: AssistantsScreen()
+        case .google: GoogleScreen()
+        case .waiting: WaitingScreen()
+        case .profile: ProfileScreen()
+        case .program(let id, let client): ProgramScreen(id: id, client: client)
+        case .nutritionPlan(let id): NutritionPlanScreen(id: id)
+        case .client(let id): ClientScreen(id: id)
+        case .message(let id): MessageScreen(id: id)
+        case .event(let id): EventScreen(id: id)
+        case .checkIn(let id): CheckInScreen(id: id)
+        case .payment(let id): PaymentScreen(id: id)
+        }
+    }
+}
+
+/// Says that a page can be pulled down, and what to pull it by. The size and grey of the one iOS puts on a sheet, a little further in.
+private struct Handle: View {
+    var body: some View {
+        Capsule().fill(Color(.secondaryLabel).opacity(0.6)).frame(width: 58, height: 11 / 3).padding(.top, 14)
+            .frame(maxWidth: .infinity, minHeight: 28, alignment: .top).contentShape(.rect).modifier(PullsDown()).accessibilityHidden(true)
     }
 }
 

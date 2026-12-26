@@ -20,6 +20,13 @@ final class AppModel {
     @ObservationIgnored private(set) var before = Tabs.home
     /// How far down search has been pulled.
     var pull: CGFloat = 0
+    /// Whether that's by its header, so what's under it has to be brought along. A list pulled down moves by itself.
+    var byHeader = false
+    /// Which part of the practice they've gone into on a tab, if they have.
+    func area(in tab: Tabs) -> Area? { paths[tab]?.compactMap(Area.init).last }
+    /// How often search has been closed, so it starts afresh.
+    private(set) var closed = 0
+    func closeSearch() { pull = 0; byHeader = false; closed += 1; tab = before }
     /// Where each tab has got to.
     var paths: [Tabs: [Route]] = [:] { didSet { for (tab, now) in paths where now.count > oldValue[tab]?.count ?? 0 { remember(now.last) } } }
     /// The people and plans opened last, for search to start with.
@@ -148,7 +155,7 @@ final class AppModel {
         recent = []
         stage = .signedOut
     }
-    private func empty() { seen = [:]; Vault.clear(); Pictures.clear() }
+    private func empty() { seen = [:]; asked = [:]; Vault.clear(); Pictures.clear() }
 
     /// Back from the background: after a minute away, check for anything new.
     func returned() {
@@ -211,6 +218,20 @@ final class AppModel {
         seen[path] = value
         Vault.write(path, data)
         return value
+    }
+
+    @ObservationIgnored private var asked: [String: (revision: Int, answer: Task<Void, any Error>)] = [:]
+    /// The same, for pages that share an answer: it's asked for once, and again only when something's changed.
+    func once<T: Decodable>(_ path: String) async throws -> T? {
+        let now = revision
+        let answer = asked[path].flatMap { $0.revision == now ? $0.answer : nil } ?? Task { let _: T = try await get(path) }
+        asked[path] = (now, answer)
+        do { try await answer.value } catch {
+            // Didn't work, so the next page can try.
+            if asked[path]?.answer == answer { asked[path] = nil }
+            throw error
+        }
+        return cached(path)
     }
 
     // MARK: Changing
@@ -284,6 +305,14 @@ final class AppModel {
     }
 
     private struct Refusal: Decodable { var error: String?; var code: String? }
+
+    /// A page of the website's, asked for as the coach.
+    func page(_ path: String) async throws -> URLRequest {
+        if noNetwork { offline = true; throw Problem.offline }
+        var r = URLRequest(url: Server.url.appending(path: path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        r.setValue("Bearer \(try await account.token())", forHTTPHeaderField: "Authorization")
+        return r
+    }
 
     func request(_ method: String, _ path: String, _ body: Data? = nil, timeout: TimeInterval = 20, again: Bool = false) async throws -> Data {
         if noNetwork { offline = true; throw Problem.offline }

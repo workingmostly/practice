@@ -86,6 +86,7 @@ extension AppModel {
             let e: Event? = cached("events/\(body["id"] as? String ?? id)")
             return e?.title ?? "An event"
         case "notifications": return "Notification settings"
+        case "profile": return id == "form" ? "Your enquiry form" : "Your profile"
         case "feedback": return body["kind"] as? String == "support" ? "Message to support" : "Your feedback"
         default: return "A change"
         }
@@ -167,7 +168,7 @@ extension AppModel {
         let checkIns = Array(Set((home?.toWriteUp.map(\.id) ?? []) + soon)).sorted()
         let current = (clients?.clients ?? []).filter { $0.status != "archived" }.map { "clients/\($0.id)" }
         guard await keep(current + checkIns.map { "check-ins/\($0)" }, olderThan: 2 * hour),
-              await keep((nutrition?.plans ?? []).map { "nutrition/\($0.id)" } + (inbox?.items.prefix(25) ?? []).map { "inbox/\($0.id)" } + ["notifications"], olderThan: 12 * hour) else { return }
+              await keep((nutrition?.plans ?? []).map { "nutrition/\($0.id)" } + (inbox?.items.prefix(25) ?? []).map { "inbox/\($0.id)" } + ["notifications", "profile"], olderThan: 12 * hour) else { return }
         // The last few check-ins with each, to look back at.
         let earlier = current.compactMap { cached($0) as ClientDetail? }.flatMap { $0.checkIns.filter { $0.preview != nil }.prefix(3) }.map { "check-ins/\($0.id)" }
         guard await keep(earlier, olderThan: 24 * hour) else { return }
@@ -196,6 +197,7 @@ extension AppModel {
     func expire(_ path: String, _ body: [String: Any?]) {
         for p in ["home", "clients", "training", "nutrition", "payments", path] + Vault.paths("calendar") + Vault.paths("inbox?") { Vault.expire(p) }
         if let c = body["clientId"] as? String { Vault.expire("clients/\(c)") }
+        if path.hasPrefix("profile/") { Vault.expire("profile") }
         for kind in ["training", "nutrition"] where path.hasPrefix("\(kind)/") { Vault.expire(path.split(separator: "/").prefix(2).joined(separator: "/")) }
     }
 }

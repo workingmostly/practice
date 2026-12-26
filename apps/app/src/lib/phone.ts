@@ -36,6 +36,12 @@ async function hasPractice() {
   return Boolean(data)
 }
 
+/** Does the work as the coach whose token came with the request, or gives null when there isn't a good one. */
+export async function asPhone<T>(headers: Headers, work: () => Promise<T>): Promise<T | null> {
+  const token = /^Bearer (\S+)$/.exec(headers.get("authorization") ?? "")?.[1]
+  return token ? withPhoneToken(token, async () => ((await signedIn()) && (await hasAccess()) && (await hasPractice()) ? work() : null)) : null
+}
+
 /** A route for the app: checks who's asking, does the work as them, and answers in JSON. */
 export function forPhone<C = unknown>(work: (req: Request, ctx: C) => Promise<unknown>) {
   const route = async (req: Request, ctx: C): Promise<Response> => {
@@ -85,6 +91,11 @@ export async function mustExist(what: keyof typeof TABLES, id: string) {
   const { data, error } = await supabase.from(TABLES[what]).select("id").eq("id", id).eq("workspace_id", wsId).maybeSingle()
   if (error) throw error
   if (!data) throw notFound(what)
+}
+
+/** The practice's own page and settings are its owner's to change. */
+export async function ownersOnly() {
+  if ((await getScope()).workspace.role !== "owner") throw new PhoneError(403, "Only the practice’s owner can change this.")
 }
 
 /** Turns what an action reports into an answer the app can show. */

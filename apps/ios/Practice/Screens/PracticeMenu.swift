@@ -55,14 +55,14 @@ private struct PracticeMenu: View {
 
     private var items: some View {
         VStack(spacing: 0) {
-            if let profile = me.profileUrl {
-                HStack(spacing: 0) {
-                    row("View your profile", "arrow.up.right", detail: profile.absoluteString.replacing(/^https?:\/\//, with: "")) { openURL(profile) }
+            HStack(spacing: 0) {
+                row("Your profile", "person.text.rectangle", detail: me.profileUrl?.bare ?? "Hidden") { app.push(.profile) }
+                if let profile = me.profileUrl {
                     Button { choose { app.copy(profile) } } label: { side("link") }.accessibilityLabel("Copy profile link")
                     Button { choose { share(profile) } } label: { side("square.and.arrow.up") }.accessibilityLabel("Share your profile")
-                }.padding(.trailing, 8)
-                line
-            }
+                }
+            }.padding(.trailing, 8)
+            line
             row("AI assistants", "sparkles", pro: me.pro == false) { app.push(.assistants) }
             row("Practice on the web", "safari", out: true) { openURL(me.webUrl) }
             line

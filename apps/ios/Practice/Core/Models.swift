@@ -27,6 +27,54 @@ struct Me: Decodable {
     var zone: TimeZone { TimeZone(identifier: timezone) ?? .current }
 }
 
+/// The coach's public page, and the enquiry form on it.
+struct Profile: Decodable {
+    var published: Bool
+    var url: URL
+    var name: String
+    var check: Check
+    var logoUrl: URL?
+    var headline: String?
+    var bio: String?
+    var location: String?
+    var online: Bool
+    var accepting: Bool
+    var tags: [String]
+    var tagGroups: [TagGroup]
+    var mostTags: Int
+    var services: [Service]
+    var bookingUrl: String?
+    var socials: [String: String]
+    var links: [Link]
+    var form: Form
+
+    /// We've checked the practice is real and theirs.
+    var verified: Bool { check.status == "verified" }
+
+    /// `status` is unverified, pending, verified or rejected.
+    struct Check: Decodable { var status: String; var evidence: String?; var askedAt: Date?; var checkedAt: Date?; var note: String? }
+    struct TagGroup: Decodable { var name: String; var tags: [String] }
+    struct Service: Decodable, Identifiable { var id: String; var name: String; var price: String; var on: Bool }
+    struct Link: Codable, Hashable { var label: String; var url: String }
+    struct Form: Codable, Equatable {
+        var on: Bool
+        var title: String
+        var intro: String?
+        var thanks: String
+        var questions: [Question]
+    }
+    struct Question: Codable, Hashable, Identifiable {
+        var id: String
+        var label: String
+        var type: String
+        var required: Bool
+        var options: [String]
+        static let types = [("short", "Short answer"), ("long", "Paragraph"), ("email", "Email"), ("phone", "Phone"), ("select", "Choice")]
+        /// Asked on every form, or there'd be nobody to reply to.
+        var always: Bool { id == "name" || id == "email" }
+    }
+}
+
 struct Person: Codable, Hashable, Identifiable {
     var id: String
     var name: String

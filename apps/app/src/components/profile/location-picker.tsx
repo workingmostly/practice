@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { Loader2, MapPin, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import type { Place } from "@/app/api/places/route"
+import type { Place } from "@/lib/places"
 import { cn } from "@/lib/utils"
 
 /**

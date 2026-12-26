@@ -22,6 +22,9 @@ struct Change: Codable, Identifiable {
         case ("POST", "check-ins", 1), ("PATCH", "check-ins", 2), ("PATCH", "inbox", 2), ("DELETE", "inbox", 2): return true
         case ("POST", "events", 1), ("PUT", "events", 2), ("DELETE", "events", 2): return true
         case ("PATCH", "notifications", 1), ("POST", "feedback", 1): return true
+        // Whether the page is up for everyone to see is only true once it is.
+        case ("PATCH", "profile", 1): return body.keys.contains("published") == false
+        case ("PATCH", "profile", 2): return true
         case ("PATCH", "clients", 2): return body.keys.contains("status") == false
         case ("PATCH", "payments", 2): return body["status"] as? String != "void"
         default: return false

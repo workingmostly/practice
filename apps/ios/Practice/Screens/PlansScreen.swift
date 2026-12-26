@@ -13,11 +13,7 @@ struct PlansScreen: View {
                     if kind == .training || app.me?.food == true { Button("New plan") { app.add(kind == .training ? .training : .nutrition) }.buttonStyle(PrimaryButton()).fixedSize() }
                 }
             } else {
-                List(list.plans) { p in
-                    NavigationLink(value: kind == .training ? Route.program(p.id, nil) : .nutritionPlan(p.id)) {
-                        Row(title: p.name, detail: p.detail) { EmptyView() } trail: { Faces(people: p.clients) }
-                    }.onRow()
-                }.practiceList().contentMargins(.top, 6, for: .scrollContent)
+                List(list.plans) { PlanRow(plan: $0, kind: kind) }.practiceList().contentMargins(.top, 6, for: .scrollContent)
             }
         }
         .navigationTitle(kind == .training ? "Training" : "Nutrition").navigationBarTitleDisplayMode(.inline)
@@ -26,6 +22,16 @@ struct PlansScreen: View {
                 ToolbarItem(placement: .topBarTrailing) { AddButton(what: kind == .training ? .training : .nutrition, label: "New plan") }
             }
         }
+    }
+}
+
+struct PlanRow: View {
+    let plan: PlanList.Row
+    let kind: PlansScreen.Kind
+    var body: some View {
+        NavigationLink(value: kind == .training ? Route.program(plan.id, nil) : .nutritionPlan(plan.id)) {
+            Row(title: plan.name, detail: plan.detail) { EmptyView() } trail: { Faces(people: plan.clients) }
+        }.onRow()
     }
 }
 

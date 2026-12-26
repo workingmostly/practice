@@ -103,7 +103,8 @@ private struct DayView: View {
                                     Text(String(format: "%02d:00", h)).font(.tiny).foregroundStyle(Color.faint).monospacedDigit().padding(.top, 6)
                                 }
                                 .frame(maxWidth: .infinity, minHeight: hour, maxHeight: hour, alignment: .topLeading).padding(.leading, 16)
-                                .overlay(alignment: .top) { if h > 0 { Color.line.frame(height: 1) } }
+                                // Just above the hour, so it slides under the week rather than doubling the line there.
+                                .overlay(alignment: .top) { if h > 0 { Color.line.frame(height: 1).offset(y: -1) } }
                                 .id(h).accessibilityHidden(true)
                             }
                         }
@@ -205,7 +206,7 @@ private struct WeekStrip: View {
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
-        .frame(height: 78).dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(height: 88).dynamicTypeSize(...DynamicTypeSize.xLarge)
         .overlay(alignment: .bottom) { Color.line.frame(height: 1) }
     }
 
@@ -213,14 +214,14 @@ private struct WeekStrip: View {
         let kinds = events.filter { !($0.source == "google" && $0.kind == "other" && $0.client == nil) && $0.startsAt < days.add(1, d) && $0.endsAt > d }
         let on = d == chosen
         return Button { chosen = d } label: {
-            VStack(spacing: 3) {
-                Text(days.text(d, "EEEEE")).font(.tiny).foregroundStyle(on ? Color.onInk.opacity(0.65) : .muted)
-                Text(days.text(d, "d")).font(.strong).monospacedDigit().foregroundStyle(on ? Color.onInk : d == today ? .accent : .words)
+            VStack(spacing: 4) {
+                Text(days.text(d, "EEEEE")).font(.smallStrong).foregroundStyle(on ? Color.onInk.opacity(0.65) : .muted)
+                Text(days.text(d, "d")).font(.heading).monospacedDigit().foregroundStyle(on ? Color.onInk : d == today ? .accent : .words)
                 HStack(spacing: 3) {
                     ForEach(kinds.prefix(3)) { Circle().fill(Look.of($0.kind, source: $0.source, client: $0.client != nil).key).frame(width: 5, height: 5) }
-                }.frame(height: 5).padding(.top, 1)
+                }.frame(height: 5)
             }
-            .frame(width: 46, height: 62).background(on ? Color.ink : .clear, in: .rect(cornerRadius: 15, style: .continuous))
+            .frame(width: 52, height: 72).background(on ? Color.ink : .clear, in: .rect(cornerRadius: 18, style: .continuous))
             .frame(maxWidth: .infinity).contentShape(.rect)
         }
         .buttonStyle(.plain)

@@ -16,6 +16,8 @@ extension Color {
     static let panel = Color(light: 0xF7F5F2, dark: 0x292725)
     static let soft = Color(light: 0xEEEBE6, dark: 0x35322F)
     static let line = Color(light: 0xECE9E3, dark: 0x33302D)
+    /// Round the big card, where it meets the paper.
+    static let edge = Color(light: 0xE0DCD4, dark: 0x3A3734)
     static let ink = Color(light: 0x111111, dark: 0xF4F2EE)
     static let onInk = Color(light: 0xF4F2EE, dark: 0x111111)
     static let words = Color(light: 0x1F1E1C, dark: 0xECE9E3)
@@ -42,7 +44,9 @@ enum Geist {
         CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         // The titles UIKit draws at the top of each screen.
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: ui("SemiBold", 32, .largeTitle), .kern: -0.8]
+        let further = NSMutableParagraphStyle()
+        further.firstLineHeadIndent = 6
+        bar.largeTitleTextAttributes = [.font: ui("SemiBold", 32, .largeTitle), .kern: -0.8, .paragraphStyle: further]
         bar.titleTextAttributes = [.font: ui("SemiBold", 17, .headline)]
         UISegmentedControl.appearance().setTitleTextAttributes([.font: ui("Medium", 15, .subheadline)], for: .normal)
         // Counts are orange, as on the web, rather than red.

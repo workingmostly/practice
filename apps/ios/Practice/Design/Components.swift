@@ -301,11 +301,13 @@ struct SectionTitle: View {
 extension View {
     /// The big card each tab is on, with the paper showing behind the status bar, as in the website's phones.
     func onPage() -> some View {
-        padding(.top, 5)
+        padding(.top, 10)
             // What scrolls up goes out softly at the top of the card, above the buttons.
-            .overlay(alignment: .top) { LinearGradient(stops: [.init(color: .card, location: 0.4), .init(color: .card.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).frame(height: 15).allowsHitTesting(false) }
+            .overlay(alignment: .top) { LinearGradient(stops: [.init(color: .card, location: 0.4), .init(color: .card.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).frame(height: 20).allowsHitTesting(false) }
             .clipShape(PageShape())
-            .background { PageShape().fill(Color.card).stroke(Color.line, lineWidth: 1).ignoresSafeArea(edges: .bottom) }
+            .background { PageShape().fill(Color.card).ignoresSafeArea(edges: .bottom) }
+            // Over the page and just inside the screen, so nothing covers it and it doesn't fade out down the sides.
+            .overlay { PageShape().inset(by: 0.5).stroke(Color.edge, lineWidth: 1).ignoresSafeArea(edges: .bottom).allowsHitTesting(false) }
             .padding(.top, 4)
             .background(Color.paper.ignoresSafeArea())
     }
@@ -334,10 +336,12 @@ extension View {
 }
 
 /// Rounded at the top, and carries on past the bottom of the screen.
-nonisolated struct PageShape: Shape {
+nonisolated struct PageShape: InsettableShape {
+    var inset: CGFloat = 0
     func path(in r: CGRect) -> Path {
-        UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous).path(in: CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height + 200))
+        UnevenRoundedRectangle(topLeadingRadius: 28 - inset, topTrailingRadius: 28 - inset, style: .continuous).path(in: CGRect(x: r.minX + inset, y: r.minY + inset, width: r.width - inset * 2, height: r.height + 200))
     }
+    func inset(by amount: CGFloat) -> PageShape { PageShape(inset: inset + amount) }
 }
 
 /// A choice from a short list, in a form. The picker iOS draws would show the answer in Apple's typeface.

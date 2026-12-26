@@ -139,10 +139,10 @@ ${ROBOTS}
 <header class="nav"><div class="nav__in">
   <span class="help__brand"><a class="brand" href="/"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg>Practice</a><a class="help__name" href="/help/">Help centre</a></span>
   ${cls === "help--home" ? "" : searchBox()}
-  <div class="nav__cta"><div class="theme" data-theme-menu></div><a class="btn btn--sm btn--line" href="${APP}/home">Open Practice</a></div>
+  <div class="nav__cta"><a class="btn btn--sm btn--line" href="${APP}/home">Open Practice</a></div>
 </div></header>
 ${main}
-<footer class="help__foot"><p>© 2026 Practice. All rights reserved.</p><p class="foot__made"><a href="/help/">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a></p></footer>
+<footer class="help__foot"><p>© 2026 Practice. All rights reserved.</p><p class="foot__made"><a href="/help/">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a><span class="theme" data-theme-menu></span></p></footer>
 </body>
 </html>
 `

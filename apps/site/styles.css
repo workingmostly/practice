@@ -2196,17 +2196,16 @@ html[data-theme=dark] .lt .ab__scene { --card: #2A2826; --line: #403C38; --line-
 /* a link that opens another site in a new tab */
 .ext { display: inline-block; margin-left: 6px; vertical-align: .08em; }
 
-/* ---------- Light and dark: the menu (theme.js) ---------- */
-.theme { position: relative; width: 34px; height: 34px; }
-.theme__btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--grey); }
-.theme__btn:hover, .theme__btn[aria-expanded=true] { background: var(--paper); color: var(--ink); }
-html:not([data-theme=dark]) .theme__btn svg + svg, html[data-theme=dark] .theme__btn svg:first-child { display: none; }
-.theme__menu { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 156px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--win-shadow); }
-.theme__menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 9px; border-radius: 8px; font-size: 14px; color: var(--ink); }
-.theme__menu button:hover, .theme__menu button:focus-visible { background: var(--paper); outline: none; }
-.theme__menu svg { color: var(--grey); }
-.theme__menu svg + svg { margin-left: auto; color: var(--ink); }
-.theme__menu [aria-checked=false] svg + svg { visibility: hidden; }
+/* ---------- Light and dark: the switch in the footer (theme.js) ---------- */
+.foot__made { flex-wrap: wrap; align-items: center; row-gap: 12px; }
+.foot__made a { white-space: nowrap; }
+.foot__legal, .help__foot { align-items: center; }
+.theme { display: flex; min-height: 28px; padding: 2px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); }
+.theme:empty { visibility: hidden; }
+.theme button { display: grid; place-items: center; width: 28px; height: 24px; border-radius: 7px; color: var(--grey-2); }
+.theme button:hover { color: var(--ink); }
+.theme [aria-pressed=true] { background: rgb(var(--shade) / .08); color: var(--ink); }
+
 /* ---------- Dark: what the colours at the top can't do alone ---------- */
 html[data-theme=dark] .pp { --pp-acc: #F1EFEA; --pp-card: #1E1D1B; --pp-ink: #F1EFEA; --pp-text: #E4E1DB; --pp-body: #B5B0A8; --pp-muted: #A39E97; --pp-line: #35322F; --pp-line2: #2C2A28; --pp-soft: #252421; --pp-pageink: rgb(255 255 255 / .6); }
 html[data-theme=dark] .prof__stage { --pp-page: #131211; }

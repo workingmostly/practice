@@ -38,6 +38,7 @@ import { RemindButton, RemindDialog } from "@/components/billing/remind-dialog"
 import type { Reminder } from "@/lib/reminders"
 import { PhotoButton } from "./client-photo"
 import { getPanelState, setOpening, setShown, usePanelState } from "./panel-opening"
+import { OverviewSkeleton } from "@/components/skeletons/clients"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/empty-state"
 import type { LucideIcon } from "lucide-react"
@@ -202,13 +203,7 @@ export function OpeningPanel() {
           <span key={t} className={cn("text-sm", i === 0 ? "font-medium text-foreground" : "text-muted-foreground")}>{t}</span>
         ))}
       </div>
-      <div className="grid gap-4 px-5 py-5 sm:px-7">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
-        </div>
-        <Skeleton className="h-24 rounded-xl" />
-        <Skeleton className="h-40 rounded-xl" />
-      </div>
+      <div className="px-5 py-5 sm:px-7"><OverviewSkeleton /></div>
     </PanelFrame>
   )
 }

@@ -1,21 +1,18 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { Plus } from "lucide-react"
 import { CalendarView } from "@/components/calendar/calendar-view"
-import { PageHeader } from "@/components/page-header"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getCalendar, type CalView } from "@/lib/data/calendar"
 import { getWorkspace } from "@/lib/dal"
 import { googleConfigured } from "@/lib/google"
 import { zonedParts } from "@/lib/format"
+import { CalendarSkeleton } from "@/components/skeletons/inbox-calendar"
 
 export const metadata: Metadata = { title: "Calendar" }
 
 /** Everything booked, of every kind. Check-in notes open from their event, or from the client. */
 export default function Page({ searchParams }: PageProps<"/calendar">) {
   return (
-    <Suspense fallback={<><PageHeader title="Calendar" actions={<Button size="sm" disabled><Plus /> New event</Button>} /><div className="p-6"><Skeleton className="h-[560px] rounded-xl" /></div></>}>
+    <Suspense fallback={<CalendarSkeleton />}>
       <Calendar searchParams={searchParams} />
     </Suspense>
   )

@@ -31,7 +31,7 @@ export function SupplementRows({ items, when = true }: { items: SupplementItem[]
 export function SupplementFaces({ items, className }: { items: { id: string }[]; className?: string }) {
   return <span className="flex -space-x-2">{items.slice(0, 6).map((i) => <SupplementIcon key={i.id} id={i.id} className={cn("size-9 shadow-[0_0_0_2px_var(--background)]", className)} />)}</span>
 }
-/** What's in a plan or set at a glance: the first few, then their names. */
+/** What's in a plan at a glance: the first few, then their names. */
 export function SupplementGlance({ items }: { items: { id: string; name: string }[] }) {
   return <div className="grid gap-2"><SupplementFaces items={items} /><p className="truncate text-[11px] text-muted-foreground">{items.map((i) => i.name).join(", ")}</p></div>
 }

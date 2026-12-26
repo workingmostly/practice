@@ -2,15 +2,14 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { FolderDetail } from "@/components/content/folder-detail"
-import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getFolder } from "@/lib/data/content"
+import { ContentItemSkeleton } from "@/components/skeletons/content"
 
 export const metadata: Metadata = { title: "Folder" }
 
 export default function Page({ params }: PageProps<"/content/folders/[id]">) {
   return (
-    <Suspense fallback={<><PageHeader crumbs={[{ label: "Content", href: "/content" }]} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<ContentItemSkeleton kind="folder" />}>
       <Detail params={params} />
     </Suspense>
   )

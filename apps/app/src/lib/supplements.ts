@@ -112,7 +112,7 @@ export type Answer = (typeof ANSWERS)[number]["value"]
 
 const values = <T extends readonly { value: string }[]>(o: T) => o.map((x) => x.value) as [T[number]["value"], ...T[number]["value"][]]
 
-/** At most this many in a plan or a set, or for one client. */
+/** At most this many in a plan, or for one client. */
 export const MOST = 30
 
 const Item = z.object({
@@ -138,21 +138,21 @@ export const toItems = (v: unknown): SupplementItem[] =>
 export type OwnSupplement = { id: string; name: string; link_url: string | null }
 
 /**
- * Starting points for a set, which becomes the coach's own once saved. They say when, where that's the usual way to
+ * Starting points for a plan that's only supplements, which becomes the coach's own once saved. They say when, where that's the usual way to
  * take it, but never how much: the coach sets that.
  */
-export const PLAN_TEMPLATES: { key: string; name: string; summary: string; items: [id: string, change?: Partial<SupplementItem>][] }[] = [
+export const SUPPLEMENT_TEMPLATES: { key: string; name: string; summary: string; items: [id: string, change?: Partial<SupplementItem>][] }[] = [
   { key: "everyday", name: "Everyday basics", summary: "A simple start for most clients.", items: [["multivitamin", { when: "meal" }], ["omega-3", { when: "meal" }], ["vitamin-d", { when: "meal" }], ["magnesium", { when: "evening" }]] },
   { key: "strength", name: "Strength and muscle", summary: "For clients who mostly lift.", items: [["creatine"], ["whey-protein"], ["caffeine", { often: "training", when: "before" }]] },
   { key: "endurance", name: "Endurance", summary: "For runners, cyclists and triathletes.", items: [["electrolytes", { often: "training" }], ["caffeine", { often: "training", when: "before" }], ["beetroot", { often: "training", when: "before" }]] },
   { key: "plant-based", name: "Plant-based", summary: "What a vegan diet can be short of.", items: [["vitamin-b12"], ["vitamin-d", { when: "meal" }], ["omega-3", { when: "meal" }], ["iodine"], ["creatine"], ["pea-protein"]] },
 ]
 export const fromTemplate = (key: string) => {
-  const t = PLAN_TEMPLATES.find((x) => x.key === key)
+  const t = SUPPLEMENT_TEMPLATES.find((x) => x.key === key)
   return t && { name: t.name, items: t.items.flatMap(([id, change]) => { const s = BY_ID.get(id); return s ? [{ ...newItem(s), ...change }] : [] }) }
 }
 
-/** How many of a coach's clients, plans and sets each supplement is in. */
+/** How many of a coach's clients and plans each supplement is in. */
 export function countUses(lists: SupplementItem[][]) {
   const uses: Record<string, number> = {}
   for (const { id } of lists.flat()) uses[id] = (uses[id] ?? 0) + 1
@@ -198,12 +198,12 @@ export const byTimeOfDay = (items: SupplementItem[]) => {
   return [...items].sort((a, b) => at(a) - at(b))
 }
 
-/** Adds a set, or a plan's supplements, to what's there already. Anything they're already on keeps its own dose. */
-export function addStack(has: SupplementItem[], stack: SupplementItem[]) {
+/** Adds a plan's or template's supplements to what's there already. Anything they're already on keeps its own dose. */
+export function addItems(has: SupplementItem[], stack: SupplementItem[]) {
   const on = new Set(has.map((i) => i.id))
   return [...has, ...stack.filter((i) => !on.has(i.id))].slice(0, MOST)
 }
-/** A set's notes after the ones already there, unless they're in there. */
+/** A template's notes after the ones already there, unless they're in there. */
 export const addNotes = (has: string | null, more: string | null) =>
   (!more || has?.includes(more) ? has : has ? `${has}\n\n${more}` : more)?.slice(0, 4000) ?? null
 
@@ -225,7 +225,7 @@ export function onNewPlan(own: SupplementItem[] | null, was: SupplementItem[], n
   if (!next.length) return own ? "leave" : { items: now }
   if (sameItems(now, next)) return own ? "follow" : "leave"
   if (!choice) return "ask"
-  return choice === "replace" ? "follow" : { items: choice === "add" ? addStack(now, next) : now }
+  return choice === "replace" ? "follow" : { items: choice === "add" ? addItems(now, next) : now }
 }
 
 /** What a client's link shows of it. */

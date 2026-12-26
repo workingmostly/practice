@@ -33,7 +33,9 @@ Each plan is separate, so your other clients still see the simple version. Clien
 > The UK amounts are for healthy adults. Change them for anyone who’s pregnant, unwell or has been told something different. If a client has a medical condition, work with their GP or dietitian.
 
 ## Start from a template
-Under **Templates**, choose one that suits the client, then **Use this template**. Each one splits the day’s calories between protein, carbs and fat. Enter the client’s calories and the grams fill in, then change anything you like.
+Under **Templates**, choose one that suits the client, then **Use this template**. You can show only **Food** or only **Supplements**.
+
+Each food template splits the day’s calories between protein, carbs and fat. Enter the client’s calories and the grams fill in, then change anything you like.
 
 Choose **Templates for diets** for ones with targets, foods and meals filled in, like Mediterranean, plant-based or more iron.
 

@@ -2,7 +2,7 @@
 title: Recommend supplements
 short: Supplements
 summary: Add supplements to a nutrition plan, set doses and change them for one client.
-keywords: supplement set adjusted plan stack bundle creatine protein vitamins omega dose examine capsule powder
+keywords: supplement set library template adjusted plan stack bundle creatine protein vitamins omega dose examine capsule powder
 related: nutrition-plans, the-food-diary, client-links
 ---
 Supplements are part of a client’s [nutrition plan](nutrition-plans), next to their food targets. A plan can have food, supplements or both.
@@ -24,12 +24,12 @@ You can also add supplements here for a client with no plan.
 
 If a client already takes supplements when you give them a plan with its own, Practice asks whether to keep theirs, add the plan’s as well or use the plan’s instead.
 
-## Save a set to reuse
-A **set** is a few supplements you often use together, with their doses. Open the **Supplements** tab and choose **New set**, or start from one under **Templates**.
+## Reuse a few together
+Make a plan with the supplements you often use together, then tick **Save as a template to reuse**. When you next choose **Add supplements**, your templates are at the top of the list, and ticking one adds everything in it.
 
-When you add supplements to a plan or a client, your sets are at the top of the list. **New plan** on a set starts a plan with it.
+To start a whole plan from a template, choose **New plan** on its card in [Nutrition](app:/nutrition). We have some too: choose **Supplements** under **Templates**.
 
-Changing a set doesn’t change the plans and clients that already have it.
+Changing a template doesn’t change the plans and clients that already have its supplements.
 
 ## How they count towards targets
 If a plan has a target for something like iron or vitamin D, supplements count towards it:
@@ -49,9 +49,9 @@ Some aren’t counted:
 You’ll see a note if the total is more than the NHS advises from supplements, or if iron and calcium are set for the same time.
 
 ## Read up on a supplement
-Choose any supplement in the **Library** to see what it is, what it’s used for and what to watch out for. **Read more on Examine** opens its page on examine.com, an independent site that sums up the research.
+In **Add supplements**, choose the **i** beside any supplement to see what it is, what it’s used for and what to watch out for. For one that’s already in a plan, choose its name. **Read more on Examine** opens its page on examine.com, an independent site that sums up the research.
 
-If something isn’t there, choose **Add your own**. You can add a link for clients to read more.
+If something isn’t there, type its name and choose **Add “…” as your own**. To add a link for clients to read more, choose the **i** beside it, then **Edit**.
 
 ## What clients see
 Supplements are on the same link as their [food diary](the-food-diary), below their meals and grouped by when to take them. If there’s no food diary, the link shows just their plan.

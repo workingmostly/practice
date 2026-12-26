@@ -2,16 +2,16 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ClientProfile } from "@/components/clients/client-panel"
-import { PageHeader, TitleSkeleton } from "@/components/page-header"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PageHeader } from "@/components/page-header"
 import { getClientDetail } from "@/lib/data/clients"
+import { ClientSkeleton } from "@/components/skeletons/clients"
 
 export const metadata: Metadata = { title: "Client" }
 
 /** A client's profile on its own page, opened from the panel on the clients table. */
 export default function Page({ params }: PageProps<"/clients/[id]">) {
   return (
-    <Suspense fallback={<ProfileSkeleton />}>
+    <Suspense fallback={<ClientSkeleton />}>
       <Profile params={params} />
     </Suspense>
   )
@@ -26,18 +26,6 @@ async function Profile({ params }: { params: PageProps<"/clients/[id]">["params"
     <>
       <PageHeader crumbs={[{ label: "Clients", href: "/clients" }]} title={detail.client.name} />
       <ClientProfile detail={detail} page />
-    </>
-  )
-}
-
-function ProfileSkeleton() {
-  return (
-    <>
-      <PageHeader crumbs={[{ label: "Clients", href: "/clients" }]} title={<TitleSkeleton />} />
-      <div className="grid gap-3 px-4 py-5 sm:px-6">
-        <Skeleton className="size-12 rounded-full" />
-        <Skeleton className="h-64 rounded-xl" />
-      </div>
     </>
   )
 }

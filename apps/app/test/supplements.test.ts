@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { beforeAll, describe, expect, it } from "vitest"
-import { addNotes, addStack, byTimeOfDay, countUses, doseLine, fromTemplate, GROUPS, Items, libraryFor, matches, newItem, onNewPlan, parseDose, PLAN_TEMPLATES, readMore, toItems, usualUnit } from "@/lib/supplements"
-import { gramsFor, NUTRITION_TEMPLATES } from "@/lib/nutrition-templates"
+import { addNotes, addItems, byTimeOfDay, countUses, doseLine, fromTemplate, GROUPS, Items, libraryFor, matches, newItem, onNewPlan, parseDose, SUPPLEMENT_TEMPLATES, readMore, toItems, usualUnit } from "@/lib/supplements"
+import { DIET_TEMPLATES, gramsFor, NUTRITION_TEMPLATES } from "@/lib/nutrition-templates"
 import { needsLabel, suppliedBy, supplementNotes, towards } from "@/lib/supplement-nutrients"
 import { INFO } from "@/lib/supplement-info"
 import { asUser, createTestDb, createUser, type TestDb } from "./db"
@@ -40,13 +40,16 @@ describe("the supplement library", () => {
     expect(libraryFor(null, []).map((g) => g.label)).toEqual(GROUPS.map((g) => g.label))
   })
   it("has templates to start from, with the doses left to the coach", () => {
-    for (const t of PLAN_TEMPLATES) {
+    for (const t of SUPPLEMENT_TEMPLATES) {
       const items = fromTemplate(t.key)!.items
       expect(items).toHaveLength(t.items.length)
       expect(items.every((i) => i.dose === "")).toBe(true)
       expect(Items.safeParse(items).success).toBe(true)
     }
     expect(fromTemplate("nope")).toBeUndefined()
+    // They share one list with the food ones, and one ?template= link.
+    const keys = [...SUPPLEMENT_TEMPLATES, ...NUTRITION_TEMPLATES, ...DIET_TEMPLATES].map((t) => t.key)
+    expect(new Set(keys).size).toBe(keys.length)
   })
   it("has nutrition templates that add up, and turns calories into grams", () => {
     for (const { split: s } of NUTRITION_TEMPLATES) {
@@ -77,7 +80,7 @@ describe("a list of supplements", () => {
     expect(doseLine(fish)).toBe("Every day")
   })
   it("keeps the doses a client already has when a plan is added", () => {
-    expect(addStack([{ ...creatine, dose: "3 g" }], [creatine, fish])).toEqual([{ ...creatine, dose: "3 g" }, fish])
+    expect(addItems([{ ...creatine, dose: "3 g" }], [creatine, fish])).toEqual([{ ...creatine, dose: "3 g" }, fish])
     expect(addNotes(null, "Buy the powder")).toBe("Buy the powder")
     expect(addNotes("Buy the powder", "Buy the powder")).toBe("Buy the powder")
     expect(addNotes("With water", "Buy the powder")).toBe("With water\n\nBuy the powder")

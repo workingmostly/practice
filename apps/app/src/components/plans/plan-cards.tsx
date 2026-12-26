@@ -4,7 +4,7 @@ import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/di
 import { TemplateLabel } from "./template-label"
 
 /**
- * How plans look, whatever they're for. Training and Nutrition plans, and supplement sets, each have the coach's own and then
+ * How plans look, whatever they're for. Training and Nutrition each have the coach's own and then
  * templates, on the same cards. Only the picture of what's inside differs: what it trains, a macro split or some supplements.
  */
 export const PlanGrid = ({ children }: { children: React.ReactNode }) => <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">{children}</ul>

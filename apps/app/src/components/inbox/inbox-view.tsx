@@ -59,12 +59,7 @@ export function InboxView({ data, filter }: { data: InboxData; filter: string })
                   scroll={false}
                   className={cn("flex gap-3 border-b border-hairline px-4 py-3 hover:bg-muted/50", i.id === openId && "bg-muted")}
                 >
-                  <div className="relative">
-                    <ClientAvatar name={i.from_name ?? i.from_email ?? "?"} />
-                    <span className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-background shadow-sm">
-                      <Mail className="size-2.5 text-muted-foreground" />
-                    </span>
-                  </div>
+                  <ClientAvatar name={i.from_name ?? i.from_email ?? "?"} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className={cn("truncate text-sm", !i.read_at ? "font-semibold" : "font-medium")}>{i.from_name ?? i.from_email ?? "Unknown"}</span>

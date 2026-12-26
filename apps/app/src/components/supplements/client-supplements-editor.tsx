@@ -10,14 +10,14 @@ import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { Stack } from "@/lib/data/supplements"
+import type { SupplementTemplate } from "@/lib/data/supplements"
 import { addNotes, sameItems, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
 import { SupplementsEditor } from "./supplements-editor"
 
 /** What one client takes: the supplements, doses and notes. */
 export function ClientSupplementsEditor({ client, options, back }: {
   client: { id: string; name: string; items: SupplementItem[]; notes: string | null; plan: { name: string; items: SupplementItem[] } | null }
-  options: { stacks: Stack[]; own: OwnSupplement[]; uses: Record<string, number> }; back: string
+  options: { templates: SupplementTemplate[]; own: OwnSupplement[]; uses: Record<string, number> }; back: string
 }) {
   const router = useRouter()
   const [items, setItems] = useState(client.items)
@@ -58,8 +58,8 @@ export function ClientSupplementsEditor({ client, options, back }: {
           ) : <p className="text-sm text-muted-foreground">{first} sees these on their nutrition link.</p>}
           <SupplementsEditor
             key={version}
-            items={items} onChange={setItems} own={options.own} uses={options.uses} stacks={options.stacks}
-            onStacks={(used) => setNotes((n) => used.reduce((all, s) => addNotes(all || null, s.notes) ?? "", n))}
+            items={items} onChange={setItems} own={options.own} uses={options.uses} templates={options.templates}
+            onTemplates={(used) => setNotes((n) => used.reduce((all, s) => addNotes(all || null, s.notes) ?? "", n))}
           />
           {items.length ? (
             <div className="grid gap-1.5">

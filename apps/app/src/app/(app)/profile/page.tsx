@@ -1,22 +1,22 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { IntakeFormEditor } from "@/components/profile/intake-form-editor"
 import { ProfileEditor } from "@/components/profile/profile-editor"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getOwnDomain, getPlan } from "@/lib/data/plan"
 import { getProfileEditor } from "@/lib/data/profile"
 import { toOffers } from "@/lib/offers"
 import { normaliseSocials } from "@/lib/profile"
 import { savedTheme } from "@/lib/profile-theme"
-import { cn } from "@/lib/utils"
+import { ProfileSkeleton } from "@/components/skeletons/business"
+import { PageTabs } from "@/components/page-tabs"
+import { PROFILE_TABS } from "@/lib/page-tabs"
 
 export const metadata: Metadata = { title: "Profile" }
 
 export default function Page({ searchParams }: PageProps<"/profile">) {
   return (
-    <Suspense fallback={<><PageHeader title="Profile" /><PageBody><Skeleton className="h-[600px] rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<ProfileSkeleton />}>
       <Profile searchParams={searchParams} />
     </Suspense>
   )
@@ -31,13 +31,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
   return (
     <>
       <PageHeader title="Profile" description="Your public page and the enquiry form on it.">
-        <nav className="flex gap-5 px-4 sm:px-6">
-          {[{ v: "profile", l: "Public page" }, { v: "form", l: "Enquiry form" }].map((t) => (
-            <Link key={t.v} href={t.v === "form" ? "/profile?tab=form" : "/profile"} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {t.l}
-            </Link>
-          ))}
-        </nav>
+        <PageTabs tabs={PROFILE_TABS} active={tab} />
       </PageHeader>
       <PageBody>
         {tab === "form" ? (

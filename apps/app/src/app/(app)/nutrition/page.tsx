@@ -8,80 +8,45 @@ import { MacroSplit } from "@/components/nutrition/macro-split"
 import { NutritionTemplates } from "@/components/nutrition/nutrition-templates"
 import { ArchivedPlans, NoPlans, PlanCard, PlanGrid, PlanPeople, YourPlans } from "@/components/plans/plan-cards"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { SupplementGlance } from "@/components/supplements/supplement-rows"
-import { SupplementDirectory } from "@/components/supplements/supplement-directory"
 import { listPlans } from "@/lib/data/programs"
-import { listSupplements } from "@/lib/data/supplements"
 import { getOffers } from "@/lib/nav-meta"
-import { coachesFood, type Offers } from "@/lib/offers"
 import { extrasText, toExtras } from "@/lib/plan-extras"
 import { toItems } from "@/lib/supplements"
-import { cn } from "@/lib/utils"
+import { CalloutSkeleton, PlansSkeleton, TemplatesSkeleton } from "@/components/skeletons/plans"
 
 export const metadata: Metadata = { title: "Nutrition" }
 
-/** Plans are what clients get, with food, supplements or both in them. Supplements is what there is to put in one. */
-const TABS = [{ v: "plans", l: "Plans", href: "/nutrition" }, { v: "supplements", l: "Supplements", href: "/nutrition?tab=supplements" }] as const
-
-export default function Page({ searchParams }: PageProps<"/nutrition">) {
-  return (
-    <Suspense fallback={<><PageHeader title="Nutrition" /><Loading /></>}>
-      <Nutrition searchParams={searchParams} />
-    </Suspense>
-  )
-}
-
-async function Nutrition({ searchParams }: Pick<PageProps<"/nutrition">, "searchParams">) {
-  const [{ tab }, offers] = await Promise.all([searchParams, getOffers()])
-  // Supplements has its own tab only for coaches who give them.
-  const takes = offers.includes("supplements"), supplements = takes && tab === "supplements"
+/**
+ * Nutrition: the coach's plans, their own templates, and Practice's ready-made ones. A plan is what a client gets, with food,
+ * supplements or both in it. The supplement library opens from inside a plan, as the exercise library does in Training.
+ */
+export default function Page() {
   return (
     <>
-      <PageHeader
-        title="Nutrition"
-        actions={supplements
-          ? <Button size="sm" asChild><Link href="/nutrition/supplements/new"><Plus /> New set</Link></Button>
-          : <Button size="sm" asChild><Link href="/nutrition/new"><Plus /> New plan</Link></Button>}
-      >
-        {takes ? (
-          <nav className="flex gap-5 px-4 sm:px-6">
-            {TABS.map((t) => {
-              const on = (t.v === "supplements") === supplements
-              return <Link key={t.v} href={t.href} aria-current={on ? "page" : undefined} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium", on ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{t.l}</Link>
-            })}
-          </nav>
-        ) : null}
-      </PageHeader>
-      {supplements ? <Suspense key="supplements" fallback={<Loading />}><Supplements /></Suspense> : (
-        <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
-          <AppsCallout area="nutrition" offers={offers} />
-          <Suspense key="plans" fallback={<Cards />}><Plans offers={offers} /></Suspense>
-          {coachesFood(offers) ? <NutritionTemplates offers={offers} /> : null}
-        </div>
-      )}
+      <PageHeader title="Nutrition" actions={<Button size="sm" asChild><Link href="/nutrition/new"><Plus /> New plan</Link></Button>} />
+      <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
+        <Suspense fallback={<CalloutSkeleton area="nutrition" />}><Callout /></Suspense>
+        <Suspense fallback={<PlansSkeleton />}><Plans /></Suspense>
+        <Suspense fallback={<TemplatesSkeleton />}><Ready /></Suspense>
+      </div>
     </>
   )
 }
 
-const Cards = () => <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">{[0, 1].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
-const Loading = () => <div className="px-4 py-5 sm:px-6 sm:py-6"><Cards /></div>
-
-async function Supplements() {
-  const { stacks, own } = await listSupplements()
-  return <SupplementDirectory stacks={stacks} own={own} />
-}
+const Callout = async () => <AppsCallout area="nutrition" offers={await getOffers()} />
+const Ready = async () => <NutritionTemplates offers={await getOffers()} />
 
 type Plan = Awaited<ReturnType<typeof listPlans>>[number]
 
-async function Plans({ offers }: { offers: Offers }) {
+async function Plans() {
   const plans = await listPlans()
   const mine = plans.filter((p) => !p.is_template && !p.archived_at)
   const templates = plans.filter((p) => p.is_template && !p.archived_at)
   const archived = plans.filter((p) => p.archived_at)
   return (
     <div className="grid gap-10">
-      <YourPlans>{mine.length ? <PlanList items={mine} /> : <NoPlans>{!coachesFood(offers) ? "Make one with what your client should take. Sets you’ve saved are a head start." : offers.includes("supplements") ? "Start from one of the templates below, or make your own with food, supplements or both." : "Start from one of the templates below, or make your own."}</NoPlans>}</YourPlans>
+      <YourPlans>{mine.length ? <PlanList items={mine} /> : <NoPlans>Start from one of the templates below, or make your own.</NoPlans>}</YourPlans>
       {templates.length ? <YourPlans title="Your templates"><PlanList items={templates} /></YourPlans> : null}
       {archived.length ? <ArchivedPlans count={archived.length}><PlanList items={archived} /></ArchivedPlans> : null}
     </div>
@@ -95,7 +60,8 @@ function PlanList({ items }: { items: Plan[] }) {
         <PlanCard
           key={p.id} href={`/nutrition/${p.id}`} template={p.is_template}
           name={<>{p.name}{p.link_url ? <ExternalLink aria-label="Links to a full plan" className="ml-1.5 inline size-3 text-muted-foreground" /> : null}</>}
-          footer={p.is_template && !p.clients.length ? null : <PlanPeople clients={p.clients} />}
+          footer={p.is_template && !p.clients.length ? "Start new plans from it" : <PlanPeople clients={p.clients} />}
+          action={p.is_template ? <Button asChild size="sm" variant="outline"><Link href={`/nutrition/new?from=${p.id}`} aria-label={`New plan from ${p.name}`}><Plus className="size-3" /> New plan</Link></Button> : null}
         >
           <Inside plan={p} />
         </PlanCard>
@@ -112,7 +78,8 @@ function Inside({ plan: p }: { plan: Plan }) {
   return (
     <>
       <MacroSplit unit="g" calories={p.calories} protein={p.protein_g} carbs={p.carbs_g} fat={p.fat_g} />
-      <Extra text={[supplements.length ? `${supplements.length} supplement${supplements.length === 1 ? "" : "s"}` : "", extrasText(extras)].filter(Boolean).join(" · ")} />
+      {supplements.length ? <div className="mt-3.5"><SupplementGlance items={supplements} /></div> : null}
+      <Extra text={extrasText(extras)} />
     </>
   )
 }

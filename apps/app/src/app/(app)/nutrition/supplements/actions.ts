@@ -8,30 +8,6 @@ import { Items, sameItems, toItems, type OwnSupplement, type SupplementItem } fr
 type Result = { error?: string }
 const notes = (max: number) => z.string().trim().max(max).transform((s) => s || null)
 
-const Stack = z.object({ name: z.string().trim().min(1, "Give the set a name.").max(120), items: Items.min(1, "Add at least one supplement."), notes: notes(2000) })
-type StackInput = { name: string; items: SupplementItem[]; notes: string }
-
-export async function saveStack(id: string | null, input: StackInput): Promise<Result & { id?: string }> {
-  const parsed = Stack.safeParse(input)
-  if (!parsed.success) return { error: parsed.error.issues[0].message }
-  const { supabase, wsId } = await getScope()
-  const table = supabase.from("supplement_stacks")
-  const { data, error } = id
-    ? await table.update(parsed.data).eq("id", id).eq("workspace_id", wsId).select("id").maybeSingle()
-    : await table.insert({ ...parsed.data, workspace_id: wsId }).select("id").single()
-  if (error || !data) return { error: "Couldn't save the set. Please try again." }
-  revalidatePath("/nutrition", "layout")
-  return { id: data.id }
-}
-
-export async function deleteStack(id: string): Promise<Result> {
-  const { supabase, wsId } = await getScope()
-  const { error } = await supabase.from("supplement_stacks").delete().eq("id", id).eq("workspace_id", wsId)
-  if (error) return { error: "Couldn't delete the set. Please try again." }
-  revalidatePath("/nutrition", "layout")
-  return {}
-}
-
 /**
  * What one client takes. The same as their plan means they go back to following it. Taking the last one off clears it
  * all, their answer too, unless it's in their plan: then they need an empty list of their own.
@@ -58,7 +34,7 @@ const Own = z.object({
   link_url: z.union([z.literal("").transform(() => null), z.url({ protocol: /^https?$/, error: "The link should start with https://" }).max(2000)]),
 })
 
-/** Adds one of their own to the library, or changes it. Clients, plans and sets that have it keep the name they were given. */
+/** Adds one of their own to the library, or changes it. Clients and plans that have it keep the name they were given. */
 export async function saveOwn(id: string | null, input: { name: string; link_url: string }): Promise<Result & { own?: OwnSupplement }> {
   const parsed = Own.safeParse({ name: input.name, link_url: input.link_url.trim() })
   if (!parsed.success) return { error: parsed.error.issues[0].message }

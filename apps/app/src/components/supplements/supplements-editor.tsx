@@ -7,23 +7,25 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import type { Stack } from "@/lib/data/supplements"
+import type { SupplementTemplate } from "@/lib/data/supplements"
 import { needsLabel, supplementNotes } from "@/lib/supplement-nutrients"
 import { MOST, OFTEN, WHEN, type OwnSupplement, type SupplementItem } from "@/lib/supplements"
 import { DoseInput } from "./dose-input"
 import { LabelAmounts } from "./label-amounts"
 import { SupplementIcon } from "./supplement-icon"
+import { SupplementInfoDialog } from "./supplement-info"
 import { SupplementPicker } from "./supplement-picker"
 
-/** A list of supplements with the dose, how often and when for each. For a plan, a set or one client. */
-export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onStacks, bare = false }: {
+/** A list of supplements with the dose, how often and when for each. For a plan or one client. */
+export function SupplementsEditor({ items, onChange, own, uses, templates = [], onTemplates, bare = false }: {
   items: SupplementItem[]; onChange: (items: SupplementItem[]) => void; own: OwnSupplement[]; uses: Record<string, number>
-  /** Sets, offered in the picker too. */
-  stacks?: Stack[]; onStacks?: (stacks: Stack[]) => void
+  /** The coach's templates, offered in the picker too. */
+  templates?: SupplementTemplate[]; onTemplates?: (used: SupplementTemplate[]) => void
   /** Somewhere that already says what it's for, so it needs no more than the button when it's empty. */
   bare?: boolean
 }) {
   const [picking, setPicking] = useState(false)
+  const [about, setAbout] = useState<SupplementItem | null>(null)
   const [noting, setNoting] = useState<string[]>([])
   const set = (id: string, change: Partial<SupplementItem>) => onChange(items.map((i) => (i.id === id ? { ...i, ...change } : i)))
   const notes = supplementNotes(items)
@@ -38,7 +40,7 @@ export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onS
               <li key={i.id} className="grid gap-2.5 p-3">
                 <div className="flex items-center gap-2.5">
                   <SupplementIcon id={i.id} className="size-9" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{i.name}</span>
+                  <span className="min-w-0 flex-1 truncate"><button type="button" className="max-w-full truncate text-sm font-medium hover:underline" onClick={() => setAbout(i)}>{i.name}</button></span>
                   {i.note || noting.includes(i.id) ? null : (
                     <IconButton tip="Add a note" label={`Add a note to ${i.name}`} onClick={() => setNoting((n) => [...n, i.id])}><MessageSquarePlus /></IconButton>
                   )}
@@ -66,7 +68,8 @@ export function SupplementsEditor({ items, onChange, own, uses, stacks = [], onS
       ) : bare ? add : (
         <EmptyState icon={Pill} title="No supplements yet" size="compact" className="max-w-none rounded-xl border border-dashed border-hairline py-6" actions={add} />
       )}
-      {picking ? <SupplementPicker has={items} own={own} uses={uses} stacks={stacks} onClose={() => setPicking(false)} onAdd={(next, used) => { onChange(next); onStacks?.(used) }} /> : null}
+      {about ? <SupplementInfoDialog id={about.id} name={about.name} link={about.link} onClose={() => setAbout(null)} /> : null}
+      {picking ? <SupplementPicker has={items} own={own} uses={uses} templates={templates} onClose={() => setPicking(false)} onAdd={(next, used) => { onChange(next); onTemplates?.(used) }} /> : null}
     </div>
   )
 }

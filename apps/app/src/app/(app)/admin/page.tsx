@@ -9,10 +9,10 @@ import { InviteCoach, Waitlist } from "@/components/admin/waitlist"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getAdmin, getFeedback, getIdentityReviews, getQualificationReviews, type Account, type FeedbackItem } from "@/lib/data/admin"
 import { formatWhen } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { AdminSkeleton } from "@/components/skeletons/business"
 
 export const metadata: Metadata = { title: "Admin" }
 
@@ -27,7 +27,7 @@ type Tab = (typeof TABS)[number]["v"]
 
 export default function Page({ searchParams }: PageProps<"/admin">) {
   return (
-    <Suspense fallback={<><PageHeader title="Admin" /><div className="grid gap-2 px-4 py-4 sm:px-6"><Skeleton className="mb-2 h-9 w-72" />{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div></>}>
+    <Suspense fallback={<AdminSkeleton />}>
       <Admin searchParams={searchParams} />
     </Suspense>
   )

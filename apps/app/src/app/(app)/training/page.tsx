@@ -11,8 +11,8 @@ import { PlanShares, daysText } from "@/components/training/plan-shares"
 import { templateBalances } from "@/lib/data/balance"
 import { getOffers } from "@/lib/nav-meta"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { listProgramTemplates, listPrograms } from "@/lib/data/programs"
+import { CalloutSkeleton, PlansSkeleton, TemplatesSkeleton } from "@/components/skeletons/plans"
 
 export const metadata: Metadata = { title: "Training" }
 
@@ -25,9 +25,9 @@ export default function Page() {
     <>
       <PageHeader title="Training" actions={<Suspense fallback={<Button size="sm" disabled><Plus /> New plan</Button>}><NewProgramButton /></Suspense>} />
       <div className="grid gap-10 px-4 py-5 sm:px-6 sm:py-6">
-        <Suspense fallback={null}><Callout /></Suspense>
-        <Suspense fallback={<GridSkeleton />}><Programs /></Suspense>
-        <Suspense fallback={<GridSkeleton />}><Ready /></Suspense>
+        <Suspense fallback={<CalloutSkeleton area="training" />}><Callout /></Suspense>
+        <Suspense fallback={<PlansSkeleton />}><Programs /></Suspense>
+        <Suspense fallback={<TemplatesSkeleton />}><Ready /></Suspense>
       </div>
     </>
   )
@@ -70,13 +70,5 @@ function ProgramGrid({ items }: { items: Program[] }) {
         </PlanCard>
       ))}
     </PlanGrid>
-  )
-}
-
-function GridSkeleton() {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-      {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
-    </div>
   )
 }

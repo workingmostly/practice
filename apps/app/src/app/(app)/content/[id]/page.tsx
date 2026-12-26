@@ -2,16 +2,15 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { ContentDetail } from "@/components/content/content-detail"
-import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getContentItem } from "@/lib/data/content"
 import { slugOfId } from "@/lib/guides"
+import { ContentItemSkeleton } from "@/components/skeletons/content"
 
 export const metadata: Metadata = { title: "Content" }
 
 export default function Page({ params }: PageProps<"/content/[id]">) {
   return (
-    <Suspense fallback={<><PageHeader crumbs={[{ label: "Content", href: "/content" }]} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<ContentItemSkeleton />}>
       <Detail params={params} />
     </Suspense>
   )

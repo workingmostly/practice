@@ -4,13 +4,13 @@ import { notFound } from "next/navigation"
 import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
 import { PlanClients } from "@/components/programs/plan-clients"
 import { PlanEditor } from "@/components/nutrition/plan-editor"
-import { Skeleton } from "@/components/ui/skeleton"
 import { listReading } from "@/lib/data/content"
 import { listSupplements } from "@/lib/data/supplements"
 import { getPlan } from "@/lib/data/programs"
 import { getScope } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
 import { updatePlan } from "../actions"
+import { NutritionEditorSkeleton } from "@/components/skeletons/plans"
 
 export const metadata: Metadata = { title: "Nutrition plan" }
 
@@ -18,7 +18,7 @@ const CRUMBS = [{ label: "Nutrition", href: "/nutrition" }]
 
 export default function Page({ params }: PageProps<"/nutrition/[id]">) {
   return (
-    <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><NutritionEditorSkeleton clients /></PageBody></>}>
       <Plan params={params} />
     </Suspense>
   )

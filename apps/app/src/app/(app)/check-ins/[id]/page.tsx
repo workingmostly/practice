@@ -5,10 +5,10 @@ import { notFound } from "next/navigation"
 import { Video } from "lucide-react"
 import { CheckInEditor } from "@/components/check-ins/check-in-editor"
 import { ClientAvatar } from "@/components/clients/client-avatar"
-import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
+import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getCheckIn } from "@/lib/data/check-ins"
+import { CheckInSkeleton } from "@/components/skeletons/inbox-calendar"
 
 export const metadata: Metadata = { title: "Check-in" }
 
@@ -16,7 +16,7 @@ const CRUMBS = [{ label: "Calendar", href: "/calendar" }]
 
 export default function Page({ params }: PageProps<"/check-ins/[id]">) {
   return (
-    <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<CheckInSkeleton />}>
       <CheckIn params={params} />
     </Suspense>
   )

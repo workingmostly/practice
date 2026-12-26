@@ -7,12 +7,14 @@ import { PracticeCard } from "@/components/apps/practice-card"
 import { AppIcon } from "@/components/clients/client-avatar"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { StatusBadge } from "@/components/status-badge"
-import { Skeleton } from "@/components/ui/skeleton"
 import { APP_GUIDES } from "@/lib/app-guides"
 import { isSoon, nutritionAppsFor, trainingAppsFor } from "@/lib/clients"
 import { getScope } from "@/lib/dal"
 import { coachesNutrition, coachesTraining, toOffers } from "@/lib/offers"
 import { cn } from "@/lib/utils"
+import { AppsSkeleton } from "@/components/skeletons/business"
+import { PageTabs } from "@/components/page-tabs"
+import { APPS_TABS } from "@/lib/page-tabs"
 
 export const metadata: Metadata = { title: "Apps" }
 
@@ -35,13 +37,11 @@ type Kind = "training" | "nutrition"
  */
 export default function Page({ searchParams }: PageProps<"/apps">) {
   return (
-    <Suspense fallback={<><PageHeader title="Apps" /><PageBody className="max-w-5xl"><CardsSkeleton /></PageBody></>}>
+    <Suspense fallback={<AppsSkeleton />}>
       <Apps searchParams={searchParams} />
     </Suspense>
   )
 }
-
-const CardsSkeleton = () => <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
 
 type App = { value: string; label: string; icon: string | null; soon?: boolean; kind?: string }
 
@@ -49,12 +49,9 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
   const [{ supabase, wsId, workspace }, sp] = await Promise.all([getScope(), searchParams])
   const offers = toOffers(workspace.coaches)
   // Only the kinds of coaching the practice offers, training first.
-  const tabs = ([
-    { v: "training", l: "Training", show: coachesTraining(offers) },
-    { v: "nutrition", l: "Nutrition", show: coachesNutrition(offers) },
-  ] as const).filter((t) => t.show)
+  const tabs = APPS_TABS.filter((t) => (t.v === "training" ? coachesTraining(offers) : coachesNutrition(offers)))
   const wanted = sp.tab === "nutrition" ? "nutrition" : sp.tab === "training" ? "training" : null
-  const tab: Kind = tabs.find((t) => t.v === wanted)?.v ?? tabs[0]?.v ?? "training"
+  const tab = (tabs.find((t) => t.v === wanted)?.v ?? tabs[0]?.v ?? "training") as Kind
 
   const col = tab === "training" ? "training_app" : "nutrition_app"
   const { data } = await supabase.from("clients").select(`id, name, ${col}`).eq("workspace_id", wsId).neq("status", "archived")
@@ -70,18 +67,7 @@ async function Apps({ searchParams }: Pick<PageProps<"/apps">, "searchParams">) 
     <>
       <PageHeader title="Apps" description="The apps you and your clients train and log food in, and how Practice works with each.">
         {tabs.length > 1 ? (
-          <nav className="flex gap-5 overflow-x-auto px-4 sm:px-6">
-            {tabs.map((t) => (
-              <Link
-                key={t.v}
-                href={`/apps?tab=${t.v}`}
-                aria-current={tab === t.v ? "page" : undefined}
-                className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium whitespace-nowrap", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-              >
-                {t.l}
-              </Link>
-            ))}
-          </nav>
+          <PageTabs tabs={tabs} active={tab} />
         ) : null}
       </PageHeader>
       <PageBody className="grid max-w-5xl gap-10">

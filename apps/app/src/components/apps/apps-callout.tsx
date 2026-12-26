@@ -7,6 +7,7 @@ import { SupplementIcon } from "@/components/supplements/supplement-icon"
 import { FILL } from "@/components/training/plan-balance"
 import { Button } from "@/components/ui/button"
 import { coachesFood, type Area, type Offers } from "@/lib/offers"
+import { HIDDEN_CALLOUT } from "@/lib/layout-hints"
 import { DOTTED_PAPER } from "@/lib/paper"
 import { useHidden } from "@/lib/use-hidden"
 import { cn } from "@/lib/utils"
@@ -33,7 +34,7 @@ const kindOf = (area: Area, o: Offers): Kind => {
 
 /** At the top of Training and Nutrition: what the coach writes, arriving on their client's phone. It shows what they coach, and they can hide it. */
 export function AppsCallout({ area, offers }: { area: Area; offers: Offers }) {
-  const { shown, hide } = useHidden(`practice:apps-callout-hidden:${area}`)
+  const { shown, hide } = useHidden(`${HIDDEN_CALLOUT}${area}`)
   if (!shown) return null
   const kind = kindOf(area, offers)
   const c = COPY[kind]

@@ -20,7 +20,7 @@ export async function WorkspaceMenuServer({ compact = false }: { compact?: boole
 
 export function WorkspaceMenuSkeleton() {
   return (
-    <div className="flex items-center gap-2.5 p-1.5">
+    <div className="flex items-center gap-2.5 p-1">
       <Skeleton className="size-8 rounded-[9px]" />
       <Skeleton className="h-4 flex-1" />
     </div>

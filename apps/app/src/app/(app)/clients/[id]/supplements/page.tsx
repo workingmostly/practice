@@ -3,15 +3,15 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
 import { ClientSupplementsEditor } from "@/components/supplements/client-supplements-editor"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getClientSupplements, listSupplements } from "@/lib/data/supplements"
+import { ClientSupplementsSkeleton } from "@/components/skeletons/clients"
 
 export const metadata: Metadata = { title: "Supplements" }
 
 /** Choosing what one client takes. A page, so that picking from the library is the only thing that opens over it. */
 export default function Page({ params, searchParams }: PageProps<"/clients/[id]/supplements">) {
   return (
-    <Suspense fallback={<><PageHeader title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 max-w-2xl rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<><PageHeader title={<TitleSkeleton />} /><PageBody><ClientSupplementsSkeleton /></PageBody></>}>
       <Edit params={params} searchParams={searchParams} />
     </Suspense>
   )

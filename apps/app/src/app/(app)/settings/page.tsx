@@ -15,7 +15,6 @@ import { McpSetup } from "@/components/settings/mcp-setup"
 import { NotificationChoices, ThisDevice } from "@/components/notifications/notification-settings"
 import { StatusBadge } from "@/components/status-badge"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { nutritionAppsFor, trainingAppsFor, isSoon } from "@/lib/clients"
 import { getScope, getUser } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
@@ -24,30 +23,20 @@ import { googleConfigured } from "@/lib/google"
 import { GoogleResult } from "@/components/integrations/google-result"
 import { env } from "@/lib/env"
 import { formatDay } from "@/lib/format"
-import { cn } from "@/lib/utils"
 import { toSettings } from "@/lib/notifications"
 import { hasDevices, pushConfigured } from "@/lib/notify"
 import { toOffers, type Offers } from "@/lib/offers"
 import { savedTheme } from "@/lib/profile-theme"
 import { defaultWaiver, type Question } from "@/lib/waivers"
+import { SettingsSkeleton, SettingsTabSkeleton } from "@/components/skeletons/settings"
+import { PageTabs } from "@/components/page-tabs"
+import { SETTINGS_TABS } from "@/lib/page-tabs"
 
 export const metadata: Metadata = { title: "Settings" }
 
-/** Settings in seven tabs, so each is short: the practice itself, what to be told about, the waiver clients sign, what it pays for Practice, apps it's connected to, AI assistants, and data. */
-const TABS = [
-  { v: "general", l: "General" },
-  { v: "notifications", l: "Notifications" },
-  { v: "waiver", l: "Waiver" },
-  { v: "subscription", l: "Subscription" },
-  { v: "connections", l: "Connections" },
-  { v: "ai", l: "AI assistants" },
-  { v: "data", l: "Data and account" },
-] as const
-type Tab = (typeof TABS)[number]["v"]
-
 export default function Page({ searchParams }: PageProps<"/settings">) {
   return (
-    <Suspense fallback={<><PageHeader title="Settings" /><PageBody className="max-w-3xl"><Skeleton className="h-64 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<SettingsSkeleton />}>
       <Settings searchParams={searchParams} />
     </Suspense>
   )
@@ -55,25 +44,14 @@ export default function Page({ searchParams }: PageProps<"/settings">) {
 
 async function Settings({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
   const t = (await searchParams).tab
-  const tab: Tab = TABS.some((x) => x.v === t) ? (t as Tab) : "general"
+  const tab = SETTINGS_TABS.find((x) => x.v === t)?.v ?? "general"
   return (
     <>
       <PageHeader title="Settings">
-        <nav className="flex gap-5 overflow-x-auto px-4 sm:px-6">
-          {TABS.map((x) => (
-            <Link
-              key={x.v}
-              href={x.v === "general" ? "/settings" : `/settings?tab=${x.v}`}
-              aria-current={tab === x.v ? "page" : undefined}
-              className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium whitespace-nowrap", tab === x.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
-            >
-              {x.l}
-            </Link>
-          ))}
-        </nav>
+        <PageTabs tabs={SETTINGS_TABS} active={tab} />
       </PageHeader>
       <PageBody className="max-w-3xl">
-        <Suspense key={tab} fallback={<div className="grid gap-6"><Skeleton className="h-64 rounded-xl" /><Skeleton className="h-40 rounded-xl" /></div>}>
+        <Suspense key={tab} fallback={<SettingsTabSkeleton tab={tab} />}>
           {tab === "general" ? <General /> : tab === "notifications" ? <Notifications /> : tab === "waiver" ? <Waiver /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
         </Suspense>
       </PageBody>

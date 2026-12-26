@@ -10,7 +10,6 @@ import { SubscriptionsView, type Subscription } from "@/components/billing/subsc
 import { StatRow, StatTile } from "@/components/billing/stat-tile"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getScope } from "@/lib/dal"
 import { formatDay, formatMoney, periodStarts } from "@/lib/format"
 import type { BankDetails } from "@/lib/banks"
@@ -22,7 +21,9 @@ import { payLink } from "@/lib/pay"
 import { toReminder } from "@/lib/reminders"
 import { stripeConfigured } from "@/lib/stripe"
 import { issueDuePayments } from "@/lib/subscriptions"
-import { cn } from "@/lib/utils"
+import { BillingSkeleton } from "@/components/skeletons/business"
+import { PageTabs } from "@/components/page-tabs"
+import { BILLING_TABS } from "@/lib/page-tabs"
 
 export const metadata: Metadata = { title: "Billing" }
 
@@ -32,17 +33,11 @@ export const metadata: Metadata = { title: "Billing" }
  * can pay (Stripe and bank transfer). Payment methods only show on Payments while they still need
  * setting up.
  */
-const TABS = [
-  { v: "payments", l: "Payments", href: "/billing" },
-  { v: "subscriptions", l: "Subscriptions", href: "/billing?tab=subscriptions" },
-  { v: "services", l: "Services", href: "/billing?tab=services" },
-  { v: "methods", l: "Payment methods", href: "/billing?tab=methods" },
-] as const
-type Tab = (typeof TABS)[number]["v"]
+type Tab = "payments" | "subscriptions" | "services" | "methods"
 
 export default function Page({ searchParams }: PageProps<"/billing">) {
   return (
-    <Suspense fallback={<><PageHeader title="Billing" /><div className="grid gap-3 p-6"><Skeleton className="h-24 rounded-xl" /><Skeleton className="h-64 rounded-xl" /></div></>}>
+    <Suspense fallback={<BillingSkeleton />}>
       <Billing searchParams={searchParams} />
     </Suspense>
   )
@@ -51,7 +46,7 @@ export default function Page({ searchParams }: PageProps<"/billing">) {
 async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["searchParams"] }) {
   const sp = await searchParams
   // Coming back from Stripe goes to Payment methods, where its status is.
-  const tab: Tab = sp.stripe ? "methods" : TABS.some((t) => t.v === sp.tab) ? (sp.tab as Tab) : "payments"
+  const tab: Tab = sp.stripe ? "methods" : BILLING_TABS.some((t) => t.v === sp.tab) ? (sp.tab as Tab) : "payments"
   const { supabase, wsId, workspace } = await getScope()
   const [{ data: services }, { data: acct }, { data: bankRow }] = await Promise.all([
     supabase.from("services").select("id, name, description, price_pence, billing_interval, published").eq("workspace_id", wsId).order("position"),
@@ -68,13 +63,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/billing">["
   return (
     <>
       <PageHeader title="Billing" description="What you're paid, who's subscribed, what you sell and how clients pay you.">
-        <nav className="flex gap-5 overflow-x-auto px-4 sm:px-6">
-          {TABS.map((t) => (
-            <Link key={t.v} href={t.href} className={cn("-mb-px border-b-2 py-2.5 text-sm font-medium whitespace-nowrap", tab === t.v ? "border-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-              {t.l}
-            </Link>
-          ))}
-        </nav>
+        <PageTabs tabs={BILLING_TABS} active={tab} />
       </PageHeader>
 
       {tab === "services" ? (

@@ -3,15 +3,14 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { ContentDetail } from "@/components/content/content-detail"
 import { GuideArticle } from "@/components/content/guide-article"
-import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getGuideItem } from "@/lib/data/content"
+import { ContentItemSkeleton } from "@/components/skeletons/content"
 
 export const metadata: Metadata = { title: "Practice guide" }
 
 export default function Page({ params }: PageProps<"/content/guides/[slug]">) {
   return (
-    <Suspense fallback={<><PageHeader crumbs={[{ label: "Content", href: "/content" }]} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<ContentItemSkeleton kind="guide" />}>
       <Detail params={params} />
     </Suspense>
   )

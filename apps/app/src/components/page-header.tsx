@@ -55,5 +55,5 @@ export function PageBody({ children, className }: { children: React.ReactNode; c
 
 /** A placeholder for a page title that's still loading (inline, so it can sit in the heading). */
 export function TitleSkeleton() {
-  return <span className="inline-block h-5 w-32 animate-pulse rounded-md bg-muted align-middle" />
+  return <span className="inline-block h-5 w-32 animate-pulse motion-reduce:animate-none rounded-md bg-foreground/[0.07] dark:bg-foreground/10 align-middle" />
 }

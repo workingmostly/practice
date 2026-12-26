@@ -1,13 +1,13 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { PageBody, PageHeader, TitleSkeleton } from "@/components/page-header"
+import { PageBody, PageHeader } from "@/components/page-header"
 import { ProgramEditor } from "@/components/training/program-editor"
 import { toPlanDays } from "@/lib/exercises/convert"
 import { EXERCISES } from "@/lib/exercises/library"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getProgram } from "@/lib/data/programs"
 import { getOffers } from "@/lib/nav-meta"
+import { TrainingPlanSkeleton } from "@/components/skeletons/plans"
 
 export const metadata: Metadata = { title: "Training plan" }
 
@@ -15,7 +15,7 @@ const CRUMBS = [{ label: "Training", href: "/training" }]
 
 export default function Page({ params }: PageProps<"/training/[id]">) {
   return (
-    <Suspense fallback={<><PageHeader crumbs={CRUMBS} title={<TitleSkeleton />} /><PageBody><Skeleton className="h-96 rounded-xl" /></PageBody></>}>
+    <Suspense fallback={<TrainingPlanSkeleton />}>
       <Builder params={params} />
     </Suspense>
   )

@@ -100,18 +100,8 @@ function render(md, from) {
 const svg = (paths, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
 const SEARCH = '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>'
 const CHEVRON = '<path d="m9 18 6-6-6-6"/>'
-const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'
-const MOON = '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>'
 const ARROW = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'
 const searchBox = (big) => `<form class="hs${big ? " hs--big" : ""}" role="search" data-help-search><label class="sr" for="q">Search the help centre</label>${svg(SEARCH, 18)}<input id="q" type="search" placeholder="Search for help" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="q-list" aria-autocomplete="list"><div class="hs__list" id="q-list" role="listbox" aria-label="Results" hidden></div></form>`
-
-// Light, dark or system: whatever they've picked in the app, which leaves it in the "practice-theme" cookie
-// (components/theme-provider.tsx there; no cookie means System). The menu at the top picks something else for the
-// help centre, kept as "pick:what the app had then", so changing it in the app later brings the two back together.
-const THEME = `(function(){var d=document.documentElement,q=matchMedia("(prefers-color-scheme: dark)");function app(){return(document.cookie.match(/(?:^|; )practice-theme=(dark|light)/)||[])[1]||"system"}function choice(){var a=app(),p=[];try{p=(localStorage.getItem("theme")||"").split(":")}catch(e){}return/^(system|light|dark)$/.test(p[0])&&(p[1]||"system")===a?p[0]:a}function paint(c){d.dataset.theme=c!=="system"?c:q.matches?"dark":"light";var m=document.querySelector("meta[name=theme-color]");if(m)m.content=d.dataset.theme==="dark"?"#1A1918":"#F4F2EE"}function set(){paint(choice())}set();q.addEventListener("change",set);addEventListener("storage",set);addEventListener("pageshow",set);document.addEventListener("visibilitychange",set);window.helpTheme=choice;window.setHelpTheme=function(t){try{t===app()?localStorage.removeItem("theme"):localStorage.setItem("theme",t+":"+app())}catch(e){}paint(t)}})()`
-
-const SYSTEM = '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>'
-const THEME_MENU = `<div class="theme" data-theme-menu><button class="theme__btn" type="button" aria-label="Theme" title="Theme" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu">${svg(SUN, 18)}${svg(MOON, 18)}</button><div class="theme__menu" id="theme-menu" role="menu" aria-label="Theme" hidden>${[["system", "System", SYSTEM], ["light", "Light", SUN], ["dark", "Dark", MOON]].map(([v, l, i]) => `<button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-theme-pick="${v}">${svg(i, 16)}${l}${svg('<path d="M20 6 9 17l-5-5"/>', 16)}</button>`).join("")}</div></div>`
 
 const page = ({ title, summary, url, cls, main }) => `<!DOCTYPE html>
 <html lang="en-GB">
@@ -123,7 +113,7 @@ const page = ({ title, summary, url, cls, main }) => `<!DOCTYPE html>
 <meta name="description" content="${esc(summary).replace(/"/g, "&quot;")}">
 ${ROBOTS}
 <meta name="theme-color" content="#F4F2EE">
-<script>${THEME}</script>
+<script src="/theme.js?v=${VERSION}"></script>
 <link rel="canonical" href="https://www.ourpractice.co${url}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Practice">
@@ -149,7 +139,7 @@ ${ROBOTS}
 <header class="nav"><div class="nav__in">
   <span class="help__brand"><a class="brand" href="/"><svg width="26" height="20" aria-hidden="true"><use href="#logo"/></svg>Practice</a><a class="help__name" href="/help/">Help centre</a></span>
   ${cls === "help--home" ? "" : searchBox()}
-  <div class="nav__cta">${THEME_MENU}<a class="btn btn--sm btn--line" href="${APP}/home">Open Practice</a></div>
+  <div class="nav__cta"><div class="theme" data-theme-menu></div><a class="btn btn--sm btn--line" href="${APP}/home">Open Practice</a></div>
 </div></header>
 ${main}
 <footer class="help__foot"><p>© 2026 Practice. All rights reserved.</p><p class="foot__made"><a href="/help/">Help centre</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/cookies.html">Cookies</a></p></footer>

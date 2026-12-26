@@ -13,7 +13,6 @@ import { CopyProfileLink } from "@/components/home/copy-profile-link"
 import { InstallNudge } from "@/components/install/install-guide"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { listClients } from "@/lib/data/clients"
 import { getHome, type HomeData } from "@/lib/data/home"
 import { getPlan } from "@/lib/data/plan"
@@ -26,6 +25,8 @@ import { formatMoney } from "@/lib/format"
 import type { Trend } from "@/lib/trends"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/components/empty-state"
+import { RememberSetup } from "@/components/home/remember-setup"
+import { HomeSkeleton } from "@/components/skeletons/home"
 
 export const metadata: Metadata = { title: "Home" }
 
@@ -50,7 +51,8 @@ async function Home() {
         title={data.greeting}
         actions={<Button size="sm" asChild><Link href="/clients?new=1"><Plus /> Add client</Link></Button>}
       />
-      <PageBody className="grid gap-6">
+      <PageBody className="grid grid-cols-1 gap-6">
+        <RememberSetup setup={setupLeft.length ? "setup" : extrasDone < data.extras.length ? "extras" : "none"} />
         <PlanAlert plan={plan} />
         {workspace.founder ? <FounderThanks practice={workspace.id}><InstallNudge /></FounderThanks> : <InstallNudge />}
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -74,7 +76,7 @@ async function Home() {
           <OptionalSetup practice={workspace.id} done={extrasDone} total={data.extras.length} meter={<ProgressRing value={Math.round((extrasDone / data.extras.length) * 100)} />}><SetupCards items={data.extras} className="sm:grid-cols-3" /></OptionalSetup>
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <Card title="Coming up" action={<Link href="/calendar" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">Calendar <ArrowRight className="size-3.5" /></Link>}>
             {data.upcoming.length ? (
               <ul className="divide-y divide-hairline">
@@ -315,17 +317,5 @@ function ProgressRing({ value }: { value: number }) {
       </svg>
       <span className="text-[11px] font-semibold tabular-nums">{value}%</span>
     </div>
-  )
-}
-
-function HomeSkeleton() {
-  return (
-    <>
-      <PageHeader title="Home" />
-      <PageBody className="grid gap-6">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
-        <Skeleton className="h-64 rounded-xl" />
-      </PageBody>
-    </>
   )
 }

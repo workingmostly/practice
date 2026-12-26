@@ -23,17 +23,6 @@ html[data-theme=dark] .draw__bar-top > i { background: #45413C; }
 html[data-theme=dark] .draw__icon--letters { background: #45413C; }
 html[data-theme=dark] .draw__file i { background: #20372A; color: #8FD3A8; }
 html[data-theme=dark] .in-light, html:not([data-theme=dark]) .in-dark { display: none; }
-.theme { position: relative; }
-.theme__btn { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--grey); }
-.theme__btn:hover, .theme__btn[aria-expanded=true] { background: var(--paper); color: var(--ink); }
-html:not([data-theme=dark]) .theme__btn svg + svg, html[data-theme=dark] .theme__btn svg:first-child { display: none; }
-.theme__menu { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 156px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: var(--win-shadow); }
-.theme__menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 9px; border-radius: 8px; font-size: 14px; color: var(--ink); }
-.theme__menu button:hover, .theme__menu button:focus-visible { background: var(--paper); outline: none; }
-.theme__menu svg { color: var(--grey); }
-.theme__menu svg + svg { margin-left: auto; color: var(--ink); }
-.theme__menu [aria-checked=false] svg + svg { visibility: hidden; }
-
 .help { background: var(--bg); }
 .help::before { display: none; }
 .help .nav { background: var(--bg); }

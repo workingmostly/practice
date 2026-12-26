@@ -1,18 +1,18 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { Plus, Users } from "lucide-react"
+import { Plus, Upload, Users } from "lucide-react"
 import { AddClient } from "@/components/clients/add-client"
 import { ClientPanel, OpeningPanel } from "@/components/clients/client-panel"
 import { ClientsTable } from "@/components/clients/clients-table"
 import { EmptyState } from "@/components/empty-state"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getClientDetail, listAssignables, listClients } from "@/lib/data/clients"
 import { getPlan } from "@/lib/data/plan"
 import { PlanNotice, PlanUsage } from "@/components/plan/plan-strip"
 import { getWorkspace } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
+import { ClientsSkeleton } from "@/components/skeletons/clients"
 
 export const metadata: Metadata = { title: "Clients" }
 
@@ -31,7 +31,7 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
         actions={
           <>
             <Suspense fallback={null}><Usage /></Suspense>
-            <Suspense fallback={<Button size="sm" disabled><Plus /> Add client</Button>}>
+            <Suspense fallback={<><Button size="sm" variant="outline" disabled><Upload /> <span className="hidden sm:inline">Import</span></Button><Button size="sm" disabled><Plus /> Add client</Button></>}>
               <AddClientButton />
             </Suspense>
           </>
@@ -40,7 +40,7 @@ export default function Page({ searchParams }: PageProps<"/clients">) {
       <Suspense fallback={null}>
         <Notice />
       </Suspense>
-      <Suspense fallback={<ListSkeleton />}>
+      <Suspense fallback={<ClientsSkeleton />}>
         <ClientsList />
       </Suspense>
     </>
@@ -80,13 +80,4 @@ async function Panel({ searchParams }: { searchParams: PageProps<"/clients">["se
   const detail = await getClientDetail(id)
   if (!detail) return null
   return <ClientPanel key={id} detail={detail} />
-}
-
-function ListSkeleton() {
-  return (
-    <div className="grid gap-2 px-4 py-4 sm:px-6">
-      <Skeleton className="mb-2 h-9 w-72" />
-      {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}
-    </div>
-  )
 }

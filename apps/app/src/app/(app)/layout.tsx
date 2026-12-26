@@ -3,6 +3,7 @@ import { FeedbackHost } from "@/components/feedback/feedback-dialog"
 import { NotifyPromptServer } from "@/components/notifications/notify-prompt-server"
 import { Suspense } from "react"
 import { getPlan } from "@/lib/data/plan"
+import { LAYOUT_HINTS_SCRIPT } from "@/lib/layout-hints"
 import { getNavMeta, getOffers, hasAiApp } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
 import { FeatureCard } from "@/components/shell/feature-card"
@@ -29,6 +30,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <AppTheme><PaletteProvider>
+      <script dangerouslySetInnerHTML={{ __html: LAYOUT_HINTS_SCRIPT }} />
       <div className="flex h-dvh overflow-hidden bg-sidebar">
         <SidebarFrame
           menu={

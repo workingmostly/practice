@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 import { toast } from "sonner"
+import { readLayoutHints } from "@/lib/layout-hints"
 
 const EVENT = "practice:hidden"
 const subscribe = (cb: () => void) => {
@@ -19,6 +20,7 @@ export function useHidden(key: string) {
   const set = (hidden: boolean) => {
     if (hidden) localStorage.setItem(key, "1")
     else localStorage.removeItem(key)
+    readLayoutHints()
     window.dispatchEvent(new Event(EVENT))
   }
   const hide = () => {

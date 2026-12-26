@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { SupplementsEditor } from "@/components/supplements/supplements-editor"
 import { deletePlan, duplicatePlan, type FormState } from "@/app/(app)/nutrition/actions"
 import type { Reading } from "@/lib/data/content"
-import type { Stack } from "@/lib/data/supplements"
+import type { SupplementTemplate } from "@/lib/data/supplements"
 import type { NutritionTemplate } from "@/lib/nutrition-templates"
 import { draftExtras, draftForm, toDraft, type PlanDraft } from "@/lib/plan-draft"
 import { coachesFood, type Offers } from "@/lib/offers"
@@ -29,14 +29,14 @@ import { PlanParts } from "./plan-parts"
 import { PlanTargets } from "./plan-targets"
 
 /** Writes a nutrition plan, laid out like the training builder: its name and saving on top, and the client's phone beside it. */
-export function PlanEditor({ action, plan, template, set, library, supplements, practice, offers, aside }: {
+export function PlanEditor({ action, plan, template, start, library, supplements, practice, offers, aside }: {
   action: (s: FormState, f: FormData) => Promise<FormState>
   plan?: Tables<"nutrition_plans">
   /** One of ours that a new plan starts from. */
   template?: NutritionTemplate
-  /** A supplement set that a new plan starts from. */
-  set?: Stack
-  supplements: { stacks: Stack[]; own: OwnSupplement[]; uses: Record<string, number> }
+  /** What else a new plan starts with: supplements, or everything in one of their own templates. */
+  start?: Partial<PlanDraft>
+  supplements: { templates: SupplementTemplate[]; own: OwnSupplement[]; uses: Record<string, number> }
   /** What a plan can point clients to read. */
   library: Reading
   practice: { name: string; accent: string }
@@ -48,9 +48,9 @@ export function PlanEditor({ action, plan, template, set, library, supplements, 
   // Without food there's nothing to log, so a new plan starts with no diary.
   const food = coachesFood(offers)
   const blank = useCallback(() => {
-    const x = toDraft(undefined, template, set && { name: set.name, notes: set.notes ?? "", supplements: set.items, no_diary: true })
-    return food || template ? x : { ...x, no_diary: true }
-  }, [template, set, food])
+    const x = toDraft(undefined, template, start)
+    return food || template || start ? x : { ...x, no_diary: true }
+  }, [template, start, food])
   const [d, setD] = useState(() => (plan ? toDraft(plan) : blank()))
   // Worked out once, so taking the last thing out of a part doesn't take the part away too.
   const [has] = useState(() => {
@@ -129,7 +129,7 @@ export function PlanEditor({ action, plan, template, set, library, supplements, 
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <div className="grid min-w-48 flex-1 gap-1">
             <Label htmlFor="p-name" className="text-xs text-muted-foreground">Name</Label>
-            <Input ref={nameRef} id="p-name" value={d.name} onChange={(e) => edit({ name: e.target.value })} maxLength={120} placeholder="Cut: 2,000 kcal" autoFocus={!plan && !template && !set} className="h-9" />
+            <Input ref={nameRef} id="p-name" value={d.name} onChange={(e) => edit({ name: e.target.value })} maxLength={120} placeholder="Cut: 2,000 kcal" autoFocus={!plan && !template && !start} className="h-9" />
           </div>
           <div className="ml-auto flex items-center gap-2">
             {plan ? <span className="hidden text-sm text-muted-foreground sm:inline">{saving ? "Saving…" : dirty ? "Unsaved changes" : "Saved"}</span> : null}
@@ -170,10 +170,10 @@ export function PlanEditor({ action, plan, template, set, library, supplements, 
 
             {has.supplements ? <section aria-labelledby="supplements" className="rounded-xl border border-hairline p-4 sm:p-5">
               <h2 id="supplements" className="text-sm font-semibold">Supplements</h2>
-              <p className="mt-0.5 mb-3 text-sm text-pretty text-muted-foreground">{d.supplements.length ? "For minerals, enter the amount of the mineral itself, not the weight of the tablet." : "Optional. Add them one at a time, or use one of your sets."}</p>
+              <p className="mt-0.5 mb-3 text-sm text-pretty text-muted-foreground">{d.supplements.length ? "For minerals, enter the amount of the mineral itself, not the weight of the tablet." : "Optional. Add them one at a time, or everything from one of your templates."}</p>
               <SupplementsEditor
                 bare items={d.supplements} onChange={(items) => edit({ supplements: items })} {...supplements}
-                onStacks={(used) => { if (used.some((s) => s.notes)) setD((x) => ({ ...x, notes: used.reduce((all, s) => addNotes(all || null, s.notes) ?? "", x.notes) })) }}
+                onTemplates={(used) => { if (used.some((s) => s.notes)) setD((x) => ({ ...x, notes: used.reduce((all, s) => addNotes(all || null, s.notes) ?? "", x.notes) })) }}
               />
             </section> : null}
 

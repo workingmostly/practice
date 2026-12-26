@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { getScope } from "@/lib/dal"
+import { SourcesSkeleton } from "@/components/skeletons/inbox-calendar"
 
 export const metadata: Metadata = { title: "Inbox sources" }
 
@@ -14,7 +14,7 @@ export default function Page() {
       <PageHeader crumbs={[{ label: "Inbox", href: "/inbox" }]} title="Sources" />
       <PageBody className="max-w-2xl">
         <h2 className="text-lg font-semibold">Where your Inbox collects from</h2>
-        <Suspense fallback={<Skeleton className="mt-6 h-72 rounded-xl" />}>
+        <Suspense fallback={<SourcesSkeleton />}>
           <Sources />
         </Suspense>
       </PageBody>

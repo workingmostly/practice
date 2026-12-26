@@ -105,7 +105,7 @@ struct SubscriptionScreen: View {
     private func cardLine(_ s: Subscription) -> String {
         if s.pastDue == true { return "Your last payment failed" }
         if s.card == nil { return "Add one now, or when you go Pro" }
-        if let day = s.renewsOn, let cost = s.seats?.cost { return "Next bill: \(money(cost, "GBP")) on \(day)" }
+        if let day = s.renewsOn, let cost = s.seats?.due ?? s.seats?.cost { return "Next bill: \(money(cost, "GBP")) on \(day)" }
         return s.endsOn != nil ? "You won’t be charged again" : "Nothing to pay for now"
     }
     private func leaving(_ s: Subscription) -> String {

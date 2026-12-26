@@ -48,6 +48,17 @@ const TABS: Record<string, React.ReactNode> = {
       <div className="grid gap-4"><h2 className="font-semibold">Invoices</h2><Box><div className="px-5 py-3"><Line className="w-28" /></div></Box></div>
     </div>
   ),
+  referrals: (
+    <Section title="Refer a coach">
+      <Box>
+        <div className="grid gap-2 p-4 sm:p-5"><p className="text-sm font-medium">Your link</p><div className="flex gap-2"><Skeleton className="h-9 flex-1" /><Skeleton className="h-9 w-24" /></div><Line className="w-72" /></div>
+        <div className="grid gap-6 p-4 sm:p-5">
+          <div className="grid gap-2.5"><Line className="w-52" /><div className="grid grid-cols-3 gap-1">{times(3, (i) => <Skeleton key={i} className="h-1.5 rounded-full" />)}</div><Line className="w-72" /></div>
+          <div className="flex gap-10 sm:gap-14">{["Signed up", "Gone Pro", "Earned"].map((l) => <div key={l}><p className="text-sm text-muted-foreground">{l}</p><div className="mt-1"><Line size="xl" className="w-10" /></div></div>)}</div>
+        </div>
+      </Box>
+    </Section>
+  ),
   connections: (
     <div className="grid gap-10">
       <Section title="Business"><Box>{times(4, (i) => <div key={i} className="flex items-center gap-3 px-4 py-3"><Skeleton className="size-8" /><div className="flex-1"><Line size="base" className={vary(i, "w-44", "w-28", "w-36")} /><Line className="w-80" /></div><Btn /></div>)}</Box></Section>

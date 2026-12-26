@@ -19,6 +19,6 @@ export const TOPICS = [
   { name: "Content and waivers", about: "Share videos and guides, and get waivers signed", icon: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
     articles: ["share-content", "set-up-a-waiver", "review-a-waiver"] },
   { name: "Your account", about: "Pro, notifications, AI and your data", icon: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
-    articles: ["free-and-pro", "notifications", "ai-assistants", "export-or-delete", "get-help"] },
+    articles: ["free-and-pro", "refer-a-coach", "notifications", "ai-assistants", "export-or-delete", "get-help"] },
 ]
 export const POPULAR = ["switch-to-practice", "import-clients", "add-clients", "build-a-training-plan", "request-a-payment", "free-and-pro"]

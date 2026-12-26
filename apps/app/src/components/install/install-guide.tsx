@@ -37,7 +37,7 @@ type Env = { platform: Platform; standalone: boolean; browser: Browser; legacySa
 
 const SERVER_ENV: Env = { platform: "desktop", standalone: false, browser: "chrome", legacySafari: false }
 let cachedEnv: Env | null = null
-function readEnv(): Env {
+export function readEnv(): Env {
   if (cachedEnv) return cachedEnv
   const ua = navigator.userAgent
   // iPads ask for the desktop site, so they say "Macintosh": tell them apart by touch.
@@ -256,7 +256,7 @@ function Guide({ onDone }: { onDone: () => void }) {
   )
 }
 
-function Header({ title, detail }: { title: string; detail: string }) {
+export function Header({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="flex items-start gap-3.5 px-6 pt-6 pb-4">
       <img src="/apple-icon.png" alt="" className="size-12 shrink-0 rounded-[12px] shadow-sm ring-1 ring-black/5" />
@@ -271,17 +271,28 @@ function Header({ title, detail }: { title: string; detail: string }) {
 /** The address the QR code opens: this app, on the phone, with the guide waiting. */
 const phoneLink = () => `${window.location.origin}/home?${INSTALL_PARAM}=1`
 
+/** A code to scan on a computer's screen, to carry on on a phone. */
+export function QrCode({ value, label }: { value: string; label: string }) {
+  const [svg, setSvg] = useState<string | null>(null)
+  useEffect(() => {
+    QRCode.toString(value, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } }).then(setSvg)
+  }, [value])
+  return (
+    <div className="shrink-0 rounded-xl bg-white p-3 ring-1 ring-black/10">
+      {svg ? (
+        <div className="size-36 [&_svg]:block [&_svg]:size-full" role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: svg }} />
+      ) : <div className="size-36 animate-pulse rounded bg-muted" />}
+    </div>
+  )
+}
+
 /**
  * On a computer: scan the code to carry on on the phone, where the guide opens by itself. The steps
  * are still here for anyone who'd rather read them first.
  */
 function OnComputer({ onDone }: { onDone: () => void }) {
-  const [svg, setSvg] = useState<string | null>(null)
   const [steps, setSteps] = useState<"ios" | "android" | null>(null)
   const host = window.location.host
-  useEffect(() => {
-    QRCode.toString(phoneLink(), { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#111111", light: "#ffffff" } }).then(setSvg)
-  }, [])
 
   if (steps) {
     return (
@@ -304,11 +315,7 @@ function OnComputer({ onDone }: { onDone: () => void }) {
     <>
       <Header title="Put Practice on your phone" detail="Have it on your Home Screen, one tap away, like any other app." />
       <div className="flex flex-col items-center gap-5 px-6 pb-2 sm:flex-row sm:items-start">
-        <div className="shrink-0 rounded-xl bg-white p-3 ring-1 ring-black/10">
-          {svg ? (
-            <div className="size-36 [&_svg]:block [&_svg]:size-full" role="img" aria-label="QR code that opens Practice on your phone" dangerouslySetInnerHTML={{ __html: svg }} />
-          ) : <div className="size-36 animate-pulse rounded bg-muted" />}
-        </div>
+        <QrCode value={phoneLink()} label="QR code that opens Practice on your phone" />
         <ol className="grid gap-3.5 text-sm">
           <PhoneStep icon={Camera} title="Scan with your phone’s camera">Point it at the code and tap the link that appears.</PhoneStep>
           <PhoneStep icon={LogIn} title="Sign in">The same way you sign in here.</PhoneStep>
@@ -327,7 +334,7 @@ function OnComputer({ onDone }: { onDone: () => void }) {
   )
 }
 
-function PhoneStep({ icon: Icon, title, children }: { icon: typeof Camera; title: string; children: React.ReactNode }) {
+export function PhoneStep({ icon: Icon, title, children }: { icon: typeof Camera; title: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
       <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-hairline bg-muted text-muted-foreground"><Icon className="size-4" /></span>

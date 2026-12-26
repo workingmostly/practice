@@ -6,9 +6,10 @@ import { cardConfigured } from "@/lib/checkout"
 import { getScope } from "@/lib/dal"
 import { getPlan } from "@/lib/data/plan"
 import { formatDay } from "@/lib/format"
-import { CAP_PENCE, cardName, LEAST_SEATS, planCost, planProblem, pounds, roomFor, seatsLine, type Plan } from "@/lib/plan"
+import { CAP_PENCE, cardName, LEAST_SEATS, nextBill, planCost, planProblem, pounds, roomFor, seatsLine, type Plan } from "@/lib/plan"
 import { planBills, refreshPlan } from "@/lib/practice-billing"
 import { ClimateLink } from "./climate-note"
+import { Figure } from "./figure"
 import { PaymentCard } from "./payment-card"
 import { AddSeatsButton, CancelPlan, KeepPlan, PortalButton, RemoveSeatsButton } from "./plan-buttons"
 import { ProBadge } from "./pro-badge"
@@ -29,6 +30,7 @@ export async function PlanPage() {
   const room = roomFor(plan.active, plan.reserved, plan.free)
   const empty = plan.live ? room - Math.max(plan.active, plan.free + LEAST_SEATS) : 0
   const cost = plan.live ? planCost(plan.active, plan.reserved, plan.free) : 0
+  const next = nextBill(cost, plan.credit)
   return (
     <div className="grid gap-8">
       <div className="grid gap-3 md:grid-cols-[1.5fr_1fr]">
@@ -59,7 +61,7 @@ export async function PlanPage() {
         </div>
         {plan.live ? <div className="mt-auto border-t border-hairline px-4 py-3 sm:px-5"><ClimateLink /></div> : null}
       </section>
-      <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(cost)} on ${day(plan.renewsOn)}` : null} />
+      <PaymentMethod plan={plan} next={plan.live && plan.renewsOn && !plan.endsOn ? `Next bill: ${pounds(next.due)} on ${day(plan.renewsOn)}${next.off ? `, after ${pounds(next.off)} off` : ""}` : null} />
       </div>
 
       {plan.live ? <ProBenefits plan={plan} /> : <ProCard free={plan.free} action={plan.owner ? <AddSeatsButton plan={plan} /> : null} />}
@@ -124,17 +126,6 @@ function PaymentMethod({ plan, next }: { plan: Plan; next: string | null }) {
         <Link href="/billing?tab=methods" className="underline underline-offset-2">Billing</Link>.
       </p>
     </section>
-  )
-}
-
-function Figure({ label, value, of }: { label: string; value: string; of?: number }) {
-  return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
-        {value}{of === undefined ? null : <span className="text-base font-normal tracking-normal text-muted-foreground"> of {of}</span>}
-      </dd>
-    </div>
   )
 }
 

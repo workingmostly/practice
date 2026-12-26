@@ -8,6 +8,7 @@ import { WaiverSettings } from "@/components/waivers/waiver-settings"
 import { AddSeatsButton } from "@/components/plan/plan-buttons"
 import { PlanPage } from "@/components/plan/plan-page"
 import { ProBadge } from "@/components/plan/pro-badge"
+import { ReferralsPage } from "@/components/referrals/referrals-page"
 import { BusinessForm } from "@/components/settings/business-form"
 import { PracticeImage } from "@/components/settings/practice-image"
 import { DeleteAccount, DisconnectButton } from "@/components/settings/danger-zone"
@@ -52,7 +53,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/settings">
       </PageHeader>
       <PageBody className="max-w-3xl">
         <Suspense key={tab} fallback={<SettingsTabSkeleton tab={tab} />}>
-          {tab === "general" ? <General /> : tab === "notifications" ? <Notifications /> : tab === "waiver" ? <Waiver /> : tab === "subscription" ? <PlanPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
+          {tab === "general" ? <General /> : tab === "notifications" ? <Notifications /> : tab === "waiver" ? <Waiver /> : tab === "subscription" ? <PlanPage /> : tab === "referrals" ? <ReferralsPage /> : tab === "connections" ? <Connections /> : tab === "ai" ? <AiAssistants /> : <DataAndAccount />}
         </Suspense>
       </PageBody>
     </>

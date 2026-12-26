@@ -5,7 +5,7 @@ import { getPlan } from "@/lib/data/plan"
 import { formatDay } from "@/lib/format"
 import { bodyOf, check, forPhone, PhoneError, unknownChange } from "@/lib/phone"
 import { agreedSeats } from "@/lib/phone-seats"
-import { CAP_PENCE, cardName, planCost, planProblem, roomFor, roomLimits, SEAT_PENCE, seatsLine } from "@/lib/plan"
+import { CAP_PENCE, cardName, nextBill, planCost, planProblem, roomFor, roomLimits, SEAT_PENCE, seatsLine } from "@/lib/plan"
 import { planBills, refreshPlan } from "@/lib/practice-billing"
 
 /** What the practice pays Practice, as on Settings → Subscription. */
@@ -25,10 +25,10 @@ export const GET = forPhone(async () => {
   }
   // Nothing to pay and no end of seats, which JSON has no number for.
   if (plan.unlimited) return { ...shared, seats: null }
-  const room = roomFor(plan.active, plan.reserved, plan.free)
+  const room = roomFor(plan.active, plan.reserved, plan.free), cost = plan.live ? planCost(plan.active, plan.reserved, plan.free) : 0
   return {
     ...shared,
-    seats: { free: plan.free, now: plan.over ? plan.free : room, ...roomLimits(plan), each: SEAT_PENCE, cap: CAP_PENCE, cost: plan.live ? planCost(plan.active, plan.reserved, plan.free) : 0, about: seatsLine(plan, room) },
+    seats: { free: plan.free, now: plan.over ? plan.free : room, ...roomLimits(plan), each: SEAT_PENCE, cap: CAP_PENCE, cost, /** The next bill, after any money off. */ due: nextBill(cost, plan.credit).due, about: seatsLine(plan, room) },
     problem: planProblem(plan), pastDue: plan.pastDue, endsOn: plan.endsOn ? day(plan.endsOn) : null, renewsOn: plan.renewsOn ? day(plan.renewsOn) : null,
   }
 })

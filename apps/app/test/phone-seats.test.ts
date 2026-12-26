@@ -11,7 +11,7 @@ import { sendPlan } from "@/lib/phone"
 import { agreedSeats } from "@/lib/phone-seats"
 import { roomLimits } from "@/lib/plan"
 
-const free: Plan = { active: 2, free: 2, reserved: 0, live: false, unlimited: false, pastDue: false, over: false, ended: false, endsOn: null, renewsOn: null, card: null, owner: true }
+const free: Plan = { active: 2, free: 2, reserved: 0, live: false, unlimited: false, pastDue: false, over: false, ended: false, endsOn: null, renewsOn: null, credit: 0, card: null, owner: true }
 beforeEach(() => { state.plan = free })
 
 describe("seats bought in the iPhone app", () => {

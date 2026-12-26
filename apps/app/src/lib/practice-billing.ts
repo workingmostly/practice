@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { cardConfigured, type CardStart, type CheckoutSession } from "@/lib/checkout"
 import { env } from "@/lib/env"
 import { freeSeats, gateFor, isLive, LEAST_SEATS, paidSeats, planCost, SEAT_PENCE, type PlanGate } from "@/lib/plan"
+import { settleReferrals } from "@/lib/referral-rewards"
 import { stripe } from "@/lib/stripe"
 import { createServiceClient } from "@/lib/supabase/server"
 import { tellTeam } from "@/lib/team"
@@ -21,7 +22,7 @@ type StripePlan = {
   id: string; status: string; cancel_at_period_end: boolean; created: number; metadata: Record<string, string>
   default_payment_method: Card | null
   items: { data: { id: string; quantity: number; current_period_end: number }[] }
-  customer: { id: string; invoice_settings?: { default_payment_method: Card | null } }
+  customer: { id: string; /** In pence. Below nothing is money off their next bills. */ balance?: number; invoice_settings?: { default_payment_method: Card | null } }
 }
 
 const countActive = async (db: Db, wsId: string) =>
@@ -136,7 +137,7 @@ export async function refreshPlan(wsId: string): Promise<boolean> {
   const { error } = await admin.from("practice_plans").update({
     stripe_subscription_id: sub.id, status: sub.status, seats: item?.quantity ?? 0, reserved: Number(sub.metadata.reserved) || 0,
     period_end: item ? new Date(item.current_period_end * 1000).toISOString() : null,
-    cancel_at_period_end: sub.cancel_at_period_end,
+    cancel_at_period_end: sub.cancel_at_period_end, credit_pence: Math.max(0, -(sub.customer.balance ?? 0)),
     card_brand: card?.card?.brand ?? null, card_last4: card?.card?.last4 ?? null, card_issuer: card?.card?.issuer ?? null,
   }).eq("workspace_id", wsId)
   if (error) throw new Error(error.message)
@@ -147,6 +148,7 @@ export async function refreshPlan(wsId: string): Promise<boolean> {
       return { key: `pro:${sub.id}`, wsId, title: `${ws?.name ?? "A practice"} went Pro`, body: `${seats} ${seats === 1 ? "seat" : "seats"}`, path: "/admin", button: "Open Admin" }
     })
   }
+  if (isLive(sub.status)) await settleReferrals(admin, wsId, sub.customer.id).catch((e) => console.error("settleReferrals", e instanceof Error ? e.message : e))
   return isLive(sub.status)
 }
 
@@ -182,7 +184,7 @@ async function closeCheckout(id: string | null) {
   return old.status === "complete" && old.payment_status === "unpaid" ? "processing" as const : null
 }
 
-type Unpaid = { id: string; metadata: Record<string, string>; latest_invoice: { confirmation_secret?: { client_secret: string } | null } | null }
+type Unpaid = { id: string; status: string; metadata: Record<string, string>; latest_invoice: { confirmation_secret?: { client_secret: string } | null } | null }
 /** Plans begun in the iPhone app whose first payment never went through. Ends them all but `keep`, so none can be paid later as well as another. */
 async function dropUnpaid(customer: string, keep?: (s: Unpaid) => boolean) {
   const { data } = await stripe<{ data: Unpaid[] }>("GET", "subscriptions", { customer, status: "incomplete", limit: 10, expand: ["data.latest_invoice.confirmation_secret"] })
@@ -293,6 +295,8 @@ export async function startPlanInApp(ws: { id: string; name: string }, email: st
     metadata: { practice_workspace_id: ws.id, seats: String(seats), reserved: String(reserved) },
     expand: ["latest_invoice.confirmation_secret"],
   }, undefined, `plan-app-${ws.id}-${dropped ?? "first"}-${seats}-${reserved}-${Math.floor(Date.now() / 60_000)}`)
+  // Money off from before covered it, so there was nothing to pay.
+  if (isLive(sub.status)) { await refreshPlan(ws.id); return "live" }
   const secret = sub.latest_invoice?.confirmation_secret?.client_secret
   if (!secret) throw new Error("Stripe gave no payment to make")
   return cardSecret(secret)
@@ -375,7 +379,7 @@ export async function planPortal(ws: { id: string; name: string }, email: string
   return session.url
 }
 
-export type PlanInvoice = { id: string; at: string; pence: number; status: string; url: string | null }
+export type PlanInvoice = { id: string; at: string; /** What they paid, after any money off. */ pence: number; status: string; url: string | null }
 
 /** The last year's bills. None if Stripe can't be reached: the page still works. */
 export async function planBills(wsId: string): Promise<PlanInvoice[]> {
@@ -383,9 +387,9 @@ export async function planBills(wsId: string): Promise<PlanInvoice[]> {
   try {
     const row = await planRow(createServiceClient(), wsId)
     if (!row?.stripe_customer_id) return []
-    const { data } = await stripe<{ data: { id: string; created: number; total: number; status: string; hosted_invoice_url: string | null }[] }>("GET", "invoices", { customer: row.stripe_customer_id, limit: 12 })
+    const { data } = await stripe<{ data: { id: string; created: number; total: number; amount_due: number; status: string; hosted_invoice_url: string | null }[] }>("GET", "invoices", { customer: row.stripe_customer_id, limit: 12 })
     return data.filter((i) => i.total > 0 && ["paid", "open", "uncollectible"].includes(i.status))
-      .map((i) => ({ id: i.id, at: new Date(i.created * 1000).toISOString(), pence: i.total, status: i.status, url: i.hosted_invoice_url }))
+      .map((i) => ({ id: i.id, at: new Date(i.created * 1000).toISOString(), pence: i.amount_due, status: i.status, url: i.hosted_invoice_url }))
   } catch (e) {
     console.error("planBills", e instanceof Error ? e.message : e)
     return []

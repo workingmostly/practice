@@ -2109,8 +2109,6 @@ html[data-theme=dark] .lt .ab__scene { --card: #2A2826; --line: #403C38; --line-
 .lt .start { padding-top: 112px; }
 .lt .start h2 { margin-top: 0; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.1; text-wrap: wrap; }
 .lt .start__grid { border-color: var(--dot); box-shadow: 0 -20px 50px -34px rgba(17, 17, 17, .28); }
-.lt .start__cell--switch { border-left: 1px solid var(--line); background: var(--card); }
-@media (max-width: 960px) { .lt .start__cell--switch { border-left: 0; border-top: 1px solid var(--line); } }
 
 /* the pictures, at the size of the sheet */
 .lt .ab__heard { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

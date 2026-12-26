@@ -3,6 +3,7 @@
 import { use, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { ArrowRight, X } from "lucide-react"
+import { canGetIosApp, getIosApp, IosAppArt } from "@/components/install/ios-app"
 import { useSidebar } from "@/components/shell/sidebar-frame"
 import { cn } from "@/lib/utils"
 
@@ -10,7 +11,20 @@ import { cn } from "@/lib/utils"
  * One feature at a time, shown in the sidebar's spare space above Collapse. Each can be dismissed, and is
  * then gone on this device for good; the next one in the list takes its place. Add new ones to the top.
  */
-const FEATURES = [
+type Feature = {
+  id: string; title: string; body: string; pro?: boolean; art: React.ReactNode
+  /** Where it opens, or what it does instead, and whether it can here. */
+  href?: string; go?: () => void; here?: () => boolean
+}
+const FEATURES: Feature[] = [
+  {
+    id: "ios-app",
+    title: "Get the iPhone app",
+    body: "On iPad too, for the gym floor",
+    go: getIosApp,
+    here: canGetIosApp,
+    art: <IosAppArt />,
+  },
   {
     id: "ai-assistants",
     title: "Ask ChatGPT or Claude",
@@ -47,7 +61,7 @@ export function FeatureCard({ skip, onPro }: { skip: Promise<string[]>; onPro: P
   const [leaving, setLeaving] = useState(false)
   if (raw === null || collapsed) return null
   const dismissed = raw.split(",")
-  const feature = FEATURES.find((f) => !dismissed.includes(f.id) && !inUse.includes(f.id))
+  const feature = FEATURES.find((f) => !dismissed.includes(f.id) && !inUse.includes(f.id) && (f.here?.() ?? true))
   if (!feature) return null
 
   const dismiss = () => {
@@ -62,6 +76,9 @@ export function FeatureCard({ skip, onPro }: { skip: Promise<string[]>; onPro: P
     setTimeout(dismiss, 260)
   }
 
+  const cover = "flex items-center gap-1 text-[13px] font-semibold after:absolute after:inset-0"
+  const name = <>{feature.title}<ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" /></>
+
   return (
     <div
       className={cn(
@@ -74,10 +91,9 @@ export function FeatureCard({ skip, onPro }: { skip: Promise<string[]>; onPro: P
       {feature.art}
       <div className="px-3 pt-2 pb-2.5">
         {/* The whole card opens the feature; the link covers it, and only the × sits above. */}
-        <Link href={feature.href} onClick={open} className="flex items-center gap-1 text-[13px] font-semibold after:absolute after:inset-0">
-          {feature.title}
-          <ArrowRight className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        {feature.href
+          ? <Link href={feature.href} onClick={open} className={cover}>{name}</Link>
+          : <button type="button" onClick={() => { feature.go?.(); open() }} className={cover}>{name}</button>}
         <p className="text-xs leading-snug text-muted-foreground">{feature.pro && !hasPro ? "Included with Pro" : feature.body}</p>
       </div>
       <button

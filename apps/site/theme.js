@@ -1,3 +1,5 @@
+/* On every page of the website and the help centre: the theme, then referral links (at the end). */
+
 /* Light, dark or system, for the website and the help centre. Loaded in the page's head so the theme is set before anything is drawn.
    It starts as whatever they've picked in the app, which leaves it in the "practice-theme" cookie (components/theme-provider.tsx
    there; no cookie means System). The switch in the footer picks something else for this site, kept as "pick:what the app had then",
@@ -52,3 +54,20 @@
     })
   })
 })()
+
+/* Someone who followed a coach's link (?ref=jesscarter) keeps it as they look around and when they sign up, so the coach gets the
+   credit. It's passed along in our own links and nothing's stored, so there's nothing to add to the cookie policy. */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict'
+  var ref = new URLSearchParams(location.search).get('ref')
+  if (!ref || !/^[a-z0-9-]{3,40}$/i.test(ref)) return
+  ;[].forEach.call(document.querySelectorAll('a[href]'), function (a) {
+    if (a.getAttribute('href').charAt(0) === '#') return
+    var to
+    try { to = new URL(a.href) } catch (e) { return }
+    var joining = to.origin === 'https://app.ourpractice.co' && /^\/(signup|login)$/.test(to.pathname)
+    if (!joining && to.origin !== location.origin) return
+    to.searchParams.set('ref', ref)
+    a.href = to.href
+  })
+})

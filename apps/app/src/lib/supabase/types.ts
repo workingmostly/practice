@@ -1273,6 +1273,20 @@ export type Database = {
         }
         Relationships: []
       }
+      referrals: {
+        Row: { created_at: string; id: string; paid_at: string | null; referrer_id: string; user_id: string | null }
+        ComputedFields: never
+        Insert: { created_at?: string; id?: string; paid_at?: string | null; referrer_id: string; user_id?: string | null }
+        Update: { created_at?: string; id?: string; paid_at?: string | null; referrer_id?: string; user_id?: string | null }
+        Relationships: []
+      }
+      referral_rewards: {
+        Row: { applied_at: string | null; earned_at: string; number: number; pence: number; workspace_id: string }
+        ComputedFields: never
+        Insert: { applied_at?: string | null; earned_at?: string; number: number; pence: number; workspace_id: string }
+        Update: { applied_at?: string | null; earned_at?: string; number?: number; pence?: number; workspace_id?: string }
+        Relationships: []
+      }
       practice_plans: {
         Row: {
           cancel_at_period_end: boolean
@@ -1280,6 +1294,7 @@ export type Database = {
           card_issuer: string | null
           card_last4: string | null
           checkout_session_id: string | null
+          credit_pence: number
           period_end: string | null
           reserved: number
           seats: number
@@ -1296,6 +1311,7 @@ export type Database = {
           card_issuer?: string | null
           card_last4?: string | null
           checkout_session_id?: string | null
+          credit_pence?: number
           period_end?: string | null
           reserved?: number
           seats?: number
@@ -1311,6 +1327,7 @@ export type Database = {
           card_issuer?: string | null
           card_last4?: string | null
           checkout_session_id?: string | null
+          credit_pence?: number
           period_end?: string | null
           reserved?: number
           seats?: number
@@ -2195,6 +2212,9 @@ export type Database = {
           unlimited: boolean | null
         }[]
       }
+      claim_referral: { Args: { p_code: string }; Returns: undefined }
+      referral_counts: { Args: { p_workspace: string }; Returns: { joined: number; paid: number }[] }
+      referral_paid: { Args: { p_workspace: string; p_every: number; p_pence: number }; Returns: { workspace_id: string; number: number }[] }
       admin_set_perks: { Args: { p_workspace: string; p_founder: boolean | null; p_unlimited: boolean | null }; Returns: undefined }
       admin_set_extra_seats: { Args: { p_workspace: string; p_seats: number }; Returns: undefined }
       team_summary: { Args: never; Returns: Json }

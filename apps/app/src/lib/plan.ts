@@ -23,6 +23,9 @@ export const planCost = (active: number, reserved = 0, free = FREE_CLIENTS) => p
 /** Clients there's room for: those they have, or the seats they hold if that's more. */
 export const roomFor = (active: number, reserved = 0, free = FREE_CLIENTS) => Math.max(active, free + reserved)
 
+/** What the next bill comes to, and how much of their money off it uses. */
+export const nextBill = (cost: number, credit: number) => ({ due: Math.max(cost - credit, 0), off: Math.min(cost, credit) })
+
 /** Seats they can fill now without paying first. A running plan adds seats as it goes, so there's no end to them. */
 export const openSeats = (plan: Pick<Plan, "active" | "free" | "live">) => (plan.live ? Infinity : Math.max(plan.free - plan.active, 0))
 
@@ -60,6 +63,8 @@ export type Plan = {
   /** When it stops, if they've cancelled. */
   endsOn: string | null
   renewsOn: string | null
+  /** Pence still to come off their bills, from referring coaches. */
+  credit: number
   /** The card saved for paying Practice. It can be added before they go Pro. */
   card: SavedCard | null
   owner: boolean

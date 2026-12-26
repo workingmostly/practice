@@ -7,6 +7,7 @@ import { openSeats } from "@/lib/plan"
 import { getPlan } from "@/lib/data/plan"
 import { getUser, hasAccess } from "@/lib/dal"
 import { toOffers } from "@/lib/offers"
+import { referralCode } from "@/lib/referrals"
 import { createClient } from "@/lib/supabase/server"
 import { tellNewcomer } from "@/lib/team"
 import type { Tables } from "@/lib/supabase/types"
@@ -33,6 +34,12 @@ async function Onboarding({ searchParams }: Pick<PageProps<"/onboarding">, "sear
   // Someone who's already set up only comes back here part-way through.
   if (ws && (!wanted || data?.role !== "owner")) redirect("/home")
   if (!ws) {
+    // Before the waitlist, which can last longer than anything their browser would remember.
+    const ref = referralCode(typeof sp.ref === "string" ? sp.ref : null)
+    if (ref) {
+      const { error } = await supabase.rpc("claim_referral", { p_code: ref })
+      if (error) console.error("claim_referral", error.message)
+    }
     const access = await hasAccess()
     tellNewcomer(user, access)
     if (!access) redirect("/waitlist")

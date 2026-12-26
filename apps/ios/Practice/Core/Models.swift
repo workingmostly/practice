@@ -277,6 +277,8 @@ struct Subscription: Decodable {
         var free: Int; var now: Int; var least: Int; var most: Int
         /// Pence, a month.
         var each: Int; var cap: Int; var cost: Int
+        /// The next bill, after any money off for referring coaches.
+        var due: Int?
         var about: String
         func cost(_ room: Int) -> Int { min(max(room - free, 0) * each, cap) }
     }

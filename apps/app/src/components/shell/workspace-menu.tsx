@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { useTheme } from "next-themes"
-import { Check, ChevronsUpDown, Copy, ExternalLink, LogOut, Mail, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
+import { Check, ChevronsUpDown, Copy, ExternalLink, Gift, LogOut, Mail, MessageSquareHeart, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
   DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent,
@@ -14,6 +14,7 @@ import { NEUTRAL } from "@/components/clients/client-avatar"
 import { FounderMedal } from "@/components/plan/founder-badge"
 import { ProBadge } from "@/components/plan/pro-badge"
 import { InstallMenuItem } from "@/components/install/install-guide"
+import { IosAppMenuItem } from "@/components/install/ios-app"
 import { openFeedback } from "@/components/feedback/feedback-dialog"
 import { PROFILE_HOST } from "@/lib/profile"
 import { toast } from "sonner"
@@ -95,8 +96,12 @@ export function WorkspaceMenu({ ws, user, admin = false, pro = false, founder = 
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <InstallMenuItem />
+        <IosAppMenuItem />
         <DropdownMenuItem asChild>
           <Link href="/settings?tab=ai"><Sparkles /> AI assistants</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings?tab=referrals"><Gift /> Refer a coach</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => openFeedback("support")}><Mail /> Contact support</DropdownMenuItem>

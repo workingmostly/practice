@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createClient } from "@/lib/supabase/client"
+import { referralCode } from "@/lib/referrals"
 import { safeNext } from "@/lib/safe-next"
 import { AppleIcon, GoogleIcon } from "./provider-icons"
 
@@ -24,7 +25,9 @@ const APPLE_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGN_IN === "1"
 export function SignInForm({ signUp = false }: { signUp?: boolean }) {
   const params = useSearchParams()
   const router = useRouter()
-  const next = safeNext(params.get("next"))
+  // They followed a coach's link, so where they set up has to know whose (see /onboarding).
+  const ref = referralCode(params.get("ref"))
+  const next = safeNext(params.get("next"), ref ? `/onboarding?ref=${ref}` : undefined)
   // They came from an invite, so this is where they create their account.
   const invited = params.has("invited")
   const [step, setStep] = useState<"start" | "code">("start")
@@ -161,7 +164,7 @@ export function SignInForm({ signUp = false }: { signUp?: boolean }) {
       ) : null}
       {invited ? null : (
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          {signUp ? "Already have an account?" : "New to Practice?"} <Link href={signUp ? "/login" : "/signup"} className="font-medium text-foreground hover:underline">{signUp ? "Sign in" : "Sign up"}</Link>
+          {signUp ? "Already have an account?" : "New to Practice?"} <Link href={`${signUp ? "/login" : "/signup"}${ref ? `?ref=${ref}` : ""}`} className="font-medium text-foreground hover:underline">{signUp ? "Sign in" : "Sign up"}</Link>
         </p>
       )}
     </div>

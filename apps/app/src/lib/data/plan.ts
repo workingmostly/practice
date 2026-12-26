@@ -16,7 +16,7 @@ export const getPlan = cache(async (): Promise<Plan> => {
   const owner = workspace.role === "owner"
   const ended = !isLive(row?.status) && Boolean(row?.stripe_subscription_id)
   if (workspace.unlimited) {
-    return { active, free: freeSeats(0, true), reserved: 0, live: true, unlimited: true, pastDue: false, over: false, ended, endsOn: null, renewsOn: null, card, owner }
+    return { active, free: freeSeats(0, true), reserved: 0, live: true, unlimited: true, pastDue: false, over: false, ended, endsOn: null, renewsOn: null, credit: 0, card, owner }
   }
   const live = isLive(row?.status)
   const free = freeSeats(workspace.bonus_free_clients)
@@ -31,6 +31,7 @@ export const getPlan = cache(async (): Promise<Plan> => {
     ended,
     endsOn: live && row?.cancel_at_period_end ? row.period_end : null,
     renewsOn: live && !row?.cancel_at_period_end ? (row?.period_end ?? null) : null,
+    credit: row?.credit_pence ?? 0,
     card,
     owner,
   }

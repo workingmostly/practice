@@ -3,6 +3,7 @@ import { Fragment } from "react"
 import { ArrowRight, ArrowUpRight, BadgeCheck, Globe, MapPin } from "lucide-react"
 import { formatMoney, initials } from "@/lib/format"
 import { INTERVAL_LABEL, socialLinks, type PublicProfile, type PublicQualification } from "@/lib/profile"
+import { referralLink } from "@/lib/referrals"
 import { themeCss } from "@/lib/profile-theme"
 import { registerFor, verifiedLabel } from "@/lib/qualifications"
 import { cn } from "@/lib/utils"
@@ -178,14 +179,14 @@ export function PublicProfileView({ p, preview = false, trial = preview, corner,
         {t.powered_by ? (
         <footer className="pt-4 pb-8 text-center text-xs/[1.55] text-[var(--pp-page-muted)]">
           Powered by{" "}
-          <a href="https://www.ourpractice.co" className="inline-flex items-center gap-[3px] align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
+          <a href={referralLink(p.handle)} className="inline-flex items-center gap-[3px] align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
             {/* The Practice glyph, as on the website's nav: in the text's colour, the height of its capitals. */}
             <PracticeGlyph className="h-[0.75em] w-auto shrink-0" />
             Practice
           </a>
-          {/* For coaches who like the page: the website's sign-up section, tagged so visits from profiles can be counted. */}
+          {/* For coaches who like the page: the website's sign-up section. Both are the coach's own referral link. */}
           <span aria-hidden className="mx-1.5">·</span>
-          <a href="https://www.ourpractice.co/?ref=profile#start" className="inline-flex items-center gap-0.5 align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
+          <a href={`${referralLink(p.handle)}#start`} className="inline-flex items-center gap-0.5 align-bottom font-medium text-[var(--pp-page-ink)] underline-offset-2 hover:underline">
             Start your own <ArrowRight className="size-3 shrink-0" aria-hidden />
           </a>
         </footer>

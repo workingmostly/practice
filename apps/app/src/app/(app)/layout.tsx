@@ -8,6 +8,7 @@ import { getNavMeta, getOffers, hasAiApp } from "@/lib/nav-meta"
 import { CommandPalette } from "@/components/shell/command-palette"
 import { FeatureCard } from "@/components/shell/feature-card"
 import { InstallGuideHost } from "@/components/install/install-guide"
+import { IosAppHost } from "@/components/install/ios-app"
 import { MobileTabBar, MobileTopBar } from "@/components/shell/mobile-nav"
 import { NavLinks } from "@/components/shell/nav-links"
 import { PaletteProvider } from "@/components/shell/palette-context"
@@ -64,6 +65,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <CommandPalette offers={offers} />
         </Suspense>
         <InstallGuideHost />
+        <IosAppHost />
         <FeedbackHost />
         <PlanGateHost />
         <Suspense fallback={null}><NotifyPromptServer /></Suspense>
